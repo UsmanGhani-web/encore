@@ -1,0 +1,29 @@
+import mongoose from 'mongoose'
+
+const { Schema } = mongoose
+
+const boothSchema = new Schema(
+  {
+    event: { type: Schema.Types.ObjectId, ref: 'Event', required: true },
+    code: { type: String, required: true, trim: true },
+    category: { type: String, default: 'Standard' },
+    size: { type: String, default: '3x3' },
+    // Organizer-set fee for this specific booth. Falls back to event.boothPrice when 0.
+    price: { type: Number, default: 0, min: 0 },
+    status: {
+      type: String,
+      enum: ['available', 'pending', 'assigned'],
+      default: 'available',
+    },
+    assignedExhibitor: { type: Schema.Types.ObjectId, ref: 'User', default: null },
+    assignedApplication: { type: Schema.Types.ObjectId, ref: 'ExhibitorApplication', default: null },
+    // Position on the visual floor plan, as a percentage (0-100) of the canvas.
+    x: { type: Number, default: 50, min: 0, max: 100 },
+    y: { type: Number, default: 50, min: 0, max: 100 },
+  },
+  { timestamps: true },
+)
+
+boothSchema.index({ event: 1, code: 1 }, { unique: true })
+
+export default mongoose.model('Booth', boothSchema)

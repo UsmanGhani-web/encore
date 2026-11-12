@@ -1,0 +1,25 @@
+node_modules/
+dist/
+build/
+.env
+.env.*
+*.env
+server/.env
+server/.env.*
+client/.env
+client/.env.*
+*.log
+.DS_Store
+Thumbs.db
+server/uploads/*
+!server/uploads/.gitkeep
+
+# Agent / AI tooling — never commit these
+.agents/
+.gemini/
+brain/
+graphify-out/
+
+# IDE
+.vscode/settings.json
+.idea/

@@ -1,0 +1,35 @@
+import { HttpError } from '../utils/httpError.js'
+import { logger } from '../utils/logger.js'
+import { env } from '../config/env.js'
+
+export function notFoundHandler(req, res) {
+  res.status(404).json({ error: { message: 'Not found', requestId: req.id } })
+}
+
+// Central error funnel. Every error response uses the same envelope:
+//   { error: { message, details?, requestId } }
+// Unexpected (non-HttpError) failures are logged with a stack server-side and
+// surfaced to the client as a generic 500 so internals never leak.
+// eslint-disable-next-line no-unused-vars
+export function errorHandler(err, req, res, next) {
+  const status = err.status ?? err.statusCode ?? 500
+
+  if (status >= 500) {
+    logger.error('unhandled_error', {
+      requestId: req.id,
+      method: req.method,
+      path: req.originalUrl.split('?')[0],
+      message: err.message,
+      stack: env.isProduction ? undefined : err.stack,
+    })
+  }
+
+  const isOperational = err instanceof HttpError || (status >= 400 && status < 500)
+  const message = isOperational ? err.message : 'Internal server error'
+
+  const body = { error: { message, requestId: req.id } }
+  if (err.details) body.error.details = err.details
+
+  res.status(status).json(body)
+}
+

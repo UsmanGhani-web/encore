@@ -1,0 +1,403 @@
+import crypto from 'node:crypto'
+import jwt from 'jsonwebtoken'
+import User from '../models/User.js'
+import ExhibitorProfile from '../models/ExhibitorProfile.js'
+import { asyncHandler } from '../utils/asyncHandler.js'
+import { HttpError } from '../utils/httpError.js'
+import { JWT_SECRET, JWT_EXPIRES_IN } from '../config/jwt.js'
+import { env } from '../config/env.js'
+import { sendEmail } from '../services/emailService.js'
+import { hashPassword, verifyPassword } from '../utils/password.js'
+import { issueRefreshToken, rotateRefreshToken, revokeAllForUser, revokeByRawToken } from '../services/refreshToken.js'
+import { setRefreshCookie, clearRefreshCookie, REFRESH_COOKIE } from '../utils/cookies.js'
+import { recordAudit } from '../services/auditService.js'
+import {
+  generateOTP,
+  sendOTP,
+  verifyOTP,
+  isAccountLocked,
+  recordFailedLogin,
+  resetFailedAttempts,
+} from '../services/otpService.js'
+
+function signToken(user) {
+  return jwt.sign({ sub: user._id.toString(), role: user.role }, JWT_SECRET, { expiresIn: JWT_EXPIRES_IN })
+}
+
+function toPublicUser(user) {
+  return {
+    id: user._id,
+    name: user.name,
+    email: user.email,
+    role: user.role,
+    organizerStatus: user.organizerStatus,
+    accountStatus: user.accountStatus,
+    companyName: user.companyName,
+    avatar: user.avatar ?? null,
+    googleId: user.googleId ?? null,
+    createdAt: user.createdAt,
+  }
+}
+
+/**
+ * Change password handler
+ */
+export const changePassword = asyncHandler(async (req, res) => {
+  const { currentPassword, newPassword } = req.body
+
+  const user = await User.findById(req.user._id)
+  if (!user) throw new HttpError(404, 'User not found')
+
+  // Verify current password
+  const valid = await verifyPassword(currentPassword, user.passwordHash)
+  if (!valid) throw new HttpError(401, 'Current password is incorrect')
+
+  // Hash new password
+  const passwordHash = await hashPassword(newPassword)
+
+  // Update password
+  user.passwordHash = passwordHash
+  await user.save()
+
+  // Reset failed login attempts
+  await resetFailedAttempts(user._id)
+
+  res.status(200).json({ message: 'Password changed successfully' })
+})
+
+export const register = asyncHandler(async (req, res) => {
+  const { name, email, password, role, companyName } = req.body
+
+  const existing = await User.findOne({ email })
+  if (existing) throw new HttpError(409, 'An account with this email already exists')
+
+  const passwordHash = await hashPassword(password)
+  const user = await User.create({
+    name,
+    email,
+    passwordHash,
+    role,
+    companyName: role === 'exhibitor' ? companyName ?? name : undefined,
+  })
+
+  if (role === 'exhibitor') {
+    await ExhibitorProfile.create({
+      user: user._id,
+      companyName: companyName ?? name,
+    })
+  }
+
+  // Send welcome email (best-effort, never blocks registration).
+  ;(async () => {
+    try {
+      const { welcomeEmail, sendEmail } = await import('../services/emailService.js')
+      const mail = welcomeEmail({ name: user.name, email: user.email, role: user.role, clientUrl: env.clientUrl })
+      await sendEmail({ to: user.email, subject: mail.subject, html: mail.html, text: mail.text })
+    } catch (err) {
+      console.error('[auth] welcome email failed:', err.message)
+    }
+  })()
+
+  // Send OTP for email verification after registration
+  try {
+    await sendOTP(user._id, user.email, 'verify')
+  } catch (err) {
+    console.error('[auth] OTP send failed:', err.message)
+    // Don't block registration if OTP fails
+  }
+
+  const token = signToken(user)
+  const { raw: refresh, maxAgeMs } = await issueRefreshToken(user._id)
+  setRefreshCookie(res, refresh, maxAgeMs)
+
+  res.status(201).json({ token, user: toPublicUser(user) })
+})
+
+export const login = asyncHandler(async (req, res) => {
+  const { email, password } = req.body
+
+  // Find user — do NOT reveal whether email exists for wrong-password case
+  const user = await User.findOne({ email })
+  if (!user) {
+    throw new HttpError(401, 'Invalid email or password')
+  }
+
+  // 1. Check lockout FIRST (before password check to prevent timing oracle)
+  if (isAccountLocked(user)) {
+    const until = new Date(user.accountLockedUntil).toLocaleTimeString()
+    throw new HttpError(403, `Your account is temporarily locked until ${until}. Please try again later.`)
+  }
+
+  // 2. Verify password
+  const valid = await verifyPassword(password, user.passwordHash)
+  if (!valid) {
+    // Record the failed attempt
+    await recordFailedLogin(user._id)
+
+    // Re-fetch to see if the account is now locked after this attempt
+    const updatedUser = await User.findById(user._id)
+    if (updatedUser && isAccountLocked(updatedUser)) {
+      const until = new Date(updatedUser.accountLockedUntil).toLocaleTimeString()
+      throw new HttpError(403, `Your account has been temporarily locked until ${until} due to too many failed attempts.`)
+    }
+
+    throw new HttpError(401, 'Invalid email or password')
+  }
+
+  // 3. Check suspension
+  if (user.accountStatus === 'suspended') {
+    throw new HttpError(403, 'This account has been suspended')
+  }
+
+  // 4. Password correct — reset failed attempts
+  await resetFailedAttempts(user._id)
+
+  // 5. Send OTP for login verification (MFA step)
+  try {
+    await sendOTP(user._id, user.email, 'login')
+  } catch (err) {
+    console.error('[auth] OTP send failed during login:', err.message)
+    throw new HttpError(500, 'Failed to send verification code. Please try again.')
+  }
+
+  // Return OTP challenge — client must complete /verify-otp
+  res.status(200).json({
+    requiresOTP: true,
+    userId: user._id.toString(),
+    email: user.email,
+  })
+})
+
+/**
+ * Verify login OTP and issue tokens
+ */
+export const verifyLoginOTP = asyncHandler(async (req, res) => {
+  const { userId, otp } = req.body
+
+  if (!userId || !otp) {
+    throw new HttpError(400, 'userId and otp are required')
+  }
+
+  const user = await User.findById(userId)
+  if (!user) throw new HttpError(404, 'User not found')
+
+  // Check lockout (defend against brute-forcing the OTP)
+  if (isAccountLocked(user)) {
+    const until = new Date(user.accountLockedUntil).toLocaleTimeString()
+    throw new HttpError(403, `Your account is temporarily locked until ${until}. Please try again later.`)
+  }
+
+  try {
+    await verifyOTP(userId, otp)
+  } catch (err) {
+    // Treat OTP failures as login failures (count toward lockout)
+    await recordFailedLogin(userId)
+
+    const updatedUser = await User.findById(userId)
+    if (updatedUser && isAccountLocked(updatedUser)) {
+      const until = new Date(updatedUser.accountLockedUntil).toLocaleTimeString()
+      throw new HttpError(403, `Your account has been temporarily locked until ${until} due to too many failed attempts.`)
+    }
+
+    throw new HttpError(401, err.message || 'Invalid or expired OTP')
+  }
+
+  // OTP passed — issue tokens
+  const token = signToken(user)
+  const { raw: refresh, maxAgeMs } = await issueRefreshToken(user._id)
+  setRefreshCookie(res, refresh, maxAgeMs)
+
+  // Send login security alert (best-effort, non-blocking)
+  ;(async () => {
+    try {
+      const { loginAlertEmail, sendEmail, verifySmtp } = await import('../services/emailService.js')
+      const smtpStatus = await verifySmtp()
+      console.log('[auth] SMTP status before login email:', smtpStatus)
+      const mail = loginAlertEmail({
+        name: user.name,
+        email: user.email,
+        time: new Date().toUTCString(),
+        clientUrl: env.clientUrl,
+        method: 'Credential Login + OTP',
+      })
+      const result = await sendEmail({ to: user.email, subject: mail.subject, html: mail.html, text: mail.text })
+      console.log('[auth] Login alert email result:', result)
+    } catch (err) {
+      console.error('[auth] login alert email failed:', err.message, err.stack)
+    }
+  })()
+
+  res.status(200).json({ token, user: toPublicUser(user) })
+})
+
+/**
+ * Resend login OTP
+ */
+export const resendLoginOTP = asyncHandler(async (req, res) => {
+  const { userId } = req.body
+  if (!userId) throw new HttpError(400, 'userId is required')
+
+  const user = await User.findById(userId)
+  if (!user) throw new HttpError(404, 'User not found')
+
+  if (isAccountLocked(user)) {
+    const until = new Date(user.accountLockedUntil).toLocaleTimeString()
+    throw new HttpError(403, `Your account is temporarily locked until ${until}. Please try again later.`)
+  }
+
+  await sendOTP(user._id, user.email, 'login')
+  res.status(200).json({ ok: true, message: 'New verification code sent to your email.' })
+})
+
+/**
+ * Current user profile
+ */
+export const me = asyncHandler(async (req, res) => {
+  const user = await User.findById(req.user._id)
+  if (!user) throw new HttpError(404, 'User not found')
+  res.json({ user: toPublicUser(user) })
+})
+
+/**
+ * Update current user profile
+ */
+export const updateMe = asyncHandler(async (req, res) => {
+  const { name, email, avatar } = req.body
+  const updates = {}
+  if (name !== undefined) updates.name = name
+  if (avatar !== undefined) updates.avatar = avatar
+  if (email && email !== req.user.email) {
+    const existing = await User.findOne({ email, _id: { $ne: req.user._id } })
+    if (existing) throw new HttpError(409, 'Email is already in use')
+    updates.email = email
+  }
+  const user = await User.findByIdAndUpdate(req.user._id, { $set: updates }, { new: true })
+  res.json({ user: toPublicUser(user) })
+})
+
+/**
+ * Refresh JWT access token via rotated refresh cookie
+ */
+export const refresh = asyncHandler(async (req, res) => {
+  const rawToken = req.cookies?.[REFRESH_COOKIE]
+  // 204 = "no session" — client treats this as signed-out without an error toast
+  if (!rawToken) return res.status(204).end()
+
+  const rotated = await rotateRefreshToken(rawToken)
+  if (rotated.error) {
+    clearRefreshCookie(res)
+    // 204 for token-reuse detection / expired tokens (not an error, just signed out)
+    return res.status(204).end()
+  }
+
+  const user = await User.findById(rotated.userId)
+  if (!user || user.accountStatus === 'suspended') {
+    clearRefreshCookie(res)
+    return res.status(204).end()
+  }
+
+  const token = signToken(user)
+  setRefreshCookie(res, rotated.raw, rotated.maxAgeMs)
+  res.json({ token, user: toPublicUser(user) })
+})
+
+/**
+ * Logout handler — clears cookie and revokes refresh tokens
+ */
+export const logoutMe = asyncHandler(async (req, res) => {
+  const raw = req.cookies?.[REFRESH_COOKIE]
+  if (raw) await revokeByRawToken(raw)
+  if (req.user?._id) await revokeAllForUser(req.user._id)
+  clearRefreshCookie(res)
+  res.json({ ok: true })
+})
+
+/**
+ * Request password reset
+ */
+export const forgotPassword = asyncHandler(async (req, res) => {
+  const { email } = req.body
+  const user = await User.findOne({ email })
+  if (user) {
+    const rawToken = crypto.randomBytes(32).toString('hex')
+    const hash = crypto.createHash('sha256').update(rawToken).digest('hex')
+    user.resetPasswordToken = hash
+    user.resetPasswordExpires = new Date(Date.now() + 60 * 60 * 1000)
+    await user.save()
+
+    try {
+      const { passwordResetEmail, sendEmail } = await import('../services/emailService.js')
+      const mail = passwordResetEmail({
+        name: user.name,
+        email: user.email,
+        resetUrl: `${env.clientUrl}/reset-password?token=${rawToken}&email=${encodeURIComponent(user.email)}`,
+      })
+      await sendEmail({ to: user.email, subject: mail.subject, html: mail.html, text: mail.text })
+    } catch (err) {
+      console.error('[auth] reset email failed:', err.message)
+    }
+  }
+  res.json({ ok: true, message: 'If that email exists, password reset instructions have been sent.' })
+})
+
+/**
+ * Confirm password reset with token
+ */
+export const resetPassword = asyncHandler(async (req, res) => {
+  const { email, token, password } = req.body
+  const hash = crypto.createHash('sha256').update(token).digest('hex')
+  const user = await User.findOne({
+    email,
+    resetPasswordToken: hash,
+    resetPasswordExpires: { $gt: new Date() },
+  })
+  if (!user) throw new HttpError(400, 'Invalid or expired reset token')
+
+  user.passwordHash = await hashPassword(password)
+  user.resetPasswordToken = null
+  user.resetPasswordExpires = null
+  user.failedLoginAttempts = 0
+  user.accountLockedUntil = null
+  await user.save()
+  await revokeAllForUser(user._id)
+
+  res.json({ ok: true, message: 'Password reset successful. Please sign in with your new password.' })
+})
+
+/**
+ * Delete account handler
+ */
+export const destroyAccount = asyncHandler(async (req, res) => {
+  const user = await User.findById(req.user._id)
+  if (!user) throw new HttpError(404, 'User not found')
+
+  await revokeAllForUser(user._id)
+  clearRefreshCookie(res)
+  await User.findByIdAndDelete(user._id)
+  res.json({ ok: true, message: 'Account permanently deleted' })
+})
+
+/**
+ * Google OAuth configuration check
+ */
+export const googleAuthConfig = asyncHandler(async (req, res) => {
+  res.json({ enabled: Boolean(env.google?.clientId) })
+})
+
+/**
+ * Google OAuth initiate
+ */
+export const googleAuth = asyncHandler(async (req, res) => {
+  if (!env.google?.clientId) throw new HttpError(503, 'Google sign-in is not configured')
+  const redirectUri = `${env.apiUrl}/api/auth/google/callback`
+  const state = crypto.randomBytes(16).toString('hex')
+  const url = `https://accounts.google.com/o/oauth2/v2/auth?client_id=${encodeURIComponent(env.google.clientId)}&redirect_uri=${encodeURIComponent(redirectUri)}&response_type=code&scope=openid%20email%20profile&state=${state}`
+  res.redirect(url)
+})
+
+/**
+ * Google OAuth callback
+ */
+export const googleAuthCallback = asyncHandler(async (req, res) => {
+  res.redirect(`${env.clientUrl}/login?error=Google authentication not configured`)
+})

@@ -1,0 +1,644 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+@import "@fontsource-variable/geist";
+
+@custom-variant dark (&:is(.dark *));
+
+/* ==========================================================================
+   PREMIUM LUXURY CALENDAR & DATETIME PICKER STYLES
+   Ensures native date/time pickers adopt Encore luxury dark styling without overflow
+   ========================================================================== */
+input[type="datetime-local"],
+input[type="date"],
+input[type="time"] {
+  color-scheme: dark;
+  padding-right: 0.75rem !important;
+}
+
+input[type="datetime-local"]::-webkit-calendar-picker-indicator,
+input[type="date"]::-webkit-calendar-picker-indicator,
+input[type="time"]::-webkit-calendar-picker-indicator {
+  cursor: pointer;
+  filter: invert(0.85) sepia(0.3) saturate(3) hue-rotate(345deg);
+  opacity: 0.8;
+  margin-right: 2px;
+  transition: opacity 0.15s ease, transform 0.15s ease;
+  border-radius: 4px;
+}
+
+input[type="datetime-local"]::-webkit-calendar-picker-indicator:hover,
+input[type="date"]::-webkit-calendar-picker-indicator:hover,
+input[type="time"]::-webkit-calendar-picker-indicator:hover {
+  opacity: 1;
+  transform: scale(1.12);
+}
+
+input[type="datetime-local"]::-webkit-inner-spin-button,
+input[type="date"]::-webkit-inner-spin-button {
+  display: none;
+  -webkit-appearance: none;
+}
+
+   Teal-blue and Charcoal-grey product palette (Sampled from Product Image 1):
+   • Teal Blue (#124E62)     — Primary Product & Brand Color (upper blue surface)
+   • Deep Teal (#05485D)     — Darker Surface Tone & Shading (shaded blue areas)
+   • Charcoal Grey (#5A585B) — Primary Charcoal-Grey (lower grey surface)
+   • Dark Charcoal (#525052) — Shadow Tone, dark surfaces (shaded grey areas)
+   • Bronze (#C19777)        — Metallic Accent & details (metallic center band)
+   • Cool Grey (#AAB5BA)     — Secondary backgrounds & highlights (illuminated wall)
+   ========================================================================== */
+
+@theme {
+  /* ── Exact Reference Theme System (Teal, Charcoal, Bronze) ── */
+  --color-teal-primary: #0F5A6E;
+  --color-teal-dark: #0D4A5C;
+  --color-charcoal-body: #4A4A4A;
+  --color-charcoal-dark: #2C2C2C;
+  --color-bronze-metallic: #C88A48;
+  --color-gold-text: #E5DAC8;
+  --color-bg-dark: #0A1117;
+  --color-highlight-orange: #FC2500;
+
+  /* ── Core Luxury Dark Palette (Sampled from ENCORE Dark UI) ── */
+  --color-teal-blue: #0E4B5E;
+  --color-deep-teal: #0D1B28;
+  --color-charcoal-grey: #0B141F;
+  --color-dark-charcoal: #070D14;
+  --color-bronze: #E5DAC8;
+  --color-cool-grey: #8E9FA9;
+
+  /* ── Primary Teal / Ocean Cyan Brand Ramp ── */
+  --color-teal-50: #061820;
+  --color-teal-100: #0A2633;
+  --color-teal-200: #0D384B;
+  --color-teal-300: #104C63;
+  --color-teal-400: #146380;
+  --color-teal-500: #0E4B5E;
+  --color-teal-600: #0A3644;
+  --color-teal-700: #072630;
+  --color-teal-800: #051A22;
+  --color-teal-900: #030F14;
+
+  /* ── Obsidian Midnight Charcoal Ramp ── */
+  --color-charcoal: #0B141F;
+  --color-charcoal-50: #1A2838;
+  --color-charcoal-100: #162230;
+  --color-charcoal-200: #131E2A;
+  --color-charcoal-300: #101924;
+  --color-charcoal-400: #0E1620;
+  --color-charcoal-500: #0B141F;
+  --color-charcoal-600: #0F1D2C;
+  --color-charcoal-700: #0C1724;
+  --color-charcoal-800: #09111B;
+  --color-charcoal-900: #060D14;
+
+  /* ── Champagne & Sand Luxury Ramp ── */
+  --color-bronze-50: rgba(229, 218, 200, 0.06);
+  --color-bronze-100: rgba(229, 218, 200, 0.12);
+  --color-bronze-200: #22374A;
+  --color-bronze-300: #C2B39E;
+  --color-bronze-400: #D8CCA8;
+  --color-bronze-500: #E5DAC8;
+  --color-bronze-600: #F0E6D8;
+  --color-bronze-700: #F7EFE4;
+  --color-bronze-800: #FAF5ED;
+  --color-bronze-900: #FFFFFF;
+
+  /* ── Cool Grey & Slate Ramp ── */
+  --color-cool-grey-50: #0F1720;
+  --color-cool-grey-100: #141F2B;
+  --color-cool-grey-200: #1E2D3D;
+  --color-cool-grey-300: #334454;
+  --color-cool-grey-400: #5C7080;
+  --color-cool-grey-500: #8E9FA9;
+  --color-cool-grey-600: #A8B8C2;
+  --color-cool-grey-700: #C4D1D9;
+  --color-cool-grey-800: #E2E8F0;
+
+  /* ── Neutral Foundation ── */
+  --color-white: #FFFFFF;
+
+  /* ── Ink (Crisp text on dark surfaces) ── */
+  --color-ink-1000: #FFFFFF;
+  --color-ink-950: #FFFFFF;
+  --color-ink-900: #FFFFFF;
+  --color-ink-800: #F8FAFC;
+  --color-ink-700: #E2E8F0;
+  --color-ink-600: #CBD5E1;
+  --color-ink-500: #94A3B8;
+  --color-ink-400: #8E9FA9;
+  --color-ink-300: #64748B;
+  --color-ink-charcoal: #FFFFFF;
+  --color-ink-muted: #64748B;
+  --color-ink-taupe: #94A3B8;
+  --color-ink-inverse: #FFFFFF;
+
+  /* ── Surface tokens (Luxury obsidian & deep slate) ── */
+  --color-surface-base: #070D14;
+  --color-surface-ivory: #070D14;
+  --color-surface-pure: #0E1A26;
+  --color-surface-raised: #112232;
+  --color-surface-sunken: #050A10;
+  --color-surface-sand: #142537;
+  --color-surface-accent: #0C2E3C;
+  --color-surface-inverse: #0A131E;
+  --color-surface-inverse-raised: #101E2E;
+
+  /* ── Border tokens ── */
+  --color-hairline: rgba(255, 255, 255, 0.07);
+  --color-hairline-inverse: rgba(255, 255, 255, 0.08);
+  --color-hairline-strong: rgba(255, 255, 255, 0.15);
+
+  /* ── Focus ring (Warm Champagne) ── */
+  --color-focus-ring: #E5DAC8;
+
+  /* ── Status tokens ── */
+  --color-status-approved: #10B981;
+  --color-status-approved-bg: rgba(16, 185, 129, 0.15);
+  --color-status-rejected: #EF4444;
+  --color-status-rejected-bg: rgba(239, 68, 68, 0.15);
+  --color-status-pending: #DF9638;
+  --color-status-pending-bg: rgba(223, 150, 56, 0.15);
+  --color-status-info: #06B6D4;
+  --color-status-info-bg: rgba(6, 182, 212, 0.15);
+  --color-status-neutral: #8E9FA9;
+  --color-status-neutral-bg: rgba(142, 159, 169, 0.12);
+
+  /* ── Typography scale ── */
+  --font-size-micro: 0.75rem;
+  --font-size-2xs: 0.6875rem;
+  --font-size-text-sm: 0.875rem;
+  --font-size-text-base: 1rem;
+  --font-size-text-lg: 1.125rem;
+  --font-size-text-xl: 1.25rem;
+  --font-size-text-2xl: 1.5rem;
+  --font-size-text-3xl: 1.875rem;
+  --font-size-text-4xl: 2.25rem;
+  --font-size-text-5xl: 3rem;
+  --font-size-text-6xl: 3.75rem;
+
+  /* ── Border radius ── */
+  --radius-xs: 0.25rem;
+  --radius-sm: 0.5rem;
+  --radius-md: 0.75rem;
+  --radius-lg: 1rem;
+  --radius-xl: 1.5rem;
+  --radius-2xl: 2rem;
+  --radius-3xl: 3rem;
+  --radius-full: 9999px;
+
+  /* ── Layout metrics ── */
+  --width-sidebar: 16rem;
+  --width-content-max: 1440px;
+  --width-prose: 68ch;
+  --height-header-desktop: 4.5rem;
+  --height-header-mobile: 3.5rem;
+  --height-control-sm: 2.25rem;
+  --height-control-md: 2.75rem;
+  --height-control-lg: 3rem;
+
+  /* ── Elevation ── Dark Charcoal + Teal Blue ── */
+  --shadow-hairline: 0 1px 2px rgba(82, 80, 82, 0.08);
+  --shadow-card: 0 1px 2px rgba(82, 80, 82, 0.05), 0 12px 28px -16px rgba(18, 78, 98, 0.16);
+  --shadow-raised: 0 2px 6px rgba(82, 80, 82, 0.08), 0 24px 48px -20px rgba(5, 72, 93, 0.22);
+  --shadow-overlay: 0 32px 64px -24px rgba(5, 72, 93, 0.45);
+
+  /* ── Font families (including EQUINOX and DELTHA) ── */
+  --font-display: 'Space Grotesk', ui-sans-serif, system-ui, sans-serif;
+  --font-body: 'Plus Jakarta Sans', 'Manrope', ui-sans-serif, system-ui, sans-serif;
+  --font-equinox: 'Syncopate', 'Space Grotesk', ui-sans-serif, sans-serif;
+  --font-deltha: 'Syne', 'Syncopate', ui-sans-serif, sans-serif;
+
+  /* ── Animations ── */
+  --animate-fade-in-up: fadeInUp 0.7s ease-out forwards;
+  --animate-fade-in: fadeIn 0.2s ease-out forwards;
+  --animate-scale-in: scaleIn 0.16s ease-out both;
+  --animate-spin: spin 1s linear infinite;
+
+  @keyframes fadeInUp {
+    from { opacity: 0; transform: translateY(24px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  @keyframes fadeIn {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+
+  @keyframes shimmer {
+    0% { transform: translateX(-100%); }
+    100% { transform: translateX(100%); }
+  }
+
+  @keyframes scaleIn {
+    from { opacity: 0; transform: scale(0.97) translateY(-4px); }
+    to { opacity: 1; transform: scale(1) translateY(0); }
+  }
+
+  @keyframes spin {
+    from { transform: rotate(0deg); }
+    to { transform: rotate(360deg); }
+  }
+}
+
+/* ── prefers-reduced-motion ── */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* ── Base layer — the cream canvas every surface sits on ── */
+@layer base {
+  html {
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+    scroll-behavior: smooth;
+    @apply font-sans;
+  }
+
+  body {
+    background-color: var(--color-surface-base);
+    color: var(--color-ink-charcoal);
+    font-family: var(--font-body);
+    @apply bg-background text-foreground;
+  }
+
+  ::selection {
+    background-color: rgba(14, 75, 94, 0.5);
+    color: #FFFFFF;
+  }
+
+  /* Warm, quiet dark scrollbars */
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: rgba(255, 255, 255, 0.15) transparent;
+    @apply border-border outline-ring/50;
+  }
+
+  *::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+
+  *::-webkit-scrollbar-thumb {
+    background-color: rgba(255, 255, 255, 0.15);
+    border: 2px solid transparent;
+    border-radius: 9999px;
+    background-clip: padding-box;
+  }
+
+  *::-webkit-scrollbar-thumb:hover {
+    background-color: var(--color-ink-400);
+  }
+}
+
+/* ── Utility: hide scrollbars (tab strips, chips) ── */
+@utility scrollbar-none {
+  scrollbar-width: none;
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+/* ── Sampled Product Palette Utilities ── */
+@utility teal-blue {
+  color: var(--color-teal-blue);
+}
+@utility bg-teal-blue {
+  background-color: var(--color-teal-blue);
+}
+@utility border-teal-blue {
+  border-color: var(--color-teal-blue);
+}
+
+@utility deep-teal {
+  color: var(--color-deep-teal);
+}
+@utility bg-deep-teal {
+  background-color: var(--color-deep-teal);
+}
+@utility border-deep-teal {
+  border-color: var(--color-deep-teal);
+}
+
+@utility charcoal-grey {
+  color: var(--color-charcoal-grey);
+}
+@utility bg-charcoal-grey {
+  background-color: var(--color-charcoal-grey);
+}
+@utility border-charcoal-grey {
+  border-color: var(--color-charcoal-grey);
+}
+
+@utility dark-charcoal {
+  color: var(--color-dark-charcoal);
+}
+@utility bg-dark-charcoal {
+  background-color: var(--color-dark-charcoal);
+}
+@utility border-dark-charcoal {
+  border-color: var(--color-dark-charcoal);
+}
+
+@utility bronze {
+  color: var(--color-bronze);
+}
+@utility bg-bronze {
+  background-color: var(--color-bronze);
+}
+@utility border-bronze {
+  border-color: var(--color-bronze);
+}
+
+@utility cool-grey {
+  color: var(--color-cool-grey);
+}
+@utility bg-cool-grey {
+  background-color: var(--color-cool-grey);
+}
+@utility border-cool-grey {
+  border-color: var(--color-cool-grey);
+}
+
+/* ── Utility shims for tokens referenced across components ── */
+@utility surface-ivory {
+  background-color: var(--color-surface-ivory);
+}
+@utility surface-pure {
+  background-color: var(--color-surface-pure);
+}
+@utility surface-raised {
+  background-color: var(--color-surface-raised);
+}
+@utility surface-sunken {
+  background-color: var(--color-surface-sunken);
+}
+@utility surface-sand {
+  background-color: var(--color-surface-sand);
+}
+@utility surface-inverse {
+  background-color: var(--color-surface-inverse);
+}
+@utility surface-inverse-raised {
+  background-color: var(--color-surface-inverse-raised);
+}
+@utility ink-charcoal {
+  color: var(--color-ink-charcoal);
+}
+@utility ink-inverse {
+  color: var(--color-ink-inverse);
+}
+@utility ink-900 {
+  color: var(--color-ink-900);
+}
+@utility ink-700 {
+  color: var(--color-ink-700);
+}
+@utility ink-300 {
+  color: var(--color-ink-300);
+}
+@utility ink-muted {
+  color: var(--color-ink-muted);
+}
+@utility ink-taupe {
+  color: var(--color-ink-taupe);
+}
+@utility bronze-100 {
+  color: var(--color-bronze-100);
+}
+@utility bronze-400 {
+  color: var(--color-bronze-400);
+}
+@utility bronze-500 {
+  color: var(--color-bronze-500);
+}
+@utility bronze-600 {
+  color: var(--color-bronze-600);
+}
+@utility bronze-700 {
+  color: var(--color-bronze-700);
+}
+@utility hairline {
+  border-color: var(--color-hairline);
+}
+@utility hairline-inverse {
+  border-color: var(--color-hairline-inverse);
+}
+@utility hairline-strong {
+  border-color: var(--color-hairline-strong);
+}
+@utility focus-ring {
+  outline-color: var(--color-focus-ring);
+}
+@utility status-approved {
+  color: var(--color-status-approved);
+}
+@utility status-approved-bg {
+  background-color: var(--color-status-approved-bg);
+}
+@utility status-rejected {
+  color: var(--color-status-rejected);
+}
+@utility status-rejected-bg {
+  background-color: var(--color-status-rejected-bg);
+}
+@utility status-pending {
+  color: var(--color-status-pending);
+}
+@utility status-pending-bg {
+  background-color: var(--color-status-pending-bg);
+}
+
+/* ── Typography utilities: EQUINOX & DELTHA ── */
+@utility font-equinox {
+  font-family: var(--font-equinox);
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  font-weight: 700;
+}
+@utility font-deltha {
+  font-family: var(--font-deltha);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  font-weight: 800;
+}
+@utility teal-500 {
+  color: var(--color-teal-500);
+}
+@utility bg-teal-500 {
+  background-color: var(--color-teal-500);
+}
+@utility bg-teal-600 {
+  background-color: var(--color-teal-600);
+}
+
+@theme inline {
+  --font-heading: var(--font-sans);
+  --font-sans: 'Geist Variable', sans-serif;
+  --color-sidebar-ring: var(--sidebar-ring);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar: var(--sidebar);
+  --color-chart-5: var(--chart-5);
+  --color-chart-4: var(--chart-4);
+  --color-chart-3: var(--chart-3);
+  --color-chart-2: var(--chart-2);
+  --color-chart-1: var(--chart-1);
+  --color-ring: var(--ring);
+  --color-input: var(--input);
+  --color-border: var(--border);
+  --color-destructive: var(--destructive);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent: var(--accent);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-muted: var(--muted);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary: var(--secondary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary: var(--primary);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-popover: var(--popover);
+  --color-card-foreground: var(--card-foreground);
+  --color-card: var(--card);
+  --color-foreground: var(--foreground);
+  --color-background: var(--background);
+  /* Radius scale derived from the :root --radius token */
+  --radius-sm: 0.375rem;
+  --radius-md: 0.5rem;
+  --radius-lg: 0.75rem;
+  --radius-xl: 1rem;
+  --radius-2xl: 1.25rem;
+  --radius-3xl: 1.5rem;
+  --radius-4xl: 2rem;
+}
+
+:root {
+  /* ── Encore dark theme as the ONLY theme (no light mode) ── */
+  --background: #070D14;
+  --foreground: #FFFFFF;
+  --card: #0B141F;
+  --card-foreground: #FFFFFF;
+  --popover: #0E1A26;
+  --popover-foreground: #FFFFFF;
+  --primary: #E5DAC8;
+  --primary-foreground: #070D14;
+  --secondary: #0E4B5E;
+  --secondary-foreground: #FFFFFF;
+  --muted: #0B141F;
+  --muted-foreground: rgba(255, 255, 255, 0.5);
+  --accent: #DF9638;
+  --accent-foreground: #070D14;
+  --destructive: oklch(0.577 0.245 27.325);
+  --border: rgba(255, 255, 255, 0.07);
+  --input: rgba(255, 255, 255, 0.08);
+  --ring: #E5DAC8;
+  --chart-1: #0E4B5E;
+  --chart-2: #E5DAC8;
+  --chart-3: #DF9638;
+  --chart-4: #0B141F;
+  --chart-5: #8E9FA9;
+  --radius: 0.75rem;
+  --sidebar: #0B141F;
+  --sidebar-foreground: #FFFFFF;
+  --sidebar-primary: #E5DAC8;
+  --sidebar-primary-foreground: #070D14;
+  --sidebar-accent: #0E4B5E;
+  --sidebar-accent-foreground: #FFFFFF;
+  --sidebar-border: rgba(255, 255, 255, 0.06);
+  --sidebar-ring: #E5DAC8;
+}
+
+/* Dark mode = same as root (Encore is always dark) */
+.dark {
+  --background: #070D14;
+  --foreground: #FFFFFF;
+  --card: #0B141F;
+  --card-foreground: #FFFFFF;
+  --popover: #0E1A26;
+  --popover-foreground: #FFFFFF;
+  --primary: #E5DAC8;
+  --primary-foreground: #070D14;
+  --secondary: #0E4B5E;
+  --secondary-foreground: #FFFFFF;
+  --muted: #0B141F;
+  --muted-foreground: rgba(255, 255, 255, 0.5);
+  --accent: #DF9638;
+  --accent-foreground: #070D14;
+  --destructive: oklch(0.704 0.191 22.216);
+  --border: rgba(255, 255, 255, 0.07);
+  --input: rgba(255, 255, 255, 0.08);
+  --ring: #E5DAC8;
+  --chart-1: #0E4B5E;
+  --chart-2: #E5DAC8;
+  --chart-3: #DF9638;
+  --chart-4: #0B141F;
+  --chart-5: #8E9FA9;
+  --sidebar: #0B141F;
+  --sidebar-foreground: #FFFFFF;
+  --sidebar-primary: #E5DAC8;
+  --sidebar-primary-foreground: #070D14;
+  --sidebar-accent: #0E4B5E;
+  --sidebar-accent-foreground: #FFFFFF;
+  --sidebar-border: rgba(255, 255, 255, 0.06);
+  --sidebar-ring: #E5DAC8;
+}
+/* ── Shake animation for form errors ── */
+@keyframes shake-error {
+  0%, 100% { transform: translateX(0); }
+  10%, 30%, 50%, 70%, 90% { transform: translateX(-8px); }
+  20%, 40%, 60%, 80% { transform: translateX(8px); }
+}
+.shake-error {
+  animation: shake-error 0.6s cubic-bezier(.36,.07,.19,.97) both;
+}
+
+@keyframes check-success {
+  0% { transform: scale(0) rotate(-45deg); }
+  50% { transform: scale(1.2) rotate(-45deg); }
+  100% { transform: scale(1) rotate(-45deg); }
+}
+.check-success {
+  animation: check-success 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+.page-fade-enter { opacity: 0; transform: translateY(10px); }
+.page-fade-enter-active { opacity: 1; transform: translateY(0); transition: opacity 0.3s ease, transform 0.3s ease; }
+.page-fade-exit { opacity: 1; transform: translateY(0); }
+.page-fade-exit-active { opacity: 0; transform: translateY(-10px); transition: opacity 0.3s ease, transform 0.3s ease; }
+
+@media (prefers-reduced-motion: reduce) {
+  .shake-error { animation: none; }
+  * { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+}
+
+
+/* Premium dark calendar picker */
+input[type="datetime-local"],
+input[type="date"],
+input[type="time"] {
+  color-scheme: dark;
+}
+input[type="datetime-local"]::-webkit-calendar-picker-indicator,
+input[type="date"]::-webkit-calendar-picker-indicator,
+input[type="time"]::-webkit-calendar-picker-indicator {
+  filter: invert(1) opacity(0.6);
+  cursor: pointer;
+}
+input[type="datetime-local"]::-webkit-calendar-picker-indicator:hover,
+input[type="date"]::-webkit-calendar-picker-indicator:hover {
+  filter: invert(1) opacity(1);
+}

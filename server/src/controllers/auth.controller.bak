@@ -1,0 +1,538 @@
+import crypto from 'node:crypto'
+import jwt from 'jsonwebtoken'
+import User from '../models/User.js'
+import ExhibitorProfile from '../models/ExhibitorProfile.js'
+import { asyncHandler } from '../utils/asyncHandler.js'
+import { HttpError } from '../utils/httpError.js'
+import { JWT_SECRET, JWT_EXPIRES_IN } from '../config/jwt.js'
+import { env } from '../config/env.js'
+import { sendEmail } from '../services/emailService.js'
+import { hashPassword, verifyPassword } from '../utils/password.js'
+import { issueRefreshToken, rotateRefreshToken, revokeAllForUser, revokeByRawToken } from '../services/refreshToken.js'
+import { setRefreshCookie, clearRefreshCookie, REFRESH_COOKIE } from '../utils/cookies.js'
+import { recordAudit } from '../services/auditService.js'
+import { generateOTP, sendOTP, verifyOTP } from '../services/otpService.js'
+
+function signToken(user) {
+  return jwt.sign({ sub: user._id.toString(), role: user.role }, JWT_SECRET, { expiresIn: JWT_EXPIRES_IN })
+}
+
+function toPublicUser(user) {
+  return {
+    id: user._id,
+    name: user.name,
+    email: user.email,
+    role: user.role,
+    organizerStatus: user.organizerStatus,
+    accountStatus: user.accountStatus,
+    companyName: user.companyName,
+    avatar: user.avatar ?? null,
+    googleId: user.googleId ?? null,
+    createdAt: user.createdAt,
+  }
+}
+
+export const register = asyncHandler(async (req, res) => {
+  const { name, email, password, role, companyName } = req.body
+
+  const existing = await User.findOne({ email })
+  if (existing) throw new HttpError(409, 'An account with this email already exists')
+
+  const passwordHash = await hashPassword(password)
+  const user = await User.create({
+    name,
+    email,
+    passwordHash,
+    role,
+    companyName: role === 'exhibitor' ? companyName ?? name : undefined,
+  })
+
+  if (role === 'exhibitor') {
+    await ExhibitorProfile.create({
+      user: user._id,
+      companyName: companyName ?? name,
+    })
+  }
+
+  // Send welcome email (best-effort, never blocks registration).
+  ;(async () => {
+    try {
+      const { welcomeEmail, sendEmail } = await import('../services/emailService.js')
+      const mail = welcomeEmail({ name: user.name, email: user.email, role: user.role, clientUrl: env.clientUrl })
+      await sendEmail({ to: user.email, subject: mail.subject, html: mail.html, text: mail.text })
+    } catch (err) {
+      console.error('[auth] welcome email failed:', err.message)
+    }
+  })()
+
+  // Send OTP for email verification after registration
+  try {
+    await sendOTP(user._id, user.email)
+  } catch (err) {
+    console.error('[auth] OTP send failed:', err.message)
+    // Don't block registration if OTP fails
+  }
+
+  const token = signToken(user)
+  const { raw: refresh, maxAgeMs } = await issueRefreshToken(user._id)
+  setRefreshCookie(res, refresh, maxAgeMs)
+
+  res.status(201).json({ token, user: toPublicUser(user) })
+})
+
+export const login = asyncHandler(async (req, res) => {
+  const { email, password } = req.body
+
+  const user = await User.findOne({ email })
+  if (!user) {
+    // Record failed attempt and check for lockout
+    await recordFailedLogin(req)
+    throw new HttpError(401, 'Invalid email or password')
+  }
+
+  // Check if account is locked
+  if (isAccountLocked(user)) {
+    throw new HttpError(403, `This account is locked until ${new Date(user.accountLockedUntil).toLocaleTimeString()}. Try again later.`)
+  }
+
+  const valid = await verifyPassword(password, user.passwordHash)
+  if (!valid) {
+    // Record failed attempt and check for lockout
+    await recordFailedLogin(req)
+    throw new HttpError(401, 'Invalid email or password')
+  }
+
+  // Reset failed login attempts on successful login
+  await resetFailedLoginAttempts(user._id)
+
+  const token = signToken(user)
+  const { raw: refresh, maxAgeMs } = await issueRefreshToken(user._id)
+  setRefreshCookie(res, refresh, maxAgeMs)
+
+  // Send login security alert email (best-effort, non-blocking)
+  ;(async () => {
+    try {
+      const { loginAlertEmail, sendEmail, verifySmtp } = await import('../services/emailService.js')
+
+      // Log SMTP status for debugging
+      const smtpStatus = await verifySmtp()
+      console.log('[auth] SMTP status before login email:', smtpStatus)
+
+      const mail = loginAlertEmail({
+        name: user.name,
+        email: user.email,
+        time: new Date().toUTCString(),
+        clientUrl: env.clientUrl,
+        method: 'Credential Login',
+      })
+
+      const result = await sendEmail({ to: user.email, subject: mail.subject, html: mail.html, text: mail.text })
+      console.log('[auth] Login alert email result:', result)
+    } catch (err) {
+      console.error('[auth] login alert email failed:', err.message, err.stack)
+    }
+  })()
+
+  res.status(200).json({ token, user: toPublicUser(user) })
+})n(user._id)
+  setRefreshCookie(res, refresh, maxAgeMs)
+
+  // Send login security alert email (best-effort, non-blocking)
+  ;(async () => {
+    try {
+      const { loginAlertEmail, sendEmail, verifySmtp } = await import('../services/emailService.js')
+      
+      // Log SMTP status for debugging
+      const smtpStatus = await verifySmtp()
+      console.log('[auth] SMTP status before login email:', smtpStatus)
+      
+      const mail = loginAlertEmail({
+        name: user.name,
+        email: user.email,
+        time: new Date().toUTCString(),
+        clientUrl: env.clientUrl,
+      })
+      const result = await sendEmail({ to: user.email, subject: mail.subject, html: mail.html, text: mail.text })
+      console.log('[auth] Login alert email result:', result)
+    } catch (err) {
+      console.error('[auth] login alert email failed:', err.message, err.stack)
+    }
+  })()
+
+  res.json({ token, user: toPublicUser(user) })
+})
+
+// Exchanges the httpOnly refresh cookie for a fresh short-lived access token,
+// rotating the refresh token in the process.
+export const refresh = asyncHandler(async (req, res) => {
+  console.log('[Refresh] Attempting to refresh session')
+  console.log('[Refresh] Cookies received:', Object.keys(req.cookies || {}))
+  const raw = req.cookies?.[REFRESH_COOKIE]
+  console.log('[Refresh] Refresh cookie found:', !!raw)
+
+  // A missing refresh cookie is normal for signed-out visitors. Use 204 so
+  // the app can probe for a session on startup without producing a console 401.
+  if (!raw) {
+    console.log('[Refresh] No refresh cookie found, returning 204')
+    return res.status(204).end()
+  }
+
+  const result = await rotateRefreshToken(raw)
+  if (result.error) {
+    console.error('[Refresh] Token rotation failed:', result.error)
+    clearRefreshCookie(res)
+    // Expired, revoked, and replayed refresh cookies are all ordinary
+    // signed-out states during startup session checks.
+    return res.status(204).end()
+  }
+
+  const user = await User.findById(result.userId)
+  if (!user || user.accountStatus === 'suspended') {
+    console.error('[Refresh] User not found or suspended:', result.userId)
+    await revokeAllForUser(result.userId)
+    clearRefreshCookie(res)
+    return res.status(204).end()
+  }
+
+  console.log('[Refresh] User found, setting new refresh cookie')
+  setRefreshCookie(res, result.raw, result.maxAgeMs)
+  console.log('[Refresh] Session refreshed successfully for user:', user.email)
+  res.json({ token: signToken(user), user: toPublicUser(user) })
+})
+
+// Revokes the current refresh-token family and clears the cookie.
+export const logoutMe = asyncHandler(async (req, res) => {
+  const raw = req.cookies?.[REFRESH_COOKIE]
+  if (raw) await revokeByRawToken(raw)
+  clearRefreshCookie(res)
+  res.json({ message: 'Signed out.' })
+})
+
+export const me = asyncHandler(async (req, res) => {
+  res.json({ user: toPublicUser(req.user) })
+})
+
+export const updateMe = asyncHandler(async (req, res) => {
+  const { name, email, avatar } = req.body
+
+  if (name) req.user.name = name
+  if (avatar !== undefined) req.user.avatar = avatar
+
+  if (email && email !== req.user.email) {
+    const existing = await User.findOne({ email })
+    if (existing) throw new HttpError(409, 'An account with this email already exists')
+    req.user.email = email
+  }
+
+  await req.user.save()
+  res.json({ user: toPublicUser(req.user) })
+})
+
+export const changePassword = asyncHandler(async (req, res) => {
+  const { currentPassword, newPassword } = req.body
+
+  const valid = await verifyPassword(currentPassword, req.user.passwordHash)
+  if (!valid) throw new HttpError(401, 'Current password is incorrect')
+
+  req.user.passwordHash = await hashPassword(newPassword)
+  await req.user.save()
+
+  // Changing the password invalidates every other session.
+  await revokeAllForUser(req.user._id)
+  clearRefreshCookie(res)
+
+  res.json({ message: 'Password updated.' })
+})
+
+const RESET_TOKEN_TTL_MS = 60 * 60 * 1000 // 1 hour
+
+export const forgotPassword = asyncHandler(async (req, res) => {
+  const { email } = req.body
+  const user = await User.findOne({ email })
+
+  // Always respond the same way whether or not the account exists, so this
+  // endpoint can't be used to enumerate registered emails.
+  if (user) {
+    const token = crypto.randomBytes(32).toString('hex')
+    user.resetPasswordToken = crypto.createHash('sha256').update(token).digest('hex')
+    user.resetPasswordExpires = new Date(Date.now() + RESET_TOKEN_TTL_MS)
+    await user.save()
+
+    const resetUrl = `${env.clientUrl}/reset-password?token=${token}&email=${encodeURIComponent(email)}`
+    await sendEmail({
+      to: user.email,
+      subject: 'Reset your Encore password',
+      text: `Click the link below to reset your password. This link expires in 1 hour.\n\n${resetUrl}\n\nIf you didn't request this, you can ignore this email.`,
+    })
+  }
+
+  res.json({ message: 'If an account exists for that email, a reset link has been sent.' })
+})
+
+export const resetPassword = asyncHandler(async (req, res) => {
+  const { email, token, password } = req.body
+
+  const hashedToken = crypto.createHash('sha256').update(token).digest('hex')
+  const user = await User.findOne({
+    email,
+    resetPasswordToken: hashedToken,
+    resetPasswordExpires: { $gt: new Date() },
+  })
+
+  if (!user) throw new HttpError(400, 'This reset link is invalid or has expired')
+
+  user.passwordHash = await hashPassword(password)
+  user.resetPasswordToken = null
+  user.resetPasswordExpires = null
+  await user.save()
+
+  // A reset implies the old credential may be compromised — kill all sessions.
+  await revokeAllForUser(user._id)
+
+  res.json({ message: 'Password updated — you can now sign in.' })
+})
+
+/* ── Account deletion ── */
+
+export const destroyAccount = asyncHandler(async (req, res) => {
+  const user = await User.findById(req.user._id)
+  if (!user) throw new HttpError(404, 'User not found')
+
+  // Revoke all refresh tokens and clear the cookie
+  await revokeAllForUser(user._id)
+  clearRefreshCookie(res)
+
+  // Anonymize and soft-delete the user
+  user.accountStatus = 'suspended'
+  user.email = `deleted_${user._id}@encore.invalid`
+  user.name = 'Deleted User'
+  user.passwordHash = undefined
+  user.googleId = undefined
+  await user.save()
+
+  await recordAudit({
+    actor: req.user._id,
+    action: 'user.deleted',
+    entityType: 'User',
+    entityId: user._id,
+    metadata: { email: user.email },
+  })
+
+  res.json({ success: true, message: 'Account deleted' })
+})
+
+/* ── Google OAuth ── */
+
+const GOOGLE_AUTH_URL = 'https://accounts.google.com/o/oauth2/v2/auth'
+const GOOGLE_TOKEN_URL = 'https://oauth2.googleapis.com/token'
+const GOOGLE_USERINFO_URL = 'https://www.googleapis.com/oauth2/v3/userinfo'
+const googleRedirectUri = `${env.apiUrl}/api/auth/google/callback`
+
+function safeClientPath(value) {
+  if (typeof value !== 'string' || !value.startsWith('/') || value.startsWith('//') || value.includes('\\')) return ''
+  try {
+    const parsed = new URL(value, env.clientUrl)
+    if (parsed.origin !== new URL(env.clientUrl).origin) return ''
+    return `${parsed.pathname}${parsed.search}${parsed.hash}`
+  } catch {
+    return ''
+  }
+}
+
+function redirectGoogleLoginError(res, reason = 'failed') {
+  // Host-only cookies (no Domain) — see utils/cookies.js for why.
+  const cookieOptions = {
+    httpOnly: true,
+    secure: env.isProduction,
+    sameSite: 'lax',
+    path: '/',
+  }
+  res.clearCookie('google_oauth_state', cookieOptions)
+  res.clearCookie('google_oauth_return', cookieOptions)
+  res.clearCookie('google_oauth_role', cookieOptions)
+  const loginUrl = new URL('/login', env.clientUrl)
+  loginUrl.searchParams.set('oauthError', reason)
+  return res.redirect(loginUrl.toString())
+}
+
+export const googleAuthConfig = asyncHandler(async (_req, res) => {
+  res.json({ enabled: Boolean(env.google.clientId && env.google.clientSecret) })
+})
+
+export const googleAuth = asyncHandler(async (req, res) => {
+  if (!env.google.clientId || !env.google.clientSecret) {
+    throw new HttpError(501, 'Google OAuth is not configured on the server.')
+  }
+
+  const state = crypto.randomBytes(16).toString('hex')
+  const returnTo = safeClientPath(req.query.returnTo)
+  const role = ['attendee', 'exhibitor', 'organizer'].includes(req.query.role) ? req.query.role : 'attendee'
+
+  const cookieOptions = {
+    httpOnly: true,
+    secure: env.isProduction,
+    sameSite: 'lax',
+    path: '/',
+    maxAge: 10 * 60 * 1000,
+  }
+
+  console.log('[Google OAuth] Setting OAuth cookies with options:', cookieOptions)
+  res.cookie('google_oauth_state', state, cookieOptions)
+  res.cookie('google_oauth_return', returnTo, cookieOptions)
+  res.cookie('google_oauth_role', role, cookieOptions)
+
+  const params = new URLSearchParams({
+    client_id: env.google.clientId,
+    redirect_uri: googleRedirectUri,
+    response_type: 'code',
+    scope: 'openid email profile',
+    access_type: 'offline',
+    prompt: 'consent',
+    state,
+  })
+
+  res.redirect(`${GOOGLE_AUTH_URL}?${params.toString()}`)
+})
+
+export const googleAuthCallback = asyncHandler(async (req, res) => {
+  if (!env.google.clientId || !env.google.clientSecret) {
+    throw new HttpError(501, 'Google OAuth is not configured on the server.')
+  }
+
+  const { code, state, error } = req.query
+  console.log('[Google OAuth] Callback received:', { code: !!code, state: !!state, error })
+
+  if (error) {
+    console.error('[Google OAuth] OAuth error from Google:', error)
+    return redirectGoogleLoginError(res, error === 'access_denied' ? 'cancelled' : 'failed')
+  }
+  const storedState = req.cookies?.[`google_oauth_state`]
+  console.log('[Google OAuth] State validation:', { received: state, stored: storedState, match: state === storedState })
+
+  if (!code || !state || state !== storedState) {
+    console.error('[Google OAuth] State validation failed')
+    return redirectGoogleLoginError(res, 'state')
+  }
+
+  const cookieOptions = {
+    httpOnly: true,
+    secure: env.isProduction,
+    sameSite: 'lax',
+    path: '/',
+  }
+
+  res.clearCookie('google_oauth_state', cookieOptions)
+  const returnTo = safeClientPath(req.cookies?.google_oauth_return)
+  const requestedRole = ['attendee', 'exhibitor', 'organizer'].includes(req.cookies?.google_oauth_role)
+    ? req.cookies.google_oauth_role
+    : 'attendee'
+  res.clearCookie('google_oauth_return', cookieOptions)
+  res.clearCookie('google_oauth_role', cookieOptions)
+
+  console.log('[Google OAuth] Exchanging code for tokens, redirect_uri:', googleRedirectUri)
+
+  const tokenRes = await fetch(GOOGLE_TOKEN_URL, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: new URLSearchParams({
+      code,
+      client_id: env.google.clientId,
+      client_secret: env.google.clientSecret,
+      redirect_uri: googleRedirectUri,
+      grant_type: 'authorization_code',
+    }),
+  })
+
+  if (!tokenRes.ok) {
+    const errorText = await tokenRes.text()
+    console.error('[Google OAuth] Token exchange failed:', tokenRes.status, errorText)
+    return redirectGoogleLoginError(res, 'token')
+  }
+
+  const tokens = await tokenRes.json()
+  const { access_token: accessToken } = tokens
+  console.log('[Google OAuth] Token exchange successful')
+
+  const profileRes = await fetch(GOOGLE_USERINFO_URL, {
+    headers: { Authorization: `Bearer ${accessToken}` },
+  })
+  if (!profileRes.ok) {
+    const errorText = await profileRes.text()
+    console.error('[Google OAuth] Profile fetch failed:', profileRes.status, errorText)
+    return redirectGoogleLoginError(res, 'profile')
+  }
+  const profile = await profileRes.json()
+  console.log('[Google OAuth] Profile fetched:', { email: profile.email, sub: profile.sub, verified: profile.email_verified })
+
+  const email = profile.email?.trim().toLowerCase()
+  if (!profile.sub || !email || !(profile.email_verified ?? profile.verified_email)) {
+    console.error('[Google OAuth] Invalid profile data')
+    return redirectGoogleLoginError(res, 'unverified')
+  }
+
+  let user = await User.findOne({ email })
+  console.log('[Google OAuth] User lookup:', { found: !!user, email })
+
+  if (!user) {
+    console.log('[Google OAuth] Creating new user with role:', requestedRole)
+    user = await User.create({
+      name: profile.name || email.split('@')[0],
+      email,
+      passwordHash: await hashPassword(crypto.randomBytes(32).toString('hex')),
+      role: requestedRole,
+      companyName: requestedRole === 'exhibitor' ? (profile.name || email.split('@')[0]) : undefined,
+      googleId: profile.sub,
+      avatar: profile.picture ?? null,
+      accountStatus: 'active',
+    })
+    if (requestedRole === 'exhibitor') {
+      await ExhibitorProfile.create({
+        user: user._id,
+        companyName: user.companyName,
+      })
+    }
+  } else if (!user.googleId) {
+    console.log('[Google OAuth] Linking Google account to existing user')
+    user.googleId = profile.sub
+    user.avatar = user.avatar ?? profile.picture ?? null
+    await user.save()
+  }
+
+  if (user.accountStatus === 'suspended') {
+    console.error('[Google OAuth] User account is suspended')
+    return redirectGoogleLoginError(res, 'suspended')
+  }
+
+  console.log('[Google OAuth] Issuing refresh token')
+  const { raw: refresh, maxAgeMs } = await issueRefreshToken(user._id)
+  setRefreshCookie(res, refresh, maxAgeMs)
+
+  const token = signToken(user)
+  
+  // Send login security alert email for Google OAuth (best-effort, non-blocking)
+  ;(async () => {
+    try {
+      const { loginAlertEmail, sendEmail, verifySmtp } = await import('../services/emailService.js')
+      const smtpStatus = await verifySmtp()
+      console.log('[Google OAuth] SMTP status before login email:', smtpStatus)
+      
+      const mail = loginAlertEmail({
+        name: user.name,
+        email: user.email,
+        time: new Date().toUTCString(),
+        clientUrl: env.clientUrl,
+        method: 'Google OAuth',
+      })
+      const result = await sendEmail({ to: user.email, subject: mail.subject, html: mail.html, text: mail.text })
+      console.log('[Google OAuth] Login alert email result:', result)
+    } catch (err) {
+      console.error('[Google OAuth] login alert email failed:', err.message, err.stack)
+    }
+  })()
+  
+  const clientRedirect = new URL('/auth/google/callback', env.clientUrl)
+  clientRedirect.searchParams.set('token', token)
+  if (returnTo) clientRedirect.searchParams.set('returnTo', returnTo)
+  console.log('[Google OAuth] Redirecting to client:', clientRedirect.toString())
+  res.redirect(clientRedirect.toString())
+})
