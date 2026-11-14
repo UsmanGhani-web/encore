@@ -22,7 +22,21 @@ import {
 } from '../services/otpService.js'
 
 function signToken(user) {
-  return jwt.sign({ sub: user._id.toString(), role: user.role }, JWT_SECRET, { expiresIn: JWT_EXPIRES_IN })
+  return jwt.sign(
+    {
+      sub: user._id.toString(),
+      id: user._id.toString(),
+      role: user.role,
+      name: user.name,
+      email: user.email,
+      avatar: user.avatar ?? null,
+      companyName: user.companyName ?? null,
+      accountStatus: user.accountStatus,
+      organizerStatus: user.organizerStatus,
+    },
+    JWT_SECRET,
+    { expiresIn: JWT_EXPIRES_IN }
+  )
 }
 
 function toPublicUser(user) {

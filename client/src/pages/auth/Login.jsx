@@ -79,7 +79,8 @@ export default function Login() {
     }
   }
 
-  const oauthError = new URLSearchParams(location.search).get('oauthError')
+  const searchParams = new URLSearchParams(location.search)
+  const oauthError = searchParams.get('oauthError') || searchParams.get('error')
 
   const triggerShake = useCallback(() => {
     setShake(true)
@@ -219,7 +220,7 @@ export default function Login() {
                         ? 'This account has been suspended.'
                         : oauthError === 'session'
                           ? 'Google sign-in finished, but your session could not be started. Please try again.'
-                          : 'Google sign-in failed. Please try again or use your password.'}
+                          : oauthError}
               </p>
             )}
 
