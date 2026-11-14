@@ -452,7 +452,7 @@ export const googleAuth = asyncHandler(async (req, res) => {
   res.cookie('google_oauth_role', role, { httpOnly: true, maxAge: 10 * 60 * 1000, sameSite: 'lax', path: '/' })
   res.cookie('google_oauth_return', returnTo, { httpOnly: true, maxAge: 10 * 60 * 1000, sameSite: 'lax', path: '/' })
 
-  const url = `https://accounts.google.com/o/oauth2/v2/auth?client_id=${encodeURIComponent(env.google.clientId)}&redirect_uri=${encodeURIComponent(redirectUri)}&response_type=code&scope=openid%20email%20profile&state=${state}`
+  const url = `https://accounts.google.com/o/oauth2/v2/auth?client_id=${encodeURIComponent(env.google.clientId)}&redirect_uri=${encodeURIComponent(redirectUri)}&response_type=code&scope=openid%20email%20profile&prompt=select_account&state=${state}`
   res.redirect(url)
 })
 
@@ -503,6 +503,8 @@ export const googleAuthCallback = asyncHandler(async (req, res) => {
   })
 
   if (!tokenRes.ok) {
+    const errorText = await tokenRes.text().catch(() => '')
+    console.error('[Google OAuth] Token exchange error:', tokenRes.status, errorText)
     return res.redirect(`${env.clientUrl}/login?oauthError=token_exchange_failed`)
   }
 
@@ -528,6 +530,12 @@ export const googleAuthCallback = asyncHandler(async (req, res) => {
   let user = await User.findOne({ $or: [{ googleId: profile.sub }, { email: profile.email.toLowerCase() }] })
 
   if (user) {
+    // Explicit suspension barrier for Google authentication
+    if (user.accountStatus === 'suspended') {
+      console.warn(`[Google OAuth] Blocked login: Account ${user.email} is suspended.`)
+      return res.redirect(`${env.clientUrl}/login?oauthError=suspended&email=${encodeURIComponent(user.email)}`)
+    }
+
     if (!user.googleId) {
       user.googleId = profile.sub
       if (!user.avatar && profile.picture) user.avatar = profile.picture

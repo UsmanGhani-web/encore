@@ -81,6 +81,14 @@ export default function Login() {
 
   const searchParams = new URLSearchParams(location.search)
   const oauthError = searchParams.get('oauthError') || searchParams.get('error')
+  const urlEmail = searchParams.get('email')
+
+  useEffect(() => {
+    if (urlEmail) {
+      setEmail(urlEmail)
+      setAppealEmail(urlEmail)
+    }
+  }, [urlEmail])
 
   const triggerShake = useCallback(() => {
     setShake(true)
@@ -206,22 +214,50 @@ export default function Login() {
 
             {/* OAuth error */}
             {oauthError && (
-              <p
+              <div
                 role="alert"
-                className="mb-5 rounded-xl bg-[var(--color-status-rejected-bg)] px-4 py-3 text-sm font-medium text-[var(--color-status-rejected)]"
+                className="mb-5 rounded-xl bg-[var(--color-status-rejected-bg)] p-4 text-sm font-medium text-[var(--color-status-rejected)]"
               >
-                {oauthError === 'cancelled'
-                  ? 'Google sign-in was cancelled.'
-                  : oauthError === 'state'
-                    ? 'Your Google sign-in session expired. Please try again.'
-                    : oauthError === 'unverified'
-                      ? 'Your Google email address is not verified.'
-                      : oauthError === 'suspended'
-                        ? 'This account has been suspended.'
-                        : oauthError === 'session'
-                          ? 'Google sign-in finished, but your session could not be started. Please try again.'
-                          : oauthError}
-              </p>
+                <div className="flex items-start gap-2.5">
+                  <ShieldAlert className="h-4 w-4 mt-0.5 shrink-0 text-red-400" />
+                  <div className="flex-1">
+                    <p className="font-semibold text-white">
+                      {oauthError === 'cancelled'
+                        ? 'Google sign-in was cancelled.'
+                        : oauthError === 'state'
+                          ? 'Your Google sign-in session expired. Please click Continue with Google again.'
+                          : oauthError === 'unverified'
+                            ? 'Your Google email address is not verified by Google.'
+                            : oauthError === 'suspended'
+                              ? 'This account has been suspended by administration.'
+                              : oauthError === 'token_exchange_failed'
+                                ? 'Google session expired or account switch in progress. Please click Continue with Google to choose your account.'
+                                : oauthError === 'session'
+                                  ? 'Google sign-in finished, but your session could not be started. Please try again.'
+                                  : oauthError}
+                    </p>
+                    {oauthError === 'suspended' && (
+                      <div className="mt-2.5 pt-2 border-t border-red-500/20">
+                        <p className="text-xs text-white/70 mb-2">
+                          If you believe this suspension was made in error, you may submit a formal appeal inquiry to our compliance team.
+                        </p>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setAppealEmail(urlEmail || email)
+                            setIsAppealOpen(true)
+                            setAppealSuccess('')
+                            setAppealError('')
+                          }}
+                          className="inline-flex items-center gap-1.5 rounded-lg bg-[#DF9638] px-3 py-1.5 text-xs font-bold text-[#070D14] hover:bg-[#E5DAC8] transition-colors"
+                        >
+                          Submit Account Review Appeal →
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              </div>
             )}
 
             <motion.form
