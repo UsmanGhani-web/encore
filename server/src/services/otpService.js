@@ -63,16 +63,28 @@ export async function resetFailedAttempts(userId) {
 
 /**
  * Send a 6-digit OTP to user's registered email.
- * Saves hashed OTP to DB with 10-minute validity.
+ * Saves hashed OTP to DB with 2-minute validity.
+ * Enforces a 60-second cooldown between requests.
  */
-export async function sendOTP(userId, email, purpose = 'login verification') {
+export async function sendOTP(userId, email, purpose = 'login verification', ignoreCooldown = false) {
+  const existingUser = await User.findById(userId)
+  if (existingUser && !ignoreCooldown && existingUser.lastOtpSentAt) {
+    const elapsed = Date.now() - new Date(existingUser.lastOtpSentAt).getTime()
+    if (elapsed < 60 * 1000) {
+      const waitSeconds = Math.ceil((60 * 1000 - elapsed) / 1000)
+      throw new Error(`Please wait ${waitSeconds} seconds before requesting a new code.`)
+    }
+  }
+
   const rawOtp = generateOTP()
   const hashedOtp = hashOTP(rawOtp)
-  const otpExpires = new Date(Date.now() + 5 * 60 * 1000) // 5 minutes
+  const otpExpires = new Date(Date.now() + 2 * 60 * 1000) // 2 minutes
 
+  // Immediately overwrites previous OTP so previous code becomes invalid
   await User.findByIdAndUpdate(userId, {
     otp: hashedOtp,
     otpExpires,
+    lastOtpSentAt: new Date(),
   })
 
   const subject = `🔐 Your Encore ${purpose === 'login' ? 'Login' : 'Verification'} Code: ${rawOtp}`
@@ -95,7 +107,7 @@ export async function sendOTP(userId, email, purpose = 'login verification') {
         </div>
 
         <p style="font-size: 12px; color: rgba(229, 218, 200, 0.6); margin-top: 14px;">
-          ⏱ This code expires in <strong style="color: #E5DAC8;">5 minutes</strong>.
+          ⏱ This code expires in <strong style="color: #E5DAC8;">2 minutes</strong>.
         </p>
       </div>
 
@@ -105,7 +117,7 @@ export async function sendOTP(userId, email, purpose = 'login verification') {
       </div>
     </div>
   `
-  const text = `Your Encore verification code is ${rawOtp}. Valid for 5 minutes.`
+  const text = `Your Encore verification code is ${rawOtp}. Valid for 2 minutes.`
 
   await sendEmail({ to: email, subject, html, text })
   return rawOtp

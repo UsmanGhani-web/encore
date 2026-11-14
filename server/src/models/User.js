@@ -30,6 +30,7 @@ const userSchema = new Schema(
     // OTP verification fields
     otp: { type: String, default: null },
     otpExpires: { type: Date, default: null },
+    lastOtpSentAt: { type: Date, default: null },
 
     // Failed login attempt tracking & lockout
     failedLoginAttempts: { type: Number, default: 0 },

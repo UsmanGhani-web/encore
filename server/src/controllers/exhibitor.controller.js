@@ -43,11 +43,23 @@ export const requestExhibitorMeeting = asyncHandler(async (req, res) => {
 
 export const listExhibitors = asyncHandler(async (req, res) => {
   const { q } = req.query
-  const filter = {}
-  if (q) {
-    filter.$or = [{ companyName: new RegExp(q, 'i') }, { categories: new RegExp(q, 'i') }]
+
+  const suspendedUsers = await User.find({
+    $or: [{ accountStatus: 'suspended' }, { organizerStatus: 'suspended' }],
+  }).select('_id')
+  const suspendedIds = suspendedUsers.map((u) => u._id)
+
+  const filter = {
+    user: { $nin: suspendedIds },
   }
-  const exhibitors = await ExhibitorProfile.find(filter).populate('user', 'name email')
+  if (q) {
+    filter.$and = [
+      { user: { $nin: suspendedIds } },
+      { $or: [{ companyName: new RegExp(q, 'i') }, { categories: new RegExp(q, 'i') }] },
+    ]
+    delete filter.user
+  }
+  const exhibitors = await ExhibitorProfile.find(filter).populate('user', 'name email accountStatus')
   res.json({ exhibitors })
 })
 
@@ -56,10 +68,13 @@ export const getExhibitor = asyncHandler(async (req, res) => {
     return res.json({ exhibitor: null, booths: [] })
   }
 
+  const user = await User.findById(req.params.userId)
+  if (!user || user.accountStatus === 'suspended') {
+    throw new HttpError(404, 'Exhibitor not found')
+  }
+
   let exhibitor = await ExhibitorProfile.findOne({ user: req.params.userId }).populate('user', 'name email')
   if (!exhibitor) {
-    const user = await User.findById(req.params.userId)
-    if (!user) throw new HttpError(404, 'Exhibitor not found')
     exhibitor = await ExhibitorProfile.create({
       user: user._id,
       companyName: user.companyName ?? user.name ?? 'Exhibitor',
@@ -83,13 +98,26 @@ export const getExhibitor = asyncHandler(async (req, res) => {
       { _id: { $in: appBoothIds } },
     ],
   })
-    .populate('event', 'title slug startDate coverImage boothPrice currency')
+    .populate({
+      path: 'event',
+      select: 'title slug startDate coverImage boothPrice currency organizer',
+      populate: { path: 'organizer', select: 'organizerStatus accountStatus' },
+    })
     .populate('assignedApplication', 'paymentStatus status companyName')
     .select('code event category size status price assignedApplication assignedExhibitor updatedAt createdAt')
     .lean()
 
+  // Filter out booths if the organizer of the event is suspended
+  const validBooths = booths.filter((b) => {
+    const org = b.event?.organizer
+    if (org && (org.organizerStatus === 'suspended' || org.accountStatus === 'suspended')) {
+      return false
+    }
+    return true
+  })
+
   // Ensure each booth has assignedApplication attached if linked via application
-  const enrichedBooths = booths.map((b) => {
+  const enrichedBooths = validBooths.map((b) => {
     if (!b.assignedApplication) {
       const matchingApp = myApps.find(
         (a) => String(a.requestedBooth) === String(b._id) || String(a.event) === String(b.event?._id || b.event)

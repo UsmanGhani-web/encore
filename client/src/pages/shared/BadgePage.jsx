@@ -141,9 +141,44 @@ export default function BadgePage() {
     setJobTitle((v) => v || badgeInfo.jobTitle || attendee.jobTitle || user?.jobTitle || user?.title || 'Delegate')
     setBadgeEmail((v) => v || badgeInfo.email || attendee.email || user?.email || '')
     setBadgePhone((v) => v || badgeInfo.phone || attendee.phone || user?.phone || '')
-    setBadgeCountryCode((v) => v || badgeInfo.countryCode || '+1')
+    
+    // Auto-detect country code from timezone if not already set by registration/user
+    if (!badgeInfo.countryCode && !user?.countryCode) {
+      try {
+        const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ''
+        if (tz.includes('Karachi') || tz.includes('Pakistan')) setBadgeCountryCode('+92')
+        else if (tz.includes('Dubai') || tz.includes('United_Arab_Emirates')) setBadgeCountryCode('+971')
+        else if (tz.includes('London') || tz.includes('Europe/London')) setBadgeCountryCode('+44')
+        else if (tz.includes('Calcutta') || tz.includes('Kolkata') || tz.includes('Asia/Kolkata')) setBadgeCountryCode('+91')
+        else if (tz.includes('Riyadh')) setBadgeCountryCode('+966')
+        else if (tz.includes('Berlin') || tz.includes('Europe/Berlin')) setBadgeCountryCode('+49')
+        else if (tz.includes('Paris') || tz.includes('Europe/Paris')) setBadgeCountryCode('+33')
+        else if (tz.includes('Tokyo')) setBadgeCountryCode('+81')
+        else if (tz.includes('Singapore')) setBadgeCountryCode('+65')
+        else if (tz.includes('America') || tz.includes('US/')) setBadgeCountryCode('+1')
+      } catch {
+        setBadgeCountryCode('+1')
+      }
+    } else {
+      setBadgeCountryCode((v) => v || badgeInfo.countryCode || '+1')
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [registration, user])
+
+  function handlePhoneChange(val) {
+    let clean = val
+    const knownCodes = ['+971', '+966', '+92', '+91', '+44', '+49', '+33', '+81', '+86', '+65', '+1']
+    for (const code of knownCodes) {
+      if (clean.startsWith(code)) {
+        setBadgeCountryCode(code)
+        clean = clean.slice(code.length).trim()
+        break
+      }
+    }
+    setBadgePhone(clean)
+  }
+
+  const isPhoneValid = !badgePhone || /^[\d\s\-()]{7,15}$/.test(badgePhone.trim())
 
   const attendeeName =
     badgeName ||
@@ -316,8 +351,15 @@ export default function BadgePage() {
             border: 1px solid #ccc !important;
             width: 100% !important;
             max-width: 650px !important;
-            margin: 0 auto !important;
+            margin: 0 auto 24px auto !important;
             page-break-inside: avoid !important;
+          }
+          .print-badge-mockup {
+            display: block !important;
+            margin: 24px auto 0 auto !important;
+            page-break-before: always !important;
+            page-break-inside: avoid !important;
+            max-width: 320px !important;
           }
         }
       `}</style>
@@ -507,9 +549,9 @@ export default function BadgePage() {
           </div>
 
           {/* RIGHT COLUMN: "Tell people you're going" Social Badge Card & Sharing (Exact Image 2 Spec) */}
-          <div className="no-print lg:col-span-5">
+          <div className="lg:col-span-5">
             <div className="rounded-3xl border border-white/[0.1] bg-[#0E1A26] p-5 shadow-2xl backdrop-blur-2xl sm:p-7">
-              <div>
+              <div className="no-print">
                 <h2 className="font-display text-xl font-bold text-white sm:text-2xl">
                   Tell people you're going
                 </h2>
@@ -519,7 +561,7 @@ export default function BadgePage() {
               </div>
 
               {/* Badge details form — pre-filled from your profile, editable before print */}
-              <div className="mt-5 space-y-3.5 w-full">
+              <div className="no-print mt-5 space-y-3.5 w-full">
                 <label className="block">
                   <span className="text-[10px] font-bold uppercase tracking-wider text-white/45">Full name</span>
                   <input
@@ -617,16 +659,21 @@ export default function BadgePage() {
                     <input
                       type="tel"
                       value={badgePhone}
-                      onChange={(e) => setBadgePhone(e.target.value)}
+                      onChange={(e) => handlePhoneChange(e.target.value)}
                       placeholder="555 123 4567"
-                      className="min-w-0 flex-1 rounded-xl border border-white/10 bg-white/[0.04] px-3.5 py-2.5 text-sm text-white outline-none transition focus:border-[#DF9638]/50 placeholder:text-white/25"
+                      className={`min-w-0 flex-1 rounded-xl border bg-white/[0.04] px-3.5 py-2.5 text-sm text-white outline-none transition placeholder:text-white/25 ${
+                        !isPhoneValid ? 'border-amber-400 ring-1 ring-amber-400/40' : 'border-white/10 focus:border-[#DF9638]/50'
+                      }`}
                     />
                   </div>
+                  {!isPhoneValid && (
+                    <p className="mt-1 text-[11px] text-amber-400">Please enter a valid 7–15 digit phone number.</p>
+                  )}
                 </label>
               </div>
 
-              {/* Realistic 3D Lanyard Badge Mockup Visual */}
-              <div className="relative mx-auto mt-6 max-w-[280px]">
+              {/* Realistic 3D Lanyard Badge Mockup Visual (Prints with Attendee Photo) */}
+              <div className="print-badge-mockup relative mx-auto mt-6 max-w-[280px]">
                 {/* Lanyard Top Strap & Clip */}
                 <div className="mx-auto flex flex-col items-center">
                   <div className="h-6 w-10 rounded-b-md bg-[#1B2937] border-x border-b border-white/20" />
@@ -676,7 +723,7 @@ export default function BadgePage() {
                   />
 
                   {/* Photo Actions */}
-                  <div className="mt-2 flex items-center justify-center gap-2">
+                  <div className="no-print mt-2 flex items-center justify-center gap-2">
                     <button
                       type="button"
                       onClick={() => fileInputRef.current?.click()}
@@ -723,105 +770,108 @@ export default function BadgePage() {
                 </div>
               </div>
 
-              {/* Primary Action: Post to LinkedIn Button */}
-              <div className="mt-6">
-                <button
-                  type="button"
-                  onClick={handleLinkedInShare}
-                  className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#0077B5] py-3 text-xs font-bold text-white shadow-lg transition hover:bg-[#006097] active:scale-95"
-                >
-                  <LinkedInIcon className="h-4 w-4" />
-                  <span>Post to LinkedIn</span>
-                </button>
-              </div>
-
-              {/* Social Share Buttons Row */}
-              <div className="mt-3 flex items-center justify-between gap-2">
-                <button
-                  type="button"
-                  onClick={handleNativeShare}
-                  className="flex flex-1 items-center justify-center gap-1 rounded-xl border border-white/10 bg-white/[0.04] py-2.5 text-xs font-medium text-white/80 transition hover:bg-white/10"
-                  title="Share"
-                >
-                  <Share2 className="h-4 w-4" />
-                </button>
-                <button
-                  type="button"
-                  onClick={handleWhatsAppShare}
-                  className="flex flex-1 items-center justify-center gap-1 rounded-xl border border-white/10 bg-[#25D366]/20 py-2.5 text-xs font-medium text-[#25D366] transition hover:bg-[#25D366]/30"
-                  title="Share on WhatsApp"
-                >
-                  <WhatsAppIcon className="h-4 w-4" />
-                </button>
-                <button
-                  type="button"
-                  onClick={handleFacebookShare}
-                  className="flex flex-1 items-center justify-center gap-1 rounded-xl border border-white/10 bg-[#1877F2]/20 py-2.5 text-xs font-medium text-[#1877F2] transition hover:bg-[#1877F2]/30"
-                  title="Share on Facebook"
-                >
-                  <FacebookIcon className="h-4 w-4" />
-                </button>
-                <button
-                  type="button"
-                  onClick={handlePrint}
-                  className="flex flex-1 items-center justify-center gap-1 rounded-xl border border-white/10 bg-white/[0.04] py-2.5 text-xs font-medium text-white/80 transition hover:bg-white/10"
-                  title="Download / Print"
-                >
-                  <Download className="h-4 w-4" />
-                </button>
-                <button
-                  type="button"
-                  onClick={handleCopyLink}
-                  className="flex flex-1 items-center justify-center gap-1 rounded-xl border border-white/10 bg-white/[0.04] py-2.5 text-xs font-medium text-white/80 transition hover:bg-white/10"
-                  title="Copy link"
-                >
-                  {copied ? <Check className="h-4 w-4 text-emerald-400" /> : <Copy className="h-4 w-4" />}
-                </button>
-              </div>
-
-              {/* Explanatory Guide Notice */}
-              <p className="mt-4 text-[11px] leading-relaxed text-white/50">
-                Posts your badge card and custom caption to your LinkedIn network with the event's direct link.
-                LinkedIn opens in a new tab. If your card has no photo, your avatar is displayed.
-              </p>
-
-              {/* Caption Box with Edit Option */}
-              <div className="mt-5 border-t border-white/[0.08] pt-4">
-                <div className="flex items-center justify-between">
-                  <span className="text-[10px] font-bold uppercase tracking-wider text-white/70">
-                    Your caption
-                  </span>
+              {/* Social actions & caption — hidden on print */}
+              <div className="no-print">
+                {/* Primary Action: Post to LinkedIn Button */}
+                <div className="mt-6">
                   <button
                     type="button"
-                    onClick={() => setIsEditingCaption(!isEditingCaption)}
-                    className="text-[10px] font-bold text-[#E5DAC8] hover:underline"
+                    onClick={handleLinkedInShare}
+                    className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#0077B5] py-3 text-xs font-bold text-white shadow-lg transition hover:bg-[#006097] active:scale-95"
                   >
-                    {isEditingCaption ? 'Done' : 'Edit caption'}
+                    <LinkedInIcon className="h-4 w-4" />
+                    <span>Post to LinkedIn</span>
                   </button>
                 </div>
 
-                {isEditingCaption ? (
-                  <textarea
-                    rows={3}
-                    value={caption}
-                    onChange={(e) => setCaption(e.target.value)}
-                    className="mt-2 w-full rounded-xl border border-white/15 bg-white/[0.04] p-3 text-xs text-white outline-none focus:border-[#E5DAC8]/60"
-                  />
-                ) : (
-                  <p className="mt-2 rounded-xl border border-white/[0.06] bg-white/[0.02] p-3 text-xs italic text-white/70">
-                    "{caption}"
-                  </p>
-                )}
+                {/* Social Share Buttons Row */}
+                <div className="mt-3 flex items-center justify-between gap-2">
+                  <button
+                    type="button"
+                    onClick={handleNativeShare}
+                    className="flex flex-1 items-center justify-center gap-1 rounded-xl border border-white/10 bg-white/[0.04] py-2.5 text-xs font-medium text-white/80 transition hover:bg-white/10"
+                    title="Share"
+                  >
+                    <Share2 className="h-4 w-4" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleWhatsAppShare}
+                    className="flex flex-1 items-center justify-center gap-1 rounded-xl border border-white/10 bg-[#25D366]/20 py-2.5 text-xs font-medium text-[#25D366] transition hover:bg-[#25D366]/30"
+                    title="Share on WhatsApp"
+                  >
+                    <WhatsAppIcon className="h-4 w-4" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleFacebookShare}
+                    className="flex flex-1 items-center justify-center gap-1 rounded-xl border border-white/10 bg-[#1877F2]/20 py-2.5 text-xs font-medium text-[#1877F2] transition hover:bg-[#1877F2]/30"
+                    title="Share on Facebook"
+                  >
+                    <FacebookIcon className="h-4 w-4" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handlePrint}
+                    className="flex flex-1 items-center justify-center gap-1 rounded-xl border border-white/10 bg-white/[0.04] py-2.5 text-xs font-medium text-white/80 transition hover:bg-white/10"
+                    title="Download / Print"
+                  >
+                    <Download className="h-4 w-4" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleCopyLink}
+                    className="flex flex-1 items-center justify-center gap-1 rounded-xl border border-white/10 bg-white/[0.04] py-2.5 text-xs font-medium text-white/80 transition hover:bg-white/10"
+                    title="Copy link"
+                  >
+                    {copied ? <Check className="h-4 w-4 text-emerald-400" /> : <Copy className="h-4 w-4" />}
+                  </button>
+                </div>
 
-                <p className="mt-2 text-[10px] text-white/40">
-                  Any photo from your phone or device works. It is used only on this card for your attendee pass.
+                {/* Explanatory Guide Notice */}
+                <p className="mt-4 text-[11px] leading-relaxed text-white/50">
+                  Posts your badge card and custom caption to your LinkedIn network with the event's direct link.
+                  LinkedIn opens in a new tab. If your card has no photo, your avatar is displayed.
                 </p>
-              </div>
 
-              {/* Powered by Encore (Spec Requirement) */}
-              <div className="mt-6 flex items-center justify-center gap-1.5 border-t border-white/[0.06] pt-4 text-[11px] font-semibold text-white/50">
-                <span>Powered by</span>
-                <span className="font-display font-bold text-[#E5DAC8]">Encore</span>
+                {/* Caption Box with Edit Option */}
+                <div className="mt-5 border-t border-white/[0.08] pt-4">
+                  <div className="flex items-center justify-between">
+                    <span className="text-[10px] font-bold uppercase tracking-wider text-white/70">
+                      Your caption
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setIsEditingCaption(!isEditingCaption)}
+                      className="text-[10px] font-bold text-[#E5DAC8] hover:underline"
+                    >
+                      {isEditingCaption ? 'Done' : 'Edit caption'}
+                    </button>
+                  </div>
+
+                  {isEditingCaption ? (
+                    <textarea
+                      rows={3}
+                      value={caption}
+                      onChange={(e) => setCaption(e.target.value)}
+                      className="mt-2 w-full rounded-xl border border-white/15 bg-white/[0.04] p-3 text-xs text-white outline-none focus:border-[#E5DAC8]/60"
+                    />
+                  ) : (
+                    <p className="mt-2 rounded-xl border border-white/[0.06] bg-white/[0.02] p-3 text-xs italic text-white/70">
+                      "{caption}"
+                    </p>
+                  )}
+
+                  <p className="mt-2 text-[10px] text-white/40">
+                    Any photo from your phone or device works. It is used only on this card for your attendee pass.
+                  </p>
+                </div>
+
+                {/* Powered by Encore (Spec Requirement) */}
+                <div className="mt-6 flex items-center justify-center gap-1.5 border-t border-white/[0.06] pt-4 text-[11px] font-semibold text-white/50">
+                  <span>Powered by</span>
+                  <span className="font-display font-bold text-[#E5DAC8]">Encore</span>
+                </div>
               </div>
             </div>
           </div>

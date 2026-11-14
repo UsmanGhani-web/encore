@@ -1,4 +1,5 @@
 import slugify from 'slugify'
+import User from '../models/User.js'
 import Event from '../models/Event.js'
 import EventRegistration from '../models/EventRegistration.js'
 import ExhibitorApplication from '../models/ExhibitorApplication.js'
@@ -30,19 +31,31 @@ export const listEvents = asyncHandler(async (req, res) => {
     // no status filter — admin oversight sees everything
   } else {
     filter.status = 'published'
+    // Exclude events where organizer account or status is suspended
+    const suspendedOrganizers = await User.find({
+      $or: [{ organizerStatus: 'suspended' }, { accountStatus: 'suspended' }],
+    }).select('_id')
+    if (suspendedOrganizers.length > 0) {
+      filter.organizer = { $nin: suspendedOrganizers.map((u) => u._id) }
+    }
   }
 
-  const events = await Event.find(filter).sort({ startDate: 1 }).populate('organizer', 'name companyName')
+  const events = await Event.find(filter).sort({ startDate: 1 }).populate('organizer', 'name companyName organizerStatus accountStatus')
   res.json({ events })
 })
 
 export const getEvent = asyncHandler(async (req, res) => {
-  const event = await Event.findById(req.params.id).populate('organizer', 'name companyName')
+  const event = await Event.findById(req.params.id).populate('organizer', 'name companyName organizerStatus accountStatus')
   if (!event) throw new HttpError(404, 'Event not found')
 
-  const isOwnerOrAdmin = req.user && (req.user.role === 'admin' || String(event.organizer._id) === String(req.user._id))
+  const isOwnerOrAdmin = req.user && (req.user.role === 'admin' || String(event.organizer?._id || event.organizer) === String(req.user._id))
   if (event.status !== 'published' && !isOwnerOrAdmin) {
     throw new HttpError(404, 'Event not found')
+  }
+
+  // If organizer is suspended, hide event from public user site
+  if (!isOwnerOrAdmin && event.organizer && (event.organizer.organizerStatus === 'suspended' || event.organizer.accountStatus === 'suspended')) {
+    throw new HttpError(404, 'Event unavailable')
   }
 
   res.json({ event })
@@ -90,33 +103,33 @@ export const updateEvent = asyncHandler(async (req, res) => {
   if (oldStatus !== 'cancelled' && event.status === 'cancelled') {
     await processMockRefundsForEvent(event._id, event.updatedAt ?? new Date())
 
-    ;(async () => {
-      try {
-        const registrations = await EventRegistration.find({
-          event: event._id,
-          status: { $in: ['registered', 'pending_payment'] },
-        }).populate('attendee', 'name email')
+      ; (async () => {
+        try {
+          const registrations = await EventRegistration.find({
+            event: event._id,
+            status: { $in: ['registered', 'pending_payment'] },
+          }).populate('attendee', 'name email')
 
-        const { sendEmail, eventCancellationEmail } = await import('../services/emailService.js')
-        const { env } = await import('../config/env.js')
-        const Payment = (await import('../models/Payment.js')).default
+          const { sendEmail, eventCancellationEmail } = await import('../services/emailService.js')
+          const { env } = await import('../config/env.js')
+          const Payment = (await import('../models/Payment.js')).default
 
-        for (const reg of registrations) {
-          if (!reg.attendee?.email) continue
-          const paid = await Payment.findOne({ registration: reg._id, status: 'refunded' })
-          const mail = eventCancellationEmail({
-            name: reg.attendee.name,
-            event,
-            refundAmount: paid?.refund?.amount,
-            currency: paid?.currency || 'USD',
-            clientUrl: env.clientUrl,
-          })
-          await sendEmail({ to: reg.attendee.email, subject: mail.subject, html: mail.html, text: mail.text })
+          for (const reg of registrations) {
+            if (!reg.attendee?.email) continue
+            const paid = await Payment.findOne({ registration: reg._id, status: 'refunded' })
+            const mail = eventCancellationEmail({
+              name: reg.attendee.name,
+              event,
+              refundAmount: paid?.refund?.amount,
+              currency: paid?.currency || 'USD',
+              clientUrl: env.clientUrl,
+            })
+            await sendEmail({ to: reg.attendee.email, subject: mail.subject, html: mail.html, text: mail.text })
+          }
+        } catch (err) {
+          console.error('[event.cancel] cancellation email batch failed:', err.message)
         }
-      } catch (err) {
-        console.error('[event.cancel] cancellation email batch failed:', err.message)
-      }
-    })()
+      })()
   }
 
   // If event date changed (delayed or earlier), notify all registered attendees
@@ -127,7 +140,7 @@ export const updateEvent = asyncHandler(async (req, res) => {
     newStartDate &&
     oldStartDate.getTime() !== newStartDate.getTime()
   ) {
-    ;(async () => {
+    ; (async () => {
       try {
         const registrations = await EventRegistration.find({
           event: event._id,
@@ -181,34 +194,34 @@ export const deleteEvent = asyncHandler(async (req, res) => {
   await event.save()
   await processMockRefundsForEvent(event._id, event.updatedAt ?? new Date())
 
-  // Send cancellation emails to all registered attendees
-  ;(async () => {
-    try {
-      const registrations = await EventRegistration.find({
-        event: event._id,
-        status: { $in: ['registered', 'pending_payment'] },
-      }).populate('attendee', 'name email')
+    // Send cancellation emails to all registered attendees
+    ; (async () => {
+      try {
+        const registrations = await EventRegistration.find({
+          event: event._id,
+          status: { $in: ['registered', 'pending_payment'] },
+        }).populate('attendee', 'name email')
 
-      const { sendEmail, eventCancellationEmail } = await import('../services/emailService.js')
-      const { env } = await import('../config/env.js')
-      const Payment = (await import('../models/Payment.js')).default
+        const { sendEmail, eventCancellationEmail } = await import('../services/emailService.js')
+        const { env } = await import('../config/env.js')
+        const Payment = (await import('../models/Payment.js')).default
 
-      for (const reg of registrations) {
-        if (!reg.attendee?.email) continue
-        const paid = await Payment.findOne({ registration: reg._id, status: 'refunded' })
-        const mail = eventCancellationEmail({
-          name: reg.attendee.name,
-          event,
-          refundAmount: paid?.refund?.amount,
-          currency: paid?.currency || 'USD',
-          clientUrl: env.clientUrl,
-        })
-        await sendEmail({ to: reg.attendee.email, subject: mail.subject, html: mail.html, text: mail.text })
+        for (const reg of registrations) {
+          if (!reg.attendee?.email) continue
+          const paid = await Payment.findOne({ registration: reg._id, status: 'refunded' })
+          const mail = eventCancellationEmail({
+            name: reg.attendee.name,
+            event,
+            refundAmount: paid?.refund?.amount,
+            currency: paid?.currency || 'USD',
+            clientUrl: env.clientUrl,
+          })
+          await sendEmail({ to: reg.attendee.email, subject: mail.subject, html: mail.html, text: mail.text })
+        }
+      } catch (err) {
+        console.error('[event.delete] cancellation email batch failed:', err.message)
       }
-    } catch (err) {
-      console.error('[event.delete] cancellation email batch failed:', err.message)
-    }
-  })()
+    })()
 
   await recordAudit({
     actor: req.user._id,

@@ -12,7 +12,7 @@ const boothSchema = new Schema(
     price: { type: Number, default: 0, min: 0 },
     status: {
       type: String,
-      enum: ['available', 'pending', 'assigned'],
+      enum: ['available', 'pending', 'assigned', 'frozen'],
       default: 'available',
     },
     assignedExhibitor: { type: Schema.Types.ObjectId, ref: 'User', default: null },

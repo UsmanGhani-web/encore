@@ -27,10 +27,24 @@ export const listApplicationsForEvent = asyncHandler(async (req, res) => {
 
 export const myApplications = asyncHandler(async (req, res) => {
   const applications = await ExhibitorApplication.find({ exhibitor: req.user._id })
-    .populate('event', 'title startDate status slug boothPrice currency')
+    .populate({
+      path: 'event',
+      select: 'title startDate status slug boothPrice currency organizer',
+      populate: { path: 'organizer', select: 'organizerStatus accountStatus' },
+    })
     .populate('requestedBooth', 'code status price')
     .sort({ createdAt: -1 })
-  res.json({ applications })
+
+  // If the organizer of an event is suspended, hide from exhibitor's view
+  const validApplications = applications.filter((app) => {
+    const org = app.event?.organizer
+    if (org && (org.organizerStatus === 'suspended' || org.accountStatus === 'suspended')) {
+      return false
+    }
+    return true
+  })
+
+  res.json({ applications: validApplications })
 })
 
 export const createApplication = asyncHandler(async (req, res) => {
@@ -175,12 +189,6 @@ export const changeMyBooth = asyncHandler(async (req, res) => {
   const booth = await Booth.findById(boothId)
   if (!booth || String(booth.event) !== String(application.event)) {
     throw new HttpError(404, 'Booth not found for this event')
-  }
-
-  if (application.status === 'pending') {
-    application.requestedBooth = booth._id
-    await application.save()
-    return res.json({ application, message: 'Requested booth updated.' })
   }
 
   if (application.status !== 'approved') {

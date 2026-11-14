@@ -80,16 +80,6 @@ export default function GoogleContinueButton({ className = '', label = 'Continue
         </svg>
         {label}
       </button>
-      {configured === null && (
-        <span className="mt-2 block text-center text-xs text-white/50">
-          Checking Google sign-in...
-        </span>
-      )}
-      {configured === false && (
-        <span className="mt-2 block text-center text-xs text-white/50">
-          Google sign-in is currently unavailable.
-        </span>
-      )}
     </div>
   )
 }

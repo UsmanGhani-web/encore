@@ -154,7 +154,7 @@ export const login = asyncHandler(async (req, res) => {
 
   // 5. Send OTP for login verification (MFA step)
   try {
-    await sendOTP(user._id, user.email, 'login')
+    await sendOTP(user._id, user.email, 'login', true)
   } catch (err) {
     console.error('[auth] OTP send failed during login:', err.message)
     throw new HttpError(500, 'Failed to send verification code. Please try again.')
@@ -245,7 +245,14 @@ export const resendLoginOTP = asyncHandler(async (req, res) => {
     throw new HttpError(403, `Your account is temporarily locked until ${until}. Please try again later.`)
   }
 
-  await sendOTP(user._id, user.email, 'login')
+  try {
+    await sendOTP(user._id, user.email, 'login', false)
+  } catch (err) {
+    if (err.message && err.message.includes('Please wait')) {
+      throw new HttpError(429, err.message)
+    }
+    throw err
+  }
   res.status(200).json({ ok: true, message: 'New verification code sent to your email.' })
 })
 
@@ -391,6 +398,13 @@ export const googleAuth = asyncHandler(async (req, res) => {
   if (!env.google?.clientId) throw new HttpError(503, 'Google sign-in is not configured')
   const redirectUri = `${env.apiUrl}/api/auth/google/callback`
   const state = crypto.randomBytes(16).toString('hex')
+  const role = req.query.role || 'attendee'
+  const returnTo = req.query.returnTo || '/'
+
+  res.cookie('google_oauth_state', state, { httpOnly: true, maxAge: 10 * 60 * 1000 })
+  res.cookie('google_oauth_role', role, { httpOnly: true, maxAge: 10 * 60 * 1000 })
+  res.cookie('google_oauth_return', returnTo, { httpOnly: true, maxAge: 10 * 60 * 1000 })
+
   const url = `https://accounts.google.com/o/oauth2/v2/auth?client_id=${encodeURIComponent(env.google.clientId)}&redirect_uri=${encodeURIComponent(redirectUri)}&response_type=code&scope=openid%20email%20profile&state=${state}`
   res.redirect(url)
 })
@@ -399,5 +413,95 @@ export const googleAuth = asyncHandler(async (req, res) => {
  * Google OAuth callback
  */
 export const googleAuthCallback = asyncHandler(async (req, res) => {
-  res.redirect(`${env.clientUrl}/login?error=Google authentication not configured`)
+  if (req.query.error) {
+    return res.redirect(`${env.clientUrl}/login?oauthError=cancelled`)
+  }
+
+  const { code, state } = req.query
+  const cookieState = req.cookies?.google_oauth_state
+  if (!state || !cookieState || state !== cookieState) {
+    return res.redirect(`${env.clientUrl}/login?oauthError=state`)
+  }
+
+  const role = req.cookies?.google_oauth_role || 'attendee'
+  const returnTo = req.cookies?.google_oauth_return || '/'
+
+  res.clearCookie('google_oauth_state')
+  res.clearCookie('google_oauth_role')
+  res.clearCookie('google_oauth_return')
+
+  const redirectUri = `${env.apiUrl}/api/auth/google/callback`
+
+  // 1. Exchange authorization code for access token
+  const tokenRes = await fetch('https://oauth2.googleapis.com/token', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: new URLSearchParams({
+      code,
+      client_id: env.google.clientId,
+      client_secret: env.google.clientSecret,
+      redirect_uri: redirectUri,
+      grant_type: 'authorization_code',
+    }),
+  })
+
+  if (!tokenRes.ok) {
+    return res.redirect(`${env.clientUrl}/login?oauthError=token_exchange_failed`)
+  }
+
+  const tokenData = await tokenRes.json()
+  const accessToken = tokenData.access_token
+
+  // 2. Fetch user profile from Google
+  const profileRes = await fetch('https://www.googleapis.com/oauth2/v3/userinfo', {
+    headers: { Authorization: `Bearer ${accessToken}` },
+  })
+
+  if (!profileRes.ok) {
+    return res.redirect(`${env.clientUrl}/login?oauthError=profile_fetch_failed`)
+  }
+
+  const profile = await profileRes.json()
+
+  if (!profile.email_verified) {
+    return res.redirect(`${env.clientUrl}/login?oauthError=unverified`)
+  }
+
+  // 3. Find or link user
+  let user = await User.findOne({ $or: [{ googleId: profile.sub }, { email: profile.email.toLowerCase() }] })
+
+  if (user) {
+    if (!user.googleId) {
+      user.googleId = profile.sub
+      if (!user.avatar && profile.picture) user.avatar = profile.picture
+      await user.save()
+    }
+  } else {
+    const ExhibitorProfile = (await import('../models/ExhibitorProfile.js')).default
+    const randomPassword = crypto.randomBytes(32).toString('hex')
+    const passwordHash = await hashPassword(randomPassword)
+    user = await User.create({
+      name: profile.name || profile.email.split('@')[0],
+      email: profile.email.toLowerCase(),
+      passwordHash,
+      role: ['admin', 'organizer', 'exhibitor', 'attendee'].includes(role) ? role : 'attendee',
+      googleId: profile.sub,
+      avatar: profile.picture || null,
+      organizerStatus: role === 'organizer' ? 'pending' : undefined,
+    })
+
+    if (user.role === 'exhibitor') {
+      await ExhibitorProfile.create({
+        user: user._id,
+        companyName: user.name,
+      })
+    }
+  }
+
+  // 4. Issue auth token and refresh cookie
+  const token = signToken(user)
+  const { raw: refresh, maxAgeMs } = await issueRefreshToken(user._id)
+  setRefreshCookie(res, refresh, maxAgeMs)
+
+  res.redirect(`${env.clientUrl}/auth/google/callback?token=${token}&returnTo=${encodeURIComponent(returnTo)}`)
 })

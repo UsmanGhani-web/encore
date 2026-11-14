@@ -19,7 +19,8 @@ export default function OTPScreen({ userId, email, onVerify, onBack, error, onCl
   const [digits, setDigits] = useState(Array(LENGTH).fill(''))
   const [shake, setShake] = useState(false)
   const [success, setSuccess] = useState(false)
-  const [resendCooldown, setResendCooldown] = useState(0)
+  const [resendCooldown, setResendCooldown] = useState(60)
+  const [resending, setResending] = useState(false)
   const [resendMsg, setResendMsg] = useState('')
   const inputRefs = useRef([])
   const verifyingRef = useRef(false)
@@ -40,9 +41,9 @@ export default function OTPScreen({ userId, email, onVerify, onBack, error, onCl
   useEffect(() => {
     if (error) {
       setShake(true)
-      setDigits(Array(LENGTH).fill(''))
       setTimeout(() => {
         setShake(false)
+        setDigits(Array(LENGTH).fill(''))
         inputRefs.current[0]?.focus()
       }, 600)
     }
@@ -53,13 +54,17 @@ export default function OTPScreen({ userId, email, onVerify, onBack, error, onCl
       if (verifyingRef.current) return
       verifyingRef.current = true
       try {
-        // Trigger success animation first
-        setSuccess(true)
         await onVerify(otpString)
-        // If onVerify doesn't navigate/throw, hold success state
-      } catch {
+        // ONLY trigger success animation upon successful verification from backend
+        setSuccess(true)
+      } catch (err) {
         setSuccess(false)
-        // error state is set by parent
+        setShake(true)
+        setTimeout(() => {
+          setShake(false)
+          setDigits(Array(LENGTH).fill(''))
+          inputRefs.current[0]?.focus()
+        }, 600)
       } finally {
         verifyingRef.current = false
       }
@@ -116,14 +121,17 @@ export default function OTPScreen({ userId, email, onVerify, onBack, error, onCl
   }
 
   async function handleResend() {
-    if (resendCooldown > 0) return
+    if (resendCooldown > 0 || resending) return
+    setResending(true)
     setResendMsg('')
     try {
       await api.post('/auth/resend-otp', { userId })
-      setResendMsg('A new code was sent.')
+      setResendMsg('A new verification code was sent.')
       setResendCooldown(60)
     } catch (err) {
       setResendMsg(err?.message ?? 'Failed to resend code.')
+    } finally {
+      setResending(false)
     }
   }
 
@@ -227,7 +235,11 @@ export default function OTPScreen({ userId, email, onVerify, onBack, error, onCl
                 value={d}
                 onChange={(e) => handleChange(idx, e.target.value)}
                 onKeyDown={(e) => handleKeyDown(idx, e)}
-                className="h-14 w-11 rounded-2xl border border-white/20 bg-white/[0.06] text-center text-2xl font-black text-white focus:border-[#DF9638] focus:ring-2 focus:ring-[#DF9638]/30 outline-none transition-colors"
+                className={`h-14 w-11 rounded-2xl border text-center text-2xl font-black outline-none transition-all ${
+                  error || shake
+                    ? 'border-red-500/80 bg-red-500/10 text-red-200 ring-2 ring-red-500/30'
+                    : 'border-white/20 bg-white/[0.06] text-white focus:border-[#DF9638] focus:ring-2 focus:ring-[#DF9638]/30'
+                }`}
                 aria-label={`OTP digit ${idx + 1}`}
               />
             ))}
@@ -252,7 +264,7 @@ export default function OTPScreen({ userId, email, onVerify, onBack, error, onCl
 
       {/* Info row */}
       <p className="mt-4 text-center text-xs text-white/40">
-        Code sent to <span className="text-white/60 font-medium">{email}</span>. Valid for 10 minutes.
+        Code sent to <span className="text-white/60 font-medium">{email}</span>. Valid for 2 minutes.
       </p>
 
       {/* Resend */}
@@ -260,11 +272,11 @@ export default function OTPScreen({ userId, email, onVerify, onBack, error, onCl
         <button
           type="button"
           onClick={handleResend}
-          disabled={resendCooldown > 0}
+          disabled={resendCooldown > 0 || resending}
           className="inline-flex items-center gap-1.5 text-xs font-medium text-[#DF9638] hover:text-[#E5DAC8] disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
         >
-          <RefreshCw className="h-3 w-3" />
-          {resendCooldown > 0 ? `Resend in ${resendCooldown}s` : 'Resend code'}
+          <RefreshCw className={`h-3 w-3 ${resending ? 'animate-spin' : ''}`} />
+          {resendCooldown > 0 ? `Resend in ${resendCooldown}s` : resending ? 'Sending...' : 'Resend code'}
         </button>
         {resendMsg && (
           <p className="text-xs text-white/50">{resendMsg}</p>

@@ -24,6 +24,15 @@ export const setUserStatus = asyncHandler(async (req, res) => {
   user.accountStatus = req.body.accountStatus
   await user.save()
 
+  // When exhibitor account is suspended, freeze their assigned booths; unfreeze when activated
+  if (user.role === 'exhibitor') {
+    if (user.accountStatus === 'suspended') {
+      await Booth.updateMany({ assignedExhibitor: user._id }, { status: 'frozen' })
+    } else if (user.accountStatus === 'active') {
+      await Booth.updateMany({ assignedExhibitor: user._id, status: 'frozen' }, { status: 'assigned' })
+    }
+  }
+
   await recordAudit({
     actor: req.user._id,
     action: user.accountStatus === 'suspended' ? 'user.suspended' : 'user.activated',

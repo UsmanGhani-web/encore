@@ -12,7 +12,7 @@ import { MapPinned, Plus, LayoutGrid, Map, Pencil, Trash2, X, Check, CheckCircle
 import { motion, AnimatePresence } from 'framer-motion'
 import clsx from 'clsx'
 
-const statusTone = { available: 'approved', pending: 'pending', assigned: 'info' }
+const statusTone = { available: 'approved', pending: 'pending', assigned: 'info', frozen: 'danger' }
 
 const BOOTH_CATEGORIES = [
   'Standard',
@@ -481,8 +481,15 @@ export default function OrganizerBooths() {
                         {Number(booth.price) > 0 && ` · $${Number(booth.price).toLocaleString()}`}
                       </p>
                     </div>
-                    <Badge tone={statusTone[booth.status]}>{booth.status[0].toUpperCase() + booth.status.slice(1)}</Badge>
+                    <Badge tone={statusTone[booth.status]}>
+                      {booth.status === 'frozen' ? 'Frozen' : booth.status[0].toUpperCase() + booth.status.slice(1)}
+                    </Badge>
                   </div>
+                  {booth.status === 'frozen' && (
+                    <p className="mt-1 text-xs text-rose-400 font-medium">
+                      Exhibitor account suspended · Booth frozen
+                    </p>
+                  )}
                   {booth.assignedExhibitor && (
                     <p className="mt-2 text-xs text-[var(--color-ink-taupe)]">
                       Assigned to {booth.assignedExhibitor.companyName ?? booth.assignedExhibitor.name}

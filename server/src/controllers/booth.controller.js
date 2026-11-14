@@ -14,10 +14,37 @@ async function loadOwnedEvent(eventId, user) {
 }
 
 export const listBooths = asyncHandler(async (req, res) => {
+  const event = await Event.findById(req.params.eventId).populate('organizer', 'organizerStatus accountStatus')
+  if (!event) throw new HttpError(404, 'Event not found')
+
+  const isOwnerOrAdmin = req.user && (req.user.role === 'admin' || String(event.organizer?._id || event.organizer) === String(req.user._id))
+
+  // If organizer is suspended, hide from public/attendee/exhibitor view
+  if (!isOwnerOrAdmin && event.organizer && (event.organizer.organizerStatus === 'suspended' || event.organizer.accountStatus === 'suspended')) {
+    throw new HttpError(404, 'Event unavailable')
+  }
+
   const booths = await Booth.find({ event: req.params.eventId })
-    .populate('assignedExhibitor', 'name companyName')
+    .populate('assignedExhibitor', 'name companyName accountStatus')
     .sort({ code: 1 })
-  res.json({ booths })
+
+  const transformed = booths.map((booth) => {
+    const b = booth.toObject()
+    const isExhibitorSuspended = b.assignedExhibitor && b.assignedExhibitor.accountStatus === 'suspended'
+
+    if (isExhibitorSuspended || b.status === 'frozen') {
+      b.status = 'frozen'
+      b.isFrozen = true
+      if (!isOwnerOrAdmin) {
+        // User/public view does not show suspended exhibitor
+        b.assignedExhibitor = null
+        b.assignedApplication = null
+      }
+    }
+    return b
+  })
+
+  res.json({ booths: transformed })
 })
 
 export const createBooth = asyncHandler(async (req, res) => {

@@ -6,6 +6,7 @@ const STATUS_STYLE = {
   available: 'bg-[var(--color-status-approved-bg)] border-[var(--color-status-approved)] text-[var(--color-status-approved)]',
   pending: 'bg-[var(--color-status-pending-bg)] border-[var(--color-status-pending)] text-[var(--color-status-pending)]',
   assigned: 'bg-[var(--color-status-info-bg)] border-[var(--color-status-info)] text-[var(--color-status-info)]',
+  frozen: 'bg-cyan-950/80 border-cyan-400 text-cyan-300 ring-2 ring-cyan-400/40',
 }
 
 /**
@@ -109,6 +110,9 @@ export default function FloorMap({ booths, editable = false, onMove, onSelect, s
           </span>
           <span className="flex items-center gap-1.5">
             <span className="h-2.5 w-2.5 rounded-sm bg-[var(--color-status-info)]" /> Assigned
+          </span>
+          <span className="flex items-center gap-1.5">
+            <span className="h-2.5 w-2.5 rounded-sm bg-cyan-400" /> Frozen
           </span>
         </div>
       </div>

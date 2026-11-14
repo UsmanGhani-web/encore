@@ -20,6 +20,16 @@ server/uploads/*
 brain/
 graphify-out/
 
+# Prompt / Agent / Task metadata files
+gemini-extension.json
+GEMINI.md
+GOOGLE_OAUTH_SETUP.md
+instruction.md
+PHASE1_AUDIT.md
+prompt.md
+run_tests.bat
+TASKS.md
+
 # IDE
 .vscode/settings.json
 .idea/

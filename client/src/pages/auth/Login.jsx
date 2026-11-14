@@ -91,9 +91,18 @@ export default function Login() {
 
   async function handleOTPVerify(otp) {
     setOtpError('')
-    const user = await verifyOTP(otpUserId, otp)
-    const redirectTo = location.state?.from ?? roleMeta[user.role]?.base ?? '/'
-    navigate(redirectTo, { replace: true })
+    try {
+      const user = await verifyOTP(otpUserId, otp)
+      // Allow orbital success animation to play before redirect
+      setTimeout(() => {
+        const redirectTo = location.state?.from ?? roleMeta[user.role]?.base ?? '/'
+        navigate(redirectTo, { replace: true })
+      }, 950)
+    } catch (err) {
+      const msg = err instanceof ApiError ? err.message : (err?.message || 'Invalid or expired verification code')
+      setOtpError(msg)
+      throw err
+    }
   }
 
   const isLocked = error && (error.toLowerCase().includes('locked') || error.toLowerCase().includes('locked until'))

@@ -5,7 +5,7 @@ import User from '../models/User.js'
 import { hashPassword } from '../utils/password.js'
 import { env } from '../config/env.js'
 
-const EMAIL = process.env.SEED_ADMIN_EMAIL ?? 'admin@encore.dev'
+const EMAIL = process.env.SEED_ADMIN_EMAIL ?? 'adminencore.dev@gmail.com'
 const NAME = process.env.SEED_ADMIN_NAME ?? 'Encore Admin'
 
 // In production the seed credentials MUST come from the environment — a
