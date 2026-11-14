@@ -71,7 +71,7 @@ export function CartProvider({ children }) {
     persist([])
   }, [persist])
 
-  // Recurring abandoned cart reminder trigger (runs every 10 minutes until user proceeds/clears cart)
+  // Recurring abandoned cart reminder trigger (runs every 10 minutes strictly within a 24-hour window)
   useEffect(() => {
     if (!items.length) {
       localStorage.removeItem('encore:cart:addedAt')
@@ -79,6 +79,7 @@ export function CartProvider({ children }) {
     }
 
     const TEN_MINUTES_MS = 10 * 60 * 1000
+    const TWENTY_FOUR_HOURS_MS = 24 * 60 * 60 * 1000
     const now = Date.now()
     const storedAddedAt = Number(localStorage.getItem('encore:cart:addedAt') || now)
     if (!localStorage.getItem('encore:cart:addedAt')) {
@@ -86,9 +87,18 @@ export function CartProvider({ children }) {
     }
 
     const elapsed = now - storedAddedAt
+    if (elapsed > TWENTY_FOUR_HOURS_MS) {
+      // 24 hours have passed — reminder window ends
+      return
+    }
+
     const delay = Math.max(1000, TEN_MINUTES_MS - (elapsed % TEN_MINUTES_MS))
 
     async function sendCartReminder() {
+      const currentElapsed = Date.now() - storedAddedAt
+      if (currentElapsed > TWENTY_FOUR_HOURS_MS) {
+        return
+      }
       try {
         const { api } = await import('@/lib/api')
         await api.post('/notifications/abandoned-cart', { items })

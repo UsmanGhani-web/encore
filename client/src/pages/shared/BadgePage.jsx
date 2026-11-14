@@ -341,6 +341,8 @@ export default function BadgePage() {
           body {
             background: white !important;
             color: black !important;
+            -webkit-print-color-adjust: exact !important;
+            print-color-adjust: exact !important;
           }
           header, footer, .no-print {
             display: none !important;
@@ -351,15 +353,16 @@ export default function BadgePage() {
             border: 1px solid #ccc !important;
             width: 100% !important;
             max-width: 650px !important;
-            margin: 0 auto 24px auto !important;
+            margin: 0 auto 16px auto !important;
             page-break-inside: avoid !important;
           }
           .print-badge-mockup {
             display: block !important;
-            margin: 24px auto 0 auto !important;
-            page-break-before: always !important;
+            margin: 16px auto 0 auto !important;
             page-break-inside: avoid !important;
             max-width: 320px !important;
+            -webkit-print-color-adjust: exact !important;
+            print-color-adjust: exact !important;
           }
         }
       `}</style>
@@ -662,12 +665,12 @@ export default function BadgePage() {
                       onChange={(e) => handlePhoneChange(e.target.value)}
                       placeholder="555 123 4567"
                       className={`min-w-0 flex-1 rounded-xl border bg-white/[0.04] px-3.5 py-2.5 text-sm text-white outline-none transition placeholder:text-white/25 ${
-                        !isPhoneValid ? 'border-amber-400 ring-1 ring-amber-400/40' : 'border-white/10 focus:border-[#DF9638]/50'
+                        !isPhoneValid ? 'border-rose-500 bg-rose-500/10 ring-1 ring-rose-500/40 text-white' : 'border-white/10 focus:border-[#DF9638]/50'
                       }`}
                     />
                   </div>
                   {!isPhoneValid && (
-                    <p className="mt-1 text-[11px] text-amber-400">Please enter a valid 7–15 digit phone number.</p>
+                    <p className="mt-1 text-[11px] text-rose-400 font-medium">Please enter a valid 7–15 digit phone number.</p>
                   )}
                 </label>
               </div>

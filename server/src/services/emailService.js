@@ -709,3 +709,68 @@ export function boothCancellationEmail({ name, attendeeEmail, eventTitle, eventD
   }
 }
 
+/* ─── Account suspension appeal emails ──────────────────────────────────── */
+
+export function appealReceivedEmail({ name, email, clientUrl }) {
+  const subject = `Account Review Request Received — Encore Compliance`
+  return {
+    subject,
+    html: shell({
+      subject,
+      body: `
+        <div class="card">
+          <span class="badge badge-teal">Inquiry Logged</span>
+          <h2>Your Account Appeal Has Been Received</h2>
+          <p>Hello <strong>${escapeHtml(name)}</strong>,</p>
+          <p>We have received your request to review your suspended Encore account (${escapeHtml(email)}). Our trust and compliance team reviews every inquiry thoroughly.</p>
+          <div class="alert">⏱ Decisions are delivered within 24 hours of submission. If our review concludes earlier, an instant notification with our formal reasoning will be sent to your inbox.</div>
+        </div>
+      `,
+    }),
+    text: `Account Review Request Received\nHello ${name},\nWe have received your appeal for ${email}. A compliance decision will be delivered within 24 hours.`,
+  }
+}
+
+export function appealResolvedEmail({ name, email, decision, reasoning, clientUrl }) {
+  const isReinstated = decision === 'reinstate'
+  const subject = isReinstated
+    ? `Account Reinstated — Welcome Back to Encore`
+    : `Account Review Decision — Suspension Confirmed`
+
+  return {
+    subject,
+    html: shell({
+      subject,
+      body: `
+        <div class="card">
+          <span class="badge ${isReinstated ? 'badge-bronze' : 'badge-coral'}">
+            ${isReinstated ? 'Account Reinstated' : 'Suspension Maintained'}
+          </span>
+          <h2>${isReinstated ? 'Your Account Has Been Restored' : 'Account Review Outcome'}</h2>
+          <p>Hello <strong>${escapeHtml(name)}</strong>,</p>
+          <p>Our compliance team has completed the formal inquiry into your account (<strong>${escapeHtml(email)}</strong>).</p>
+          <hr class="divider">
+          <div class="meta-row">
+            <span class="meta-label">Status</span>
+            <span class="meta-value" style="color: ${isReinstated ? BRONZE : '#F87171'}; font-weight: bold;">
+              ${isReinstated ? 'ACTIVE / REINSTATED' : 'PERMANENTLY BANNED'}
+            </span>
+          </div>
+          <div class="meta-row">
+            <span class="meta-label">Official Reasoning</span>
+            <span class="meta-value">${escapeHtml(reasoning || 'Compliance standards evaluation completed.')}</span>
+          </div>
+          ${
+            isReinstated
+              ? `<div class="alert" style="border-color: rgba(223, 150, 56, 0.4);">✓ All platform privileges, booth allocations, and event listings have been fully restored.</div>
+                 <a class="btn btn-bronze" href="${clientUrl ?? env.clientUrl}/login">Sign In to Encore →</a>`
+              : `<div class="alert" style="border-color: rgba(239, 68, 68, 0.4);">This decision is final based on platform safety guidelines and terms of service.</div>`
+          }
+        </div>
+      `,
+    }),
+    text: `${subject}\nHello ${name},\nStatus: ${isReinstated ? 'ACTIVE / REINSTATED' : 'PERMANENTLY BANNED'}\nReasoning: ${reasoning}\n${isReinstated ? `Login at: ${clientUrl ?? env.clientUrl}/login` : ''}`,
+  }
+}
+
+

@@ -18,6 +18,7 @@ import exhibitorRoutes from './routes/exhibitor.routes.js'
 import notificationRoutes from './routes/notification.routes.js'
 import feedbackRoutes from './routes/feedback.routes.js'
 import newsletterRoutes from './routes/newsletter.routes.js'
+import inquiryRoutes from './routes/inquiry.routes.js'
 import adminRoutes from './routes/admin.routes.js'
 import categoryRoutes from './routes/category.routes.js'
 import messageRoutes from './routes/message.routes.js'
@@ -104,6 +105,7 @@ app.use('/api/exhibitors', exhibitorRoutes)
 app.use('/api/notifications', notificationRoutes)
 app.use('/api/feedback', feedbackRoutes)
 app.use('/api/newsletter', newsletterRoutes)
+app.use('/api/inquiries', inquiryRoutes)
 app.use('/api/admin', adminRoutes)
 app.use('/api/categories', categoryRoutes)
 app.use('/api/messages', messageRoutes)

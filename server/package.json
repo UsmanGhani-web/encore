@@ -9,7 +9,8 @@
     "start": "node server.js",
     "seed:admin": "node src/jobs/seedAdmin.js",
     "seed:events": "node src/jobs/seedEvents.js",
-    "seed": "node src/jobs/seedAdmin.js && node src/jobs/seedEvents.js",
+    "seed:users": "node src/jobs/seedUsers.js",
+    "seed": "node src/jobs/seedAdmin.js && node src/jobs/seedUsers.js && node src/jobs/seedEvents.js",
     "test:smtp": "node test-smtp.js",
     "test": "vitest run"
   },

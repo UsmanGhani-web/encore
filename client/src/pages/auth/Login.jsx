@@ -54,6 +54,30 @@ export default function Login() {
   const [otpEmail, setOtpEmail] = useState('')
   const [otpError, setOtpError] = useState('')
 
+  const [isAppealOpen, setIsAppealOpen] = useState(false)
+  const [appealEmail, setAppealEmail] = useState('')
+  const [appealReason, setAppealReason] = useState('')
+  const [appealSubmitting, setAppealSubmitting] = useState(false)
+  const [appealSuccess, setAppealSuccess] = useState('')
+  const [appealError, setAppealError] = useState('')
+
+  async function handleAppealSubmit(e) {
+    e.preventDefault()
+    setAppealSubmitting(true)
+    setAppealError('')
+    try {
+      const res = await api.post('/inquiries', {
+        email: appealEmail || email,
+        appealReason,
+      })
+      setAppealSuccess(res.message || 'Inquiry submitted successfully.')
+    } catch (err) {
+      setAppealError(err instanceof ApiError ? err.message : 'Failed to submit review inquiry')
+    } finally {
+      setAppealSubmitting(false)
+    }
+  }
+
   const oauthError = new URLSearchParams(location.search).get('oauthError')
 
   const triggerShake = useCallback(() => {
@@ -277,9 +301,26 @@ export default function Login() {
                       {isLocked && (
                         <ShieldAlert className="h-4 w-4 mt-0.5 text-[var(--color-status-rejected)] shrink-0" />
                       )}
-                      <div>
+                      <div className="flex-1">
                         <p className="text-sm font-medium text-[var(--color-status-rejected)]">{error}</p>
                         {isLocked && <LockCountdown message={error} />}
+
+                        {(error.toLowerCase().includes('suspended') || error.toLowerCase().includes('not active') || oauthError === 'suspended') && (
+                          <div className="mt-2 pt-2 border-t border-red-500/20">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setAppealEmail(email)
+                                setIsAppealOpen(true)
+                                setAppealSuccess('')
+                                setAppealError('')
+                              }}
+                              className="inline-flex items-center gap-1.5 text-xs font-bold text-[#DF9638] hover:underline"
+                            >
+                              <span>Account suspended? Submit an appeal review →</span>
+                            </button>
+                          </div>
+                        )}
                       </div>
                     </div>
                   </motion.div>
@@ -296,6 +337,67 @@ export default function Login() {
           </motion.div>
         )}
       </AnimatePresence>
+
+      {/* Appeal Review Modal */}
+      {isAppealOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-md">
+          <div className="w-full max-w-md rounded-2xl border border-white/10 bg-[#0E1A26] p-6 shadow-2xl">
+            <h3 className="font-serif text-lg font-bold text-[#E5DAC8]">Submit Account Review Appeal</h3>
+            <p className="mt-1 text-xs text-white/60">
+              If your account was suspended, you may submit a formal inquiry to our compliance team for review.
+            </p>
+
+            {appealSuccess ? (
+              <div className="mt-4 rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-4 text-xs text-emerald-300">
+                <p className="font-semibold">{appealSuccess}</p>
+                <div className="mt-4 flex justify-end">
+                  <Button size="sm" variant="primary" onClick={() => setIsAppealOpen(false)}>
+                    Close
+                  </Button>
+                </div>
+              </div>
+            ) : (
+              <form onSubmit={handleAppealSubmit} className="mt-4 space-y-3.5">
+                <div>
+                  <label className="block text-xs font-semibold text-white/80">Account Email</label>
+                  <input
+                    type="email"
+                    required
+                    value={appealEmail}
+                    onChange={(e) => setAppealEmail(e.target.value)}
+                    className="mt-1 h-10 w-full rounded-xl border border-white/10 bg-black/40 px-3 text-xs text-white placeholder:text-white/30 focus:border-[#DF9638] focus:outline-none"
+                    placeholder="your.email@example.com"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-white/80">Appeal Explanation & Reason</label>
+                  <textarea
+                    rows={4}
+                    required
+                    minLength={10}
+                    value={appealReason}
+                    onChange={(e) => setAppealReason(e.target.value)}
+                    className="mt-1 w-full rounded-xl border border-white/10 bg-black/40 p-3 text-xs text-white placeholder:text-white/30 focus:border-[#DF9638] focus:outline-none"
+                    placeholder="Explain why your account should be reviewed and reinstated..."
+                  />
+                </div>
+
+                {appealError && <p className="text-xs text-rose-400 font-medium">{appealError}</p>}
+
+                <div className="mt-5 flex items-center justify-end gap-2.5">
+                  <Button size="sm" variant="ghost" type="button" onClick={() => setIsAppealOpen(false)}>
+                    Cancel
+                  </Button>
+                  <Button size="sm" variant="primary" type="submit" loading={appealSubmitting}>
+                    Submit Inquiry
+                  </Button>
+                </div>
+              </form>
+            )}
+          </div>
+        </div>
+      )}
     </AuthLayout>
   )
 }

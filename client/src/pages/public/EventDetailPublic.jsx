@@ -19,6 +19,7 @@ import DeliTicketWaitlist from '@/components/DeliTicketWaitlist'
 import PublicHeader from '@/components/navigation/PublicHeader'
 import PublicFooter from '@/components/navigation/PublicFooter'
 import { ShareSheet } from '@/components/ui/share-sheet'
+import HolographicPass3D from '@/components/pass/HolographicPass3D'
 
 const PASS_THEME_STYLES = {
   luxury: {
@@ -616,68 +617,14 @@ export default function EventDetailPublic() {
                           </span>
                         </div>
 
-                        <div className="flex justify-center py-2">
-                          <div
-                            className={clsx(
-                              'relative h-56 w-full max-w-[350px] rounded-3xl p-5 select-none overflow-hidden transition-all duration-300 shadow-2xl border',
-                              themeObj.bg,
-                              themeObj.border
-                            )}
-                            style={{
-                              boxShadow: `0 16px 40px -10px ${themeObj.glow}`,
-                            }}
-                          >
-                            <div className="pointer-events-none absolute inset-0 bg-gradient-to-tr from-black/40 via-transparent to-white/10" />
-
-                            <div className="relative z-10 flex items-start justify-between">
-                              <div>
-                                <div className="flex items-center gap-1.5">
-                                  <Sparkles className="h-3 w-3" style={{ color: accentColor }} />
-                                  <span className="font-display text-[10px] font-black uppercase tracking-[0.2em] text-[#E5DAC8]">
-                                    ENCORE CREDENTIAL
-                                  </span>
-                                </div>
-                                <p className="mt-0.5 text-[9px] font-semibold tracking-wider text-white/50 uppercase">
-                                  Official Access Pass
-                                </p>
-                              </div>
-                              <div
-                                className="rounded-lg px-2 py-0.5 text-[9px] font-black uppercase tracking-wider text-[#070D14]"
-                                style={{ backgroundColor: accentColor }}
-                              >
-                                {badgeText}
-                              </div>
-                            </div>
-
-                            <div className="relative z-10 mt-4">
-                              <h4 className="font-display text-base font-bold text-white truncate">
-                                {event.title}
-                              </h4>
-                              <p className="text-[11px] text-white/70 flex items-center gap-1 mt-1">
-                                <CalendarDays className="h-3 w-3 text-white/40" />
-                                <span>{formatDateRange(event.startDate, event.endDate)}</span>
-                              </p>
-                              <p className="text-[10px] text-white/50 flex items-center gap-1 mt-0.5">
-                                <MapPin className="h-3 w-3 text-white/40" />
-                                <span className="truncate">{event.venue || 'Encore Summit Arena'}</span>
-                              </p>
-                            </div>
-
-                            <div className="relative z-10 mt-4 flex items-end justify-between border-t border-white/[0.08] pt-2.5">
-                              <div>
-                                <p className="text-[8px] font-bold uppercase tracking-[0.16em] text-white/40">
-                                  DELEGATE PASS
-                                </p>
-                                <p className="font-display text-xs font-bold text-white">{delegateName}</p>
-                                <p className="text-[9px] font-mono text-[#DF9638]">ENC-{event._id?.slice(-4)?.toUpperCase() || 'VIP'}</p>
-                              </div>
-
-                              <div className="flex h-9 w-9 items-center justify-center rounded-xl border border-white/20 bg-white/10 backdrop-blur-md">
-                                <QrCode className="h-5 w-5 text-white" />
-                              </div>
-                            </div>
-                          </div>
-                        </div>
+                        <HolographicPass3D
+                          event={event}
+                          passDesign={passDesign}
+                          themeObj={themeObj}
+                          delegateName={delegateName}
+                          badgeText={badgeText}
+                          accentColor={accentColor}
+                        />
                       </div>
                     )
                   })()}

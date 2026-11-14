@@ -72,7 +72,7 @@ export function Select({ className, invalid, children, ...props }) {
       aria-invalid={invalid || undefined}
       className={clsx(
         controlBase,
-        'h-11 pl-10 pr-10 appearance-none bg-no-repeat text-sm',
+        'h-11 pl-10 pr-10 appearance-none bg-no-repeat text-sm [&>option]:bg-[#0E1A26] [&>option]:text-[#E5DAC8] [&>option]:py-2',
         "bg-[url('data:image/svg+xml;charset=utf-8,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%2216%22 height=%2216%22 fill=%22none%22 stroke=%22%23787265%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22m4 6 4 4 4-4%22/%3E%3C/svg%3E')] bg-[position:right_0.75rem_center]",
         statefulBorder(invalid),
         className,

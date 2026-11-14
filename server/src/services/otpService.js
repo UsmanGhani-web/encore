@@ -25,12 +25,32 @@ export function isAccountLocked(user) {
 }
 
 /**
- * Record a failed login attempt.
- * Locks the account for 15 minutes upon reaching 3 failed attempts.
+ * Checks if a previous 15-minute lock has expired, and if so, releases the bucket.
+ */
+export async function checkAndReleaseLock(user) {
+  if (!user) return false
+  if (user.accountLockedUntil && new Date(user.accountLockedUntil).getTime() <= Date.now()) {
+    await resetFailedAttempts(user._id)
+    user.failedLoginAttempts = 0
+    user.accountLockedUntil = null
+    return true
+  }
+  return false
+}
+
+/**
+ * Record a failed login/OTP attempt.
+ * Token bucket of 3 attempts: locks the account for 15 minutes upon reaching 3 failed attempts.
  */
 export async function recordFailedLogin(userId) {
   const user = await User.findById(userId)
   if (!user) return { attempts: 0, locked: false }
+
+  // If a previous lock has expired, reset counter first
+  if (user.accountLockedUntil && new Date(user.accountLockedUntil).getTime() <= Date.now()) {
+    user.failedLoginAttempts = 0
+    user.accountLockedUntil = null
+  }
 
   const newAttempts = (user.failedLoginAttempts || 0) + 1
   const lockTriggered = newAttempts >= 3
@@ -39,7 +59,7 @@ export async function recordFailedLogin(userId) {
   await User.findByIdAndUpdate(userId, {
     failedLoginAttempts: newAttempts,
     lastFailedLoginAt: new Date(),
-    ...(lockTriggered ? { accountLockedUntil: lockedUntil } : {}),
+    accountLockedUntil: lockedUntil,
   })
 
   return {

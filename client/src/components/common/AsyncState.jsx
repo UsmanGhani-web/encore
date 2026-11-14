@@ -20,8 +20,8 @@ export function Skeleton({ className, ...props }) {
     <div
       aria-hidden="true"
       className={clsx(
-        'relative overflow-hidden rounded-lg bg-[var(--color-surface-sunken)]',
-        'before:absolute before:inset-0 before:-translate-x-full before:animate-[shimmer_1.6s_infinite] before:bg-gradient-to-r before:from-transparent before:via-white/[0.08] before:to-transparent',
+        'relative overflow-hidden rounded-lg bg-white/[0.06] border border-white/[0.05]',
+        'before:absolute before:inset-0 before:-translate-x-full before:animate-[shimmer_1.6s_infinite] before:bg-gradient-to-r before:from-transparent before:via-white/[0.12] before:to-transparent',
         className,
       )}
       {...props}

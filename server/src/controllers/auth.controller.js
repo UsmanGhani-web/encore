@@ -16,6 +16,7 @@ import {
   sendOTP,
   verifyOTP,
   isAccountLocked,
+  checkAndReleaseLock,
   recordFailedLogin,
   resetFailedAttempts,
 } from '../services/otpService.js'
@@ -123,6 +124,7 @@ export const login = asyncHandler(async (req, res) => {
   }
 
   // 1. Check lockout FIRST (before password check to prevent timing oracle)
+  await checkAndReleaseLock(user)
   if (isAccountLocked(user)) {
     const until = new Date(user.accountLockedUntil).toLocaleTimeString()
     throw new HttpError(403, `Your account is temporarily locked until ${until}. Please try again later.`)
@@ -182,6 +184,7 @@ export const verifyLoginOTP = asyncHandler(async (req, res) => {
   if (!user) throw new HttpError(404, 'User not found')
 
   // Check lockout (defend against brute-forcing the OTP)
+  await checkAndReleaseLock(user)
   if (isAccountLocked(user)) {
     const until = new Date(user.accountLockedUntil).toLocaleTimeString()
     throw new HttpError(403, `Your account is temporarily locked until ${until}. Please try again later.`)
@@ -202,7 +205,8 @@ export const verifyLoginOTP = asyncHandler(async (req, res) => {
     throw new HttpError(401, err.message || 'Invalid or expired OTP')
   }
 
-  // OTP passed — issue tokens
+  // OTP passed — reset failed attempts and issue tokens
+  await resetFailedAttempts(user._id)
   const token = signToken(user)
   const { raw: refresh, maxAgeMs } = await issueRefreshToken(user._id)
   setRefreshCookie(res, refresh, maxAgeMs)
@@ -240,6 +244,7 @@ export const resendLoginOTP = asyncHandler(async (req, res) => {
   const user = await User.findById(userId)
   if (!user) throw new HttpError(404, 'User not found')
 
+  await checkAndReleaseLock(user)
   if (isAccountLocked(user)) {
     const until = new Date(user.accountLockedUntil).toLocaleTimeString()
     throw new HttpError(403, `Your account is temporarily locked until ${until}. Please try again later.`)

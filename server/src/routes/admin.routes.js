@@ -14,6 +14,7 @@ import {
   listAuditLogs,
   platformStats,
 } from '../controllers/admin.controller.js'
+import { listInquiries, resolveInquiry } from '../controllers/inquiry.controller.js'
 import { readSettings, updateSettings } from '../controllers/settings.controller.js'
 import { verifySmtp, sendEmail } from '../services/emailService.js'
 
@@ -31,6 +32,8 @@ router.get('/stats', platformStats)
 router.get('/users', listUsers)
 router.patch('/users/:id/status', validateBody(setUserStatusSchema), setUserStatus)
 router.patch('/users/:id/organizer-status', validateBody(setOrganizerStatusSchema), setOrganizerStatus)
+router.get('/inquiries', listInquiries)
+router.patch('/inquiries/:id/resolve', resolveInquiry)
 router.get('/events', listAllEvents)
 router.get('/applications', listAllApplications)
 router.get('/booths', listAllBooths)

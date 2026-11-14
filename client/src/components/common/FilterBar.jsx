@@ -36,10 +36,10 @@ export default function FilterBar({ search, filters = [], children, activeCount 
           value={f.value}
           onChange={(e) => f.onChange(e.target.value)}
           aria-label={f.label}
-          className={clsx('h-9 rounded-lg text-sm', f.width ?? 'w-full sm:w-auto sm:min-w-[150px]')}
+          className={clsx('h-9 rounded-lg text-sm [&>option]:bg-[#0E1A26] [&>option]:text-[#E5DAC8] [&>option]:py-2', f.width ?? 'w-full sm:w-auto sm:min-w-[150px]')}
         >
           {f.options.map((o) => (
-            <option key={o.value} value={o.value}>
+            <option key={o.value} value={o.value} className="bg-[#0E1A26] text-[#E5DAC8]">
               {o.label}
             </option>
           ))}

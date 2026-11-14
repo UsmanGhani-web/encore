@@ -40,6 +40,23 @@ input[type="date"]::-webkit-inner-spin-button {
   -webkit-appearance: none;
 }
 
+/* ==========================================================================
+   GLOBAL SELECT & DROPDOWN OPTION VISIBILITY FIX
+   Ensures native <select> options are dark slate with luxury cream text on Chromium/Windows
+   ========================================================================== */
+select option {
+  background-color: #0E1A26 !important;
+  color: #E5DAC8 !important;
+  padding: 8px 12px;
+}
+
+select option:checked,
+select option:hover {
+  background-color: #152E42 !important;
+  color: #FFFFFF !important;
+}
+
+/* ==========================================================================
    Teal-blue and Charcoal-grey product palette (Sampled from Product Image 1):
    • Teal Blue (#124E62)     — Primary Product & Brand Color (upper blue surface)
    • Deep Teal (#05485D)     — Darker Surface Tone & Shading (shaded blue areas)

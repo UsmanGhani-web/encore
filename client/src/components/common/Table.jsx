@@ -15,7 +15,9 @@ export default function Table({ columns, rows, rowKey = '_id', loading, empty, c
       </div>
     )
   }
-  if (empty) return empty
+  if (!rows || rows.length === 0) {
+    return empty || null
+  }
 
   return (
     <div className={clsx('overflow-hidden rounded-2xl border border-hairline bg-[var(--color-surface-raised)]', className)}>
