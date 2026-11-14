@@ -42,18 +42,64 @@ input[type="date"]::-webkit-inner-spin-button {
 
 /* ==========================================================================
    GLOBAL SELECT & DROPDOWN OPTION VISIBILITY FIX
-   Ensures native <select> options are dark slate with luxury cream text on Chromium/Windows
+   Forces Chromium on Windows to render native <select> popups in dark mode
+   with dark obsidian background and luxury cream/champagne text.
    ========================================================================== */
+select,
+select option,
+select optgroup {
+  color-scheme: dark !important;
+  background-color: #0E1A26 !important;
+  color: #E5DAC8 !important;
+}
+
 select option {
   background-color: #0E1A26 !important;
   color: #E5DAC8 !important;
-  padding: 8px 12px;
+  padding: 8px 14px !important;
 }
 
 select option:checked,
-select option:hover {
-  background-color: #152E42 !important;
+select option:hover,
+select option:focus {
+  background-color: #172D40 !important;
   color: #FFFFFF !important;
+}
+
+/* ==========================================================================
+   GLOBAL PRINT SUPPRESSION RULES
+   Removes browser URL headers, page numbers, floating action buttons,
+   and Jarvis AI from printing across all pages & pass badges.
+   ========================================================================== */
+@media print {
+  @page {
+    margin: 0 !important;
+    size: auto;
+  }
+  
+  /* Suppress browser-injected or page-level headers/footers */
+  html, body {
+    margin: 0 !important;
+    padding: 0 !important;
+    background: #FFFFFF !important;
+    color: #000000 !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  /* Completely remove all navigation, floating speed dials, Jarvis, and modals */
+  header,
+  footer,
+  nav,
+  .no-print,
+  [role="group"],
+  [aria-label="Open Jarvis AI Assistant"],
+  [aria-label="Jarvis AI Assistant"],
+  .fixed,
+  .floating-menu,
+  button:not(.allow-print) {
+    display: none !important;
+  }
 }
 
 /* ==========================================================================

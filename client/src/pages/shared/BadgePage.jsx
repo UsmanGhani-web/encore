@@ -616,7 +616,8 @@ export default function BadgePage() {
                     <select
                       value={badgeCountryCode}
                       onChange={(e) => setBadgeCountryCode(e.target.value)}
-                      className="w-28 shrink-0 rounded-xl border border-white/10 bg-[#0A131F] px-2.5 py-2.5 text-xs text-white outline-none transition focus:border-[#DF9638]/50"
+                      style={{ colorScheme: 'dark', backgroundColor: '#0A131F', color: '#E5DAC8' }}
+                      className="w-28 shrink-0 rounded-xl border border-white/10 bg-[#0A131F] px-2.5 py-2.5 text-xs text-[#E5DAC8] outline-none transition focus:border-[#DF9638]/50"
                     >
                       <option value="+1">🇺🇸 +1</option>
                       <option value="+44">🇬🇧 +44</option>

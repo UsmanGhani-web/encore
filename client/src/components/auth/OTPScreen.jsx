@@ -264,7 +264,7 @@ export default function OTPScreen({ userId, email, onVerify, onBack, error, onCl
 
       {/* Info row */}
       <p className="mt-4 text-center text-xs text-white/40">
-        Code sent to <span className="text-white/60 font-medium">{email}</span>. Valid for 2 minutes.
+        Code sent to <span className="text-white/60 font-medium">{email}</span>. Valid for 5 minutes.
       </p>
 
       {/* Resend */}

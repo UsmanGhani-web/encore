@@ -171,3 +171,4 @@ export const resolveInquiry = asyncHandler(async (req, res) => {
     user: targetUser,
   })
 })
+

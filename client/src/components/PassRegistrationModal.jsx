@@ -143,7 +143,8 @@ export default function PassRegistrationModal({ open, onClose, onSuccess, event 
                         <select
                           value={formData.countryCode}
                           onChange={(e) => setFormData((p) => ({ ...p, countryCode: e.target.value }))}
-                          className="pl-3 pr-10 py-3 rounded-xl bg-white/[0.05] border border-white/10 text-white focus:outline-none focus:border-[#DF9638] transition-all"
+                          style={{ colorScheme: 'dark', backgroundColor: '#0A131F', color: '#E5DAC8' }}
+                          className="pl-3 pr-10 py-3 rounded-xl bg-[#0A131F] border border-white/10 text-[#E5DAC8] focus:outline-none focus:border-[#DF9638] transition-all"
                         >
                           {countryCodes.map((c) => (
                             <option key={`${c.code}-${c.name}`} value={c.code}>

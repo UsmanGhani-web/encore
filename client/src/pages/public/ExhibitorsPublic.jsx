@@ -304,7 +304,8 @@ export default function ExhibitorsPublic() {
                         id="meeting-purpose"
                         value={meetingForm.purpose}
                         onChange={(e) => updateMeetingField('purpose', e.target.value)}
-                        className={`w-full appearance-none rounded-xl border bg-[#0A1117] px-4 py-3 text-sm text-white focus:outline-none transition-all ${meetingErrors.purpose ? 'border-red-500' : 'border-white/[0.08] focus:border-[#DF9638] focus:ring-1 focus:ring-[#DF9638]'}`}
+                        style={{ colorScheme: 'dark', backgroundColor: '#0A1117', color: '#E5DAC8' }}
+                        className={`w-full appearance-none rounded-xl border bg-[#0A1117] px-4 py-3 text-sm text-[#E5DAC8] focus:outline-none transition-all ${meetingErrors.purpose ? 'border-red-500' : 'border-white/[0.08] focus:border-[#DF9638] focus:ring-1 focus:ring-[#DF9638]'}`}
                       >
                         {MEETING_PURPOSES.map((p) => (
                           <option key={p} value={p} className="bg-[#1E1E24] text-white">{p}</option>

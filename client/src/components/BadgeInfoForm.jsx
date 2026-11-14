@@ -460,7 +460,8 @@ export default function BadgeInfoForm({ onSubmit, initialData = {} }) {
             <select
               value={formData.countryCode}
               onChange={(e) => handleChange('countryCode', e.target.value)}
-              className="w-full rounded-xl border border-white/10 bg-[#0A131F] px-2.5 py-2.5 text-xs text-white focus:border-[#DF9638]/50 focus:outline-none focus:ring-2 focus:ring-[#DF9638]/20"
+              style={{ colorScheme: 'dark', backgroundColor: '#0A131F', color: '#E5DAC8' }}
+              className="w-full rounded-xl border border-white/10 bg-[#0A131F] px-2.5 py-2.5 text-xs text-[#E5DAC8] focus:border-[#DF9638]/50 focus:outline-none focus:ring-2 focus:ring-[#DF9638]/20"
             >
               {COUNTRY_CODES.map(({ code, country, flag }) => (
                 <option key={code} value={code} className="bg-[#1a1a1a]">

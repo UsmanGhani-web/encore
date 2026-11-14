@@ -324,7 +324,8 @@ export default function EventsPublic() {
                 <select
                   value={cityFilter}
                   onChange={(e) => setCityFilter(e.target.value)}
-                  className="h-11 w-full appearance-none rounded-xl border border-white/[0.08] bg-white/[0.04] pl-9 pr-8 text-xs font-semibold text-white/80 focus:border-[#E5DAC8]/60 focus:outline-none"
+                  style={{ colorScheme: 'dark', backgroundColor: '#0E1A26', color: '#E5DAC8' }}
+                  className="h-11 w-full appearance-none rounded-xl border border-white/[0.08] bg-[#0E1A26] pl-9 pr-8 text-xs font-semibold text-[#E5DAC8] focus:border-[#E5DAC8]/60 focus:outline-none"
                 >
                   {cities.map((c) => (
                     <option key={c} value={c} className="bg-[#0E1A26] text-white">

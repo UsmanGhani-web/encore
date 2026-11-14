@@ -278,7 +278,8 @@ export default function PassDesign() {
             id="event-picker"
             value={selectedEventId}
             onChange={(e) => setSelectedEventId(e.target.value)}
-            className="h-10 rounded-xl border border-white/10 bg-[#0A1117] px-3 text-sm font-semibold text-white focus:outline-none focus:ring-2 focus:ring-[#DF9638]/40"
+            style={{ colorScheme: 'dark', backgroundColor: '#0A1117', color: '#E5DAC8' }}
+            className="h-10 rounded-xl border border-white/10 bg-[#0A1117] px-3 text-sm font-semibold text-[#E5DAC8] focus:outline-none focus:ring-2 focus:ring-[#DF9638]/40"
           >
             {events.map((ev) => (
               <option key={ev._id} value={ev._id}>

@@ -378,7 +378,8 @@ export default function OrganizerBooths() {
                     <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 max-w-2xl">
                       <select
                         aria-label="Assign to Confirmed Exhibitor"
-                        className="h-10 flex-1 rounded-xl border border-white/20 bg-[#0E1A26] px-3.5 text-xs text-white focus:border-[#E5DAC8] focus:outline-none focus:ring-1 focus:ring-[#E5DAC8]"
+                        style={{ colorScheme: 'dark', backgroundColor: '#0E1A26', color: '#E5DAC8' }}
+                        className="h-10 flex-1 rounded-xl border border-white/20 bg-[#0E1A26] px-3.5 text-xs text-[#E5DAC8] focus:border-[#E5DAC8] focus:outline-none focus:ring-1 focus:ring-[#E5DAC8]"
                         value={assigningExhibitorId}
                         onChange={(e) => setAssigningExhibitorId(e.target.value)}
                       >

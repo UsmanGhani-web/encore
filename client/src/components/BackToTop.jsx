@@ -89,7 +89,7 @@ export default function BackToTop() {
           }}
           whileTap={{ scale: 0.92 }}
           transition={{ type: 'spring', stiffness: 380, damping: 24 }}
-          className="group fixed bottom-8 left-8 z-[9999] flex h-11 w-11 items-center justify-center rounded-full border border-[#DF9638] bg-[#0F5A6E] cursor-pointer text-white hover:border-[#DF9638] hover:text-white hover:bg-[#0D4A5C] shadow-[0_8px_25px_rgba(15,90,110,0.35)]"
+          className="group fixed bottom-8 left-8 z-[9999] flex h-11 w-11 items-center justify-center rounded-full border border-[#DF9638] bg-[#0F5A6E] cursor-pointer text-white hover:border-[#DF9638] hover:text-white hover:bg-[#0D4A5C] shadow-[0_8px_25px_rgba(15,90,110,0.35)] no-print"
           aria-label="Scroll back to top"
         >
           <ArrowUp className="h-5 w-5 transition-transform duration-200 group-hover:-translate-y-0.5" strokeWidth={2.2} />

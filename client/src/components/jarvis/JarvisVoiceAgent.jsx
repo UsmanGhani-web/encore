@@ -440,7 +440,108 @@ Your company profile and product showcase deck are active on the delegate direct
       }
     }
 
-    // Prepend role context to the effective query for knowledge-base matching
+    // ── Real-data handler for attendee spend / registration queries ──────────
+    const isAttendeePersonalQuery =
+      (user?.role === 'attendee' || user?.role === 'user') &&
+      (lower.includes('spend') ||
+        lower.includes('spent') ||
+        lower.includes('paid') ||
+        lower.includes('payment') ||
+        lower.includes('registered') ||
+        lower.includes('registration') ||
+        lower.includes('my events') ||
+        lower.includes('my tickets') ||
+        lower.includes('my passes') ||
+        lower.includes('how much') ||
+        lower.includes('total amount'))
+
+    if (isAttendeePersonalQuery) {
+      try {
+        const [paymentsData, regsData] = await Promise.all([
+          api.get('/payments/mine').catch(() => ({ payments: [] })),
+          api.get('/registrations/mine').catch(() => ({ registrations: [] })),
+        ])
+        const payments = Array.isArray(paymentsData) ? paymentsData : (paymentsData.payments || [])
+        const regs = Array.isArray(regsData) ? regsData : (regsData.registrations || [])
+        const completedPayments = payments.filter((p) => p.status === 'completed')
+        const totalSpent = completedPayments.reduce((acc, p) => acc + (p.amount || 0), 0)
+        const activeRegs = regs.filter((r) => r.status === 'registered')
+        const eventNames = regs.slice(0, 5).map((r) => r.event?.title || r.eventTitle || 'Unnamed Event').filter(Boolean)
+
+        const answer = `Here is your personal Encore activity summary, ${user?.name?.split(' ')[0] || 'Executive'}:
+• Events Registered: ${regs.length}${eventNames.length ? '\n  → ' + eventNames.join(', ') : ''}
+• Active Passes: ${activeRegs.length}
+• Completed Transactions: ${completedPayments.length}
+• Total Investment: $${totalSpent.toLocaleString()}
+All your QR credentials and official receipts are available in your Attendee Portal.`
+
+        const jarvisMsg = {
+          id: `j-${Date.now()}`,
+          sender: 'jarvis',
+          text: answer,
+          criticalInsight: 'Your official pass QR codes can be downloaded and printed from the Attendee Portal at any time.',
+          suggestions: [
+            'Download printable receipts from Payment History.',
+            'View upcoming event schedules in your portal.',
+            'Check in-app notifications for event announcements.',
+          ],
+          actionLink: '/attendee/registrations',
+          actionText: 'View My Registrations',
+          time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+        }
+        setMessages((prev) => [...prev, jarvisMsg])
+        speakText(answer)
+        return
+      } catch (err) {
+        console.error('Jarvis attendee query error:', err)
+      }
+    }
+
+    // ── Real-data handler for organizer event queries ──────────────────────
+    const isOrganizerEventQuery =
+      user?.role === 'organizer' &&
+      (lower.includes('my events') ||
+        lower.includes('my summits') ||
+        lower.includes('attendee count') ||
+        lower.includes('registrations') ||
+        lower.includes('capacity') ||
+        lower.includes('revenue'))
+
+    if (isOrganizerEventQuery) {
+      try {
+        const { events = [] } = await api.get('/events/mine').catch(() => ({ events: [] }))
+        const published = events.filter((e) => e.status === 'published').length
+        const totalCapacity = events.reduce((acc, e) => acc + (e.capacity || 0), 0)
+        const eventList = events.slice(0, 5).map((e) => e.title).join(', ')
+
+        const answer = `Here is your organizer events summary:
+• Total Events: ${events.length}${eventList ? '\n  → ' + eventList : ''}
+• Published Events: ${published}
+• Total Capacity: ${totalCapacity.toLocaleString()} attendees
+All applications, sessions, and booth assignments are managed in your Organizer Panel.`
+
+        const jarvisMsg = {
+          id: `j-${Date.now()}`,
+          sender: 'jarvis',
+          text: answer,
+          suggestions: [
+            'Review pending exhibitor applications.',
+            'Confirm session schedules and speaker assignments.',
+            'Check booth assignment status.',
+          ],
+          actionLink: '/organizer/events',
+          actionText: 'Manage My Events',
+          time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+        }
+        setMessages((prev) => [...prev, jarvisMsg])
+        speakText(answer)
+        return
+      } catch (err) {
+        console.error('Jarvis organizer query error:', err)
+      }
+    }
+
+    // ── Prepend role context to the effective query for knowledge-base matching
     const roleContext = getRoleContext(user?.role, user?.name)
     const effectiveQuery = `${roleContext}\n\nUser query: ${rawText}`
 
@@ -495,7 +596,7 @@ Your company profile and product showcase deck are active on the delegate direct
   return (
     <>
       {/* FLOATING LUMINESCENT TORUS ORB BUTTON (MATCHING IMAGE 1) */}
-      <div className="fixed bottom-6 right-6 z-50 flex items-center gap-3">
+      <div className="fixed bottom-6 right-6 z-50 flex items-center gap-3 no-print">
         {!isOpen && (
           <motion.div
             initial={{ opacity: 0, x: 20 }}
@@ -560,7 +661,7 @@ Your company profile and product showcase deck are active on the delegate direct
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.92, y: 20 }}
             transition={{ type: 'spring', damping: 25, stiffness: 220 }}
-            className="fixed bottom-24 right-4 z-50 flex h-[500px] max-h-[82vh] w-[calc(100vw-2rem)] max-w-[440px] flex-col overflow-hidden rounded-3xl border border-white/[0.12] bg-[#070D14]/95 shadow-[0_20px_70px_rgba(0,0,0,0.85)] backdrop-blur-2xl"
+            className="fixed bottom-24 right-4 z-50 flex h-[500px] max-h-[82vh] w-[calc(100vw-2rem)] max-w-[440px] flex-col overflow-hidden rounded-3xl border border-white/[0.12] bg-[#070D14]/95 shadow-[0_20px_70px_rgba(0,0,0,0.85)] backdrop-blur-2xl no-print"
             role="dialog"
             aria-label="Jarvis AI Assistant"
           >

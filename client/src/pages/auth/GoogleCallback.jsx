@@ -101,7 +101,8 @@ export default function GoogleCallback() {
 
         setStatusText('Sign-in confirmed! Redirecting...')
         setSession(currentUser)
-        window.dispatchEvent(new CustomEvent('encore:session-established'))
+        // Do NOT fire encore:session-established here — setSession already updates AuthContext.
+        // Firing it would trigger a redundant loadMe() that could reset loading state.
 
         const role = currentUser.role || 'attendee'
         const baseRoute = roleMeta[role]?.base || '/'

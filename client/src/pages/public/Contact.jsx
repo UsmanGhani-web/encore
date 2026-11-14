@@ -221,7 +221,8 @@ export default function Contact() {
                     <select
                       value={department}
                       onChange={(e) => setDepartment(e.target.value)}
-                      className="h-11 w-full rounded-xl border border-white/[0.08] bg-[#0A131F] px-3.5 text-xs text-white focus:border-[#E5DAC8]/60 focus:outline-none"
+                      style={{ colorScheme: 'dark', backgroundColor: '#0A131F', color: '#E5DAC8' }}
+                      className="h-11 w-full rounded-xl border border-white/[0.08] bg-[#0A131F] px-3.5 text-xs text-[#E5DAC8] focus:border-[#E5DAC8]/60 focus:outline-none"
                     >
                       <option value="organizer">Organizer Venue Leasing & Dates</option>
                       <option value="exhibitor">Exhibitor Booth Logistics</option>

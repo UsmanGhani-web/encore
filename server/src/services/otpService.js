@@ -98,7 +98,7 @@ export async function sendOTP(userId, email, purpose = 'login verification', ign
 
   const rawOtp = generateOTP()
   const hashedOtp = hashOTP(rawOtp)
-  const otpExpires = new Date(Date.now() + 2 * 60 * 1000) // 2 minutes
+  const otpExpires = new Date(Date.now() + 5 * 60 * 1000) // 5 minutes
 
   // Immediately overwrites previous OTP so previous code becomes invalid
   await User.findByIdAndUpdate(userId, {
@@ -127,7 +127,7 @@ export async function sendOTP(userId, email, purpose = 'login verification', ign
         </div>
 
         <p style="font-size: 12px; color: rgba(229, 218, 200, 0.6); margin-top: 14px;">
-          ⏱ This code expires in <strong style="color: #E5DAC8;">2 minutes</strong>.
+          ⏱ This code expires in <strong style="color: #E5DAC8;">5 minutes</strong>.
         </p>
       </div>
 
@@ -137,7 +137,7 @@ export async function sendOTP(userId, email, purpose = 'login verification', ign
       </div>
     </div>
   `
-  const text = `Your Encore verification code is ${rawOtp}. Valid for 2 minutes.`
+  const text = `Your Encore verification code is ${rawOtp}. Valid for 5 minutes.`
 
   await sendEmail({ to: email, subject, html, text })
   return rawOtp

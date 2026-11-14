@@ -66,9 +66,9 @@ export default function Landing() {
             <LogoFull tone="light" className="h-32 w-auto sm:h-40" />
           </div>
 
-          <p className="animate-fade-in-up text-micro font-semibold tracking-[0.24em] text-[var(--color-bronze-400)] uppercase">
+          <h2 className="animate-fade-in-up font-display text-sm font-black tracking-[0.24em] text-[var(--color-bronze-400)] uppercase mt-1">
             Events · Exhibitions · Beyond
-          </p>
+          </h2>
 
           <h1 className="animate-fade-in-up mx-auto mt-5 max-w-3xl font-display text-4xl leading-[1.05] font-semibold text-balance text-[var(--color-ink-inverse)] sm:text-6xl">
             Where events find their{' '}

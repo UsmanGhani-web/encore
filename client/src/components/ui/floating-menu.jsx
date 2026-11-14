@@ -56,7 +56,7 @@ export function FloatingMenu() {
 
   return (
     <div
-      className={`fixed ${isDashboard ? 'bottom-24' : 'bottom-8'} right-8 z-[9999] pointer-events-auto overflow-visible`}
+      className={`fixed ${isDashboard ? 'bottom-24' : 'bottom-8'} right-8 z-[9999] pointer-events-auto overflow-visible no-print`}
       role="group"
       aria-label="Floating page actions"
     >

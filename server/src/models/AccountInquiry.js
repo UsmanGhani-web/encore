@@ -22,3 +22,4 @@ const accountInquirySchema = new Schema(
 )
 
 export default mongoose.model('AccountInquiry', accountInquirySchema)
+
