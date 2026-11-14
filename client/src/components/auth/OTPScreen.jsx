@@ -19,6 +19,7 @@ export default function OTPScreen({ userId, email, onVerify, onBack, error, onCl
   const [digits, setDigits] = useState(Array(LENGTH).fill(''))
   const [shake, setShake] = useState(false)
   const [success, setSuccess] = useState(false)
+  const [isVerifying, setIsVerifying] = useState(false)
   const [resendCooldown, setResendCooldown] = useState(60)
   const [resending, setResending] = useState(false)
   const [resendMsg, setResendMsg] = useState('')
@@ -37,15 +38,16 @@ export default function OTPScreen({ userId, email, onVerify, onBack, error, onCl
     return () => clearTimeout(id)
   }, [resendCooldown])
 
-  // Trigger shake animation when error prop changes
+  // Trigger fast shake animation when error prop changes
   useEffect(() => {
     if (error) {
       setShake(true)
+      setIsVerifying(false)
       setTimeout(() => {
         setShake(false)
         setDigits(Array(LENGTH).fill(''))
         inputRefs.current[0]?.focus()
-      }, 600)
+      }, 350)
     }
   }, [error])
 
@@ -53,9 +55,9 @@ export default function OTPScreen({ userId, email, onVerify, onBack, error, onCl
     async (otpString) => {
       if (verifyingRef.current) return
       verifyingRef.current = true
+      setIsVerifying(true)
       try {
         await onVerify(otpString)
-        // ONLY trigger success animation upon successful verification from backend
         setSuccess(true)
       } catch (err) {
         setSuccess(false)
@@ -64,8 +66,9 @@ export default function OTPScreen({ userId, email, onVerify, onBack, error, onCl
           setShake(false)
           setDigits(Array(LENGTH).fill(''))
           inputRefs.current[0]?.focus()
-        }, 600)
+        }, 350)
       } finally {
+        setIsVerifying(false)
         verifyingRef.current = false
       }
     },
@@ -233,11 +236,14 @@ export default function OTPScreen({ userId, email, onVerify, onBack, error, onCl
                 inputMode="numeric"
                 maxLength={1}
                 value={d}
+                disabled={isVerifying}
                 onChange={(e) => handleChange(idx, e.target.value)}
                 onKeyDown={(e) => handleKeyDown(idx, e)}
                 className={`h-14 w-11 rounded-2xl border text-center text-2xl font-black outline-none transition-all ${
                   error || shake
                     ? 'border-red-500/80 bg-red-500/10 text-red-200 ring-2 ring-red-500/30'
+                    : isVerifying
+                    ? 'border-[#DF9638] bg-[#DF9638]/10 text-white animate-pulse'
                     : 'border-white/20 bg-white/[0.06] text-white focus:border-[#DF9638] focus:ring-2 focus:ring-[#DF9638]/30'
                 }`}
                 aria-label={`OTP digit ${idx + 1}`}

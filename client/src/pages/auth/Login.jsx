@@ -119,11 +119,11 @@ export default function Login() {
     setOtpError('')
     try {
       const user = await verifyOTP(otpUserId, otp)
-      // Allow orbital success animation to play before redirect
+      // Fast, snappy redirect after successful verification
       setTimeout(() => {
         const redirectTo = location.state?.from ?? roleMeta[user.role]?.base ?? '/'
         navigate(redirectTo, { replace: true })
-      }, 950)
+      }, 350)
     } catch (err) {
       const msg = err instanceof ApiError ? err.message : (err?.message || 'Invalid or expired verification code')
       setOtpError(msg)

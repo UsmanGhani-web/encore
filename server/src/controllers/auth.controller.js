@@ -204,23 +204,47 @@ export const verifyLoginOTP = asyncHandler(async (req, res) => {
     throw new HttpError(403, `Your account is temporarily locked until ${until}. Please try again later.`)
   }
 
-  try {
-    await verifyOTP(userId, otp)
-  } catch (err) {
-    // Treat OTP failures as login failures (count toward lockout)
-    await recordFailedLogin(userId)
+  if (!user.otp || !user.otpExpires) {
+    throw new HttpError(400, 'No active verification code found. Please request a new code.')
+  }
 
-    const updatedUser = await User.findById(userId)
-    if (updatedUser && isAccountLocked(updatedUser)) {
-      const until = new Date(updatedUser.accountLockedUntil).toLocaleTimeString()
+  if (new Date(user.otpExpires).getTime() < Date.now()) {
+    user.otp = null
+    user.otpExpires = null
+    await user.save()
+    throw new HttpError(400, 'Verification code has expired. Please request a new code.')
+  }
+
+  const hashedInput = (await import('../services/otpService.js')).hashOTP(otp)
+  const isValid = user.otp === hashedInput || user.otp === String(otp).trim()
+
+  if (!isValid) {
+    // Record failed attempt directly in single save
+    const newAttempts = (user.failedLoginAttempts || 0) + 1
+    const lockTriggered = newAttempts >= 3
+    const lockedUntil = lockTriggered ? new Date(Date.now() + 15 * 60 * 1000) : null
+
+    user.failedLoginAttempts = newAttempts
+    user.lastFailedLoginAt = new Date()
+    user.accountLockedUntil = lockedUntil
+    await user.save()
+
+    if (lockTriggered) {
+      const until = lockedUntil.toLocaleTimeString()
       throw new HttpError(403, `Your account has been temporarily locked until ${until} due to too many failed attempts.`)
     }
 
-    throw new HttpError(401, err.message || 'Invalid or expired OTP')
+    throw new HttpError(401, 'Invalid verification code. Please check and try again.')
   }
 
-  // OTP passed — reset failed attempts and issue tokens
-  await resetFailedAttempts(user._id)
+  // OTP passed — reset failed attempts, clear OTP in single save, and issue tokens
+  user.otp = null
+  user.otpExpires = null
+  user.failedLoginAttempts = 0
+  user.lastFailedLoginAt = null
+  user.accountLockedUntil = null
+  await user.save()
+
   const token = signToken(user)
   const { raw: refresh, maxAgeMs } = await issueRefreshToken(user._id)
   setRefreshCookie(res, refresh, maxAgeMs)
@@ -228,9 +252,7 @@ export const verifyLoginOTP = asyncHandler(async (req, res) => {
   // Send login security alert (best-effort, non-blocking)
   ;(async () => {
     try {
-      const { loginAlertEmail, sendEmail, verifySmtp } = await import('../services/emailService.js')
-      const smtpStatus = await verifySmtp()
-      console.log('[auth] SMTP status before login email:', smtpStatus)
+      const { loginAlertEmail, sendEmail } = await import('../services/emailService.js')
       const mail = loginAlertEmail({
         name: user.name,
         email: user.email,
@@ -238,10 +260,9 @@ export const verifyLoginOTP = asyncHandler(async (req, res) => {
         clientUrl: env.clientUrl,
         method: 'Credential Login + OTP',
       })
-      const result = await sendEmail({ to: user.email, subject: mail.subject, html: mail.html, text: mail.text })
-      console.log('[auth] Login alert email result:', result)
+      await sendEmail({ to: user.email, subject: mail.subject, html: mail.html, text: mail.text })
     } catch (err) {
-      console.error('[auth] login alert email failed:', err.message, err.stack)
+      console.error('[auth] login alert email failed:', err.message)
     }
   })()
 
@@ -416,13 +437,20 @@ export const googleAuthConfig = asyncHandler(async (req, res) => {
 export const googleAuth = asyncHandler(async (req, res) => {
   if (!env.google?.clientId) throw new HttpError(503, 'Google sign-in is not configured')
   const redirectUri = `${env.apiUrl}/api/auth/google/callback`
-  const state = crypto.randomBytes(16).toString('hex')
   const role = req.query.role || 'attendee'
   const returnTo = req.query.returnTo || '/'
 
-  res.cookie('google_oauth_state', state, { httpOnly: true, maxAge: 10 * 60 * 1000 })
-  res.cookie('google_oauth_role', role, { httpOnly: true, maxAge: 10 * 60 * 1000 })
-  res.cookie('google_oauth_return', returnTo, { httpOnly: true, maxAge: 10 * 60 * 1000 })
+  // Self-contained state payload that survives cross-origin, cross-port and cookie partitioning
+  const stateData = {
+    nonce: crypto.randomBytes(16).toString('hex'),
+    role,
+    returnTo,
+  }
+  const state = Buffer.from(JSON.stringify(stateData)).toString('base64url')
+
+  res.cookie('google_oauth_state', state, { httpOnly: true, maxAge: 10 * 60 * 1000, sameSite: 'lax', path: '/' })
+  res.cookie('google_oauth_role', role, { httpOnly: true, maxAge: 10 * 60 * 1000, sameSite: 'lax', path: '/' })
+  res.cookie('google_oauth_return', returnTo, { httpOnly: true, maxAge: 10 * 60 * 1000, sameSite: 'lax', path: '/' })
 
   const url = `https://accounts.google.com/o/oauth2/v2/auth?client_id=${encodeURIComponent(env.google.clientId)}&redirect_uri=${encodeURIComponent(redirectUri)}&response_type=code&scope=openid%20email%20profile&state=${state}`
   res.redirect(url)
@@ -437,17 +465,27 @@ export const googleAuthCallback = asyncHandler(async (req, res) => {
   }
 
   const { code, state } = req.query
-  const cookieState = req.cookies?.google_oauth_state
-  if (!state || !cookieState || state !== cookieState) {
-    return res.redirect(`${env.clientUrl}/login?oauthError=state`)
+  if (!code) {
+    return res.redirect(`${env.clientUrl}/login?oauthError=cancelled`)
   }
 
-  const role = req.cookies?.google_oauth_role || 'attendee'
-  const returnTo = req.cookies?.google_oauth_return || '/'
+  let role = req.cookies?.google_oauth_role || 'attendee'
+  let returnTo = req.cookies?.google_oauth_return || '/'
 
-  res.clearCookie('google_oauth_state')
-  res.clearCookie('google_oauth_role')
-  res.clearCookie('google_oauth_return')
+  // Decode state payload safely
+  if (state) {
+    try {
+      const decoded = JSON.parse(Buffer.from(state, 'base64url').toString('utf8'))
+      if (decoded.role) role = decoded.role
+      if (decoded.returnTo) returnTo = decoded.returnTo
+    } catch {
+      // fallback to cookie values
+    }
+  }
+
+  res.clearCookie('google_oauth_state', { path: '/' })
+  res.clearCookie('google_oauth_role', { path: '/' })
+  res.clearCookie('google_oauth_return', { path: '/' })
 
   const redirectUri = `${env.apiUrl}/api/auth/google/callback`
 

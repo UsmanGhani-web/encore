@@ -1,4 +1,5 @@
 import { useEffect } from 'react'
+import { useNavigate } from 'react-router-dom'
 import { setToken, refreshSession } from '@/lib/api'
 import { useAuth } from '@/context/AuthContext'
 import { roleMeta } from '@/config/navigation'
@@ -33,13 +34,14 @@ function safeReturnPath(value) {
 }
 
 /**
- * GoogleCallback completes the OAuth login flow directly:
+ * GoogleCallback completes the OAuth login flow seamlessly:
  * 1. Reads access token from query param ?token=...
- * 2. Decodes payload immediately for zero-latency session resolution
- * 3. Installs session and redirects directly to role dashboard or returnTo
- * 4. No trapped modals, no stuck spinners, clean seamless navigation
+ * 2. Decodes user profile directly from enriched JWT payload
+ * 3. Persists token in memory + sessionStorage/localStorage
+ * 4. Navigates cleanly to dashboard
  */
 export default function GoogleCallback() {
+  const navigate = useNavigate()
   const { setSession } = useAuth()
 
   useEffect(() => {
@@ -48,59 +50,50 @@ export default function GoogleCallback() {
     const rawReturnTo = params.get('returnTo')
     const returnTo = safeReturnPath(rawReturnTo)
 
-    async function finish() {
-      let currentUser = null
+    let currentUser = null
 
-      if (tokenFromUrl) {
-        setToken(tokenFromUrl)
-        const payload = decodeJwtPayload(tokenFromUrl)
-        if (payload?.sub) {
-          currentUser = {
-            _id: payload.sub,
-            id: payload.id || payload.sub,
-            role: payload.role || 'attendee',
-            email: payload.email || '',
-            name: payload.name || 'User',
-            avatar: payload.avatar || null,
-            companyName: payload.companyName || null,
-            accountStatus: payload.accountStatus || 'active',
-            organizerStatus: payload.organizerStatus,
-          }
+    if (tokenFromUrl) {
+      setToken(tokenFromUrl)
+      const payload = decodeJwtPayload(tokenFromUrl)
+      if (payload?.sub) {
+        currentUser = {
+          _id: payload.sub,
+          id: payload.id || payload.sub,
+          role: payload.role || 'attendee',
+          email: payload.email || '',
+          name: payload.name || 'User',
+          avatar: payload.avatar || null,
+          companyName: payload.companyName || null,
+          accountStatus: payload.accountStatus || 'active',
+          organizerStatus: payload.organizerStatus,
         }
       }
-
-      // If token wasn't in URL, exchange refresh cookie
-      if (!currentUser) {
-        try {
-          const session = await refreshSession()
-          if (session?.user) {
-            currentUser = session.user
-          }
-        } catch {
-          // ignore
-        }
-      }
-
-      if (currentUser) {
-        setSession(currentUser)
-        const role = currentUser.role || 'attendee'
-        const baseRoute = roleMeta[role]?.base || '/'
-        const dest = returnTo && returnTo !== '/' ? returnTo : baseRoute
-        // Direct replacement navigation - ensures instant redirection
-        window.location.replace(dest)
-        return
-      }
-
-      // Fallback redirect to login
-      window.location.replace('/login?error=Google%20sign-in%20failed.%20Please%20try%20again.')
     }
 
-    finish()
-  }, [setSession])
+    if (currentUser) {
+      setSession(currentUser)
+      const role = currentUser.role || 'attendee'
+      const baseRoute = roleMeta[role]?.base || '/'
+      const dest = returnTo && returnTo !== '/' ? returnTo : baseRoute
+      navigate(dest, { replace: true })
+      return
+    }
 
-  return (
-    <div className="flex min-h-screen items-center justify-center bg-[#070D14]">
-      <div className="h-8 w-8 animate-spin rounded-full border-2 border-[#DF9638] border-t-transparent" />
-    </div>
-  )
+    // Fallback: try refresh session via cookie
+    refreshSession().then((session) => {
+      if (session?.user) {
+        setSession(session.user)
+        const role = session.user.role || 'attendee'
+        const baseRoute = roleMeta[role]?.base || '/'
+        const dest = returnTo && returnTo !== '/' ? returnTo : baseRoute
+        navigate(dest, { replace: true })
+      } else {
+        navigate('/login?error=Google%20sign-in%20failed', { replace: true })
+      }
+    }).catch(() => {
+      navigate('/login?error=Google%20sign-in%20failed', { replace: true })
+    })
+  }, [navigate, setSession])
+
+  return null
 }

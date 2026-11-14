@@ -9,11 +9,23 @@ export const AUTH_EXPIRED_EVENT = 'encore:auth-expired'
 let accessToken = null
 
 export function getToken() {
+  if (!accessToken && typeof window !== 'undefined') {
+    accessToken = sessionStorage.getItem('encore_token') || localStorage.getItem('encore_token') || null
+  }
   return accessToken
 }
 
 export function setToken(token) {
   accessToken = token || null
+  if (typeof window !== 'undefined') {
+    if (token) {
+      sessionStorage.setItem('encore_token', token)
+      localStorage.setItem('encore_token', token)
+    } else {
+      sessionStorage.removeItem('encore_token')
+      localStorage.removeItem('encore_token')
+    }
+  }
 }
 
 export class ApiError extends Error {
