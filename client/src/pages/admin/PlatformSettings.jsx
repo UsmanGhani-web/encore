@@ -34,11 +34,13 @@ export default function AdminPlatformSettings() {
       const { settings: updated } = await api.patch('/admin/settings', {
         siteName: settings.siteName,
         supportEmail: settings.supportEmail,
-        allowOrganizerRegistration: settings.allowOrganizerRegistration,
-        maintenanceMode: settings.maintenanceMode,
+        allowOrganizerRegistration: Boolean(settings.allowOrganizerRegistration),
+        maintenanceMode: Boolean(settings.maintenanceMode),
+        maintenanceMessage: settings.maintenanceMessage,
       })
       setSettings(updated)
-      setSaved(true)
+      setSaved(`Settings saved successfully. Organizer registration is ${updated.allowOrganizerRegistration ? 'active & open' : 'paused'}.`)
+      setTimeout(() => setSaved(''), 4000)
     } catch (err) {
       setError(err instanceof ApiError ? err.message : 'Could not save settings')
     } finally {
@@ -88,8 +90,17 @@ export default function AdminPlatformSettings() {
 
             <label className="flex items-center justify-between rounded-2xl border border-white/10 bg-white/[0.02] p-4 transition hover:bg-white/[0.04] cursor-pointer">
               <span className="pr-4">
-                <span className="block text-sm font-semibold text-white">Allow organizer registration</span>
-                <span className="block text-xs text-white/60 mt-0.5">New organizer sign-ups are accepted (still require admin approval).</span>
+                <span className="flex items-center gap-2">
+                  <span className="text-sm font-semibold text-white">Allow organizer registration</span>
+                  <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider ${settings.allowOrganizerRegistration ? 'bg-emerald-500/20 text-emerald-400' : 'bg-amber-500/20 text-amber-400'}`}>
+                    {settings.allowOrganizerRegistration ? 'Open' : 'Paused'}
+                  </span>
+                </span>
+                <span className="block text-xs text-white/60 mt-0.5">
+                  {settings.allowOrganizerRegistration
+                    ? 'New organizer sign-ups are accepted and queued for admin approval.'
+                    : 'Organizer registration gate is closed. Public sign-ups for organizers are blocked.'}
+                </span>
               </span>
               <input
                 type="checkbox"
@@ -99,18 +110,45 @@ export default function AdminPlatformSettings() {
               />
             </label>
 
-            <label className="flex items-center justify-between rounded-2xl border border-white/10 bg-white/[0.02] p-4 transition hover:bg-white/[0.04] cursor-pointer">
-              <span className="pr-4">
-                <span className="block text-sm font-semibold text-white">Maintenance mode</span>
-                <span className="block text-xs text-white/60 mt-0.5">Flag the platform as under maintenance for regular attendees.</span>
-              </span>
-              <input
-                type="checkbox"
-                checked={settings.maintenanceMode}
-                onChange={(e) => setSettings((s) => ({ ...s, maintenanceMode: e.target.checked }))}
-                className="h-5 w-5 rounded accent-[#DF9638] cursor-pointer"
-              />
-            </label>
+            <div className="space-y-3">
+              <label className="flex items-center justify-between rounded-2xl border border-white/10 bg-white/[0.02] p-4 transition hover:bg-white/[0.04] cursor-pointer">
+                <span className="pr-4">
+                  <span className="block text-sm font-semibold text-white">Maintenance mode</span>
+                  <span className="block text-xs text-white/60 mt-0.5">
+                    Restrict platform access to administrators only and return HTTP 503 to visitors.
+                  </span>
+                </span>
+                <input
+                  type="checkbox"
+                  checked={settings.maintenanceMode}
+                  onChange={(e) => setSettings((s) => ({ ...s, maintenanceMode: e.target.checked }))}
+                  className="h-5 w-5 rounded accent-[#DF9638] cursor-pointer"
+                />
+              </label>
+
+              {settings.maintenanceMode && (
+                <div className="rounded-2xl border border-amber-500/30 bg-amber-500/10 p-4 space-y-2">
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-bold uppercase tracking-wider text-amber-400">
+                      Active Maintenance Message
+                    </span>
+                    <span className="rounded-full bg-amber-500/20 px-2 py-0.5 text-[10px] font-semibold text-amber-300">
+                      Displayed to Attendees
+                    </span>
+                  </div>
+                  <textarea
+                    rows={3}
+                    value={settings.maintenanceMessage || ''}
+                    placeholder="Enter message shown to visitors during maintenance..."
+                    onChange={(e) => setSettings((s) => ({ ...s, maintenanceMessage: e.target.value }))}
+                    className="w-full rounded-xl border border-white/10 bg-[#070D14]/80 p-3 text-xs text-white placeholder-white/40 focus:border-[#DF9638] focus:outline-none focus:ring-1 focus:ring-[#DF9638]"
+                  />
+                  <p className="text-[11px] text-white/50">
+                    Admins can always sign in and operate the platform normally while maintenance mode is active.
+                  </p>
+                </div>
+              )}
+            </div>
           </Card>
         </div>
 

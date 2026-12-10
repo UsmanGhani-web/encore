@@ -9,6 +9,10 @@ const platformSettingsSchema = new Schema(
     supportEmail: { type: String, default: 'support@encore.dev' },
     allowOrganizerRegistration: { type: Boolean, default: true },
     maintenanceMode: { type: Boolean, default: false },
+    maintenanceMessage: {
+      type: String,
+      default: 'Encore is currently undergoing scheduled platform upgrades. We will be back online shortly.',
+    },
   },
   { timestamps: true },
 )

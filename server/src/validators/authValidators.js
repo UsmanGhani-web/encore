@@ -18,9 +18,9 @@ export const forgotPasswordSchema = z.object({
 })
 
 export const resetPasswordSchema = z.object({
-  email: z.string().trim().email().toLowerCase(),
-  token: z.string().min(1),
-  password: z.string().min(8).max(100),
+  email: z.string().trim().email().toLowerCase().optional(),
+  token: z.string().min(1, 'Token is required'),
+  password: z.string().min(8, 'Password must be at least 8 characters').max(100),
 })
 
 export const updateMeSchema = z.object({

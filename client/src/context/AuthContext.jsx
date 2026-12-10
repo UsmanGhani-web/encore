@@ -120,7 +120,19 @@ export function AuthProvider({ children }) {
 
 export function useAuth() {
   const ctx = useContext(AuthContext)
-  if (!ctx) throw new Error('useAuth must be used within AuthProvider')
+  if (!ctx) {
+    return {
+      user: null,
+      loading: false,
+      login: async () => {},
+      verifyOTP: async () => {},
+      verifyLoginOTP: async () => {},
+      register: async () => {},
+      logout: async () => {},
+      refresh: async () => {},
+      setSession: () => {},
+    }
+  }
   return ctx
 }
 

@@ -10,12 +10,29 @@ let accessToken = null
 
 export function getToken() {
   if (!accessToken && typeof window !== 'undefined') {
-    accessToken = sessionStorage.getItem('encore_token') || localStorage.getItem('encore_token') || null
+    const stored = sessionStorage.getItem('encore_token') || localStorage.getItem('encore_token') || null
+    if (stored && stored.length > 4096) {
+      console.warn('[API] Dropping oversized legacy token')
+      sessionStorage.removeItem('encore_token')
+      localStorage.removeItem('encore_token')
+      accessToken = null
+      return null
+    }
+    accessToken = stored
   }
   return accessToken
 }
 
 export function setToken(token) {
+  if (token && token.length > 4096) {
+    console.warn('[API] Refusing to set oversized token (>4KB)')
+    accessToken = null
+    if (typeof window !== 'undefined') {
+      sessionStorage.removeItem('encore_token')
+      localStorage.removeItem('encore_token')
+    }
+    return
+  }
   accessToken = token || null
   if (typeof window !== 'undefined') {
     if (token) {
@@ -80,9 +97,8 @@ export async function refreshSession() {
 
 async function request(path, { method = 'GET', body, auth = true, retried = false } = {}) {
   const headers = { 'Content-Type': 'application/json' }
-  if (auth && accessToken) headers.Authorization = `Bearer ${accessToken}`
-
-  console.log('[API] Request:', { path, method, hasAuth: auth && !!accessToken, hasBody: !!body })
+  const currentToken = getToken()
+  if (auth && currentToken) headers.Authorization = `Bearer ${currentToken}`
 
   const res = await fetch(`${BASE_URL}${path}`, {
     method,
@@ -107,11 +123,25 @@ async function request(path, { method = 'GET', body, auth = true, retried = fals
     if (typeof window !== 'undefined') window.dispatchEvent(new Event(AUTH_EXPIRED_EVENT))
   }
 
+  // If server reports headers too large (431), purge token and reset session
+  if (res.status === 431) {
+    console.warn('[API] HTTP 431 Header Too Large — dropping credentials')
+    setToken(null)
+    throw new ApiError(431, 'Your session header was too large. Session has been cleared. Please log in again.')
+  }
+
   const isJson = res.headers.get('content-type')?.includes('application/json')
   const data = isJson ? await res.json() : null
 
+  if (res.status === 503 && data?.maintenance) {
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(new CustomEvent('encore:maintenance', { detail: { message: data.message } }))
+    }
+    throw new ApiError(503, data.message || 'Platform undergoing maintenance', data)
+  }
+
   if (!res.ok) {
-    throw new ApiError(res.status, data?.error?.message ?? 'Something went wrong', data?.error?.details)
+    throw new ApiError(res.status, data?.message || data?.error?.message || data?.error || 'Something went wrong', data?.error?.details || data)
   }
 
   return data
@@ -130,6 +160,13 @@ async function upload(path, file) {
     credentials: 'include',
     body: formData,
   })
+
+  // If server reports headers too large (431), purge token and reset session
+  if (res.status === 431) {
+    console.warn('[API] HTTP 431 Header Too Large — dropping credentials')
+    setToken(null)
+    throw new ApiError(431, 'Your session header was too large. Session has been cleared. Please log in again.')
+  }
 
   const isJson = res.headers.get('content-type')?.includes('application/json')
   const data = isJson ? await res.json() : null

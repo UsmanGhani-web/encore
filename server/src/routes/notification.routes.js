@@ -7,6 +7,9 @@ import {
   listNotifications,
   markNotificationRead,
   markAllNotificationsRead,
+  updateNotification,
+  deleteNotification,
+  clearAllNotifications,
 } from '../controllers/notification.controller.js'
 
 const router = Router()
@@ -49,7 +52,10 @@ router.post('/abandoned-cart', requireAuth, async (req, res) => {
   res.json({ ok: true, message: 'Abandoned cart reminder processed' })
 })
 router.get('/', requireAuth, listNotifications)
-router.patch('/:id/read', requireAuth, markNotificationRead)
 router.patch('/read-all', requireAuth, markAllNotificationsRead)
+router.delete('/', requireAuth, clearAllNotifications)
+router.patch('/:id/read', requireAuth, markNotificationRead)
+router.patch('/:id', requireAuth, updateNotification)
+router.delete('/:id', requireAuth, deleteNotification)
 
 export default router

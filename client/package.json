@@ -4,10 +4,10 @@
   "version": "0.0.0",
   "type": "module",
   "scripts": {
-    "dev": "vite",
+    "dev": "node --max-http-header-size=65536 ./node_modules/vite/bin/vite.js",
     "build": "vite build",
     "lint": "oxlint",
-    "preview": "vite preview"
+    "preview": "node --max-http-header-size=65536 ./node_modules/vite/bin/vite.js preview"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",
@@ -37,6 +37,7 @@
     "@types/react-dom": "^19.2.7",
     "@vitejs/plugin-react": "^6.1.1",
     "oxlint": "^1.81.0",
+    "rollup-plugin-visualizer": "^7.1.3",
     "tailwindcss": "^4.3.3",
     "vite": "^8.3.0"
   }

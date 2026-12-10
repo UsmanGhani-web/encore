@@ -3,6 +3,7 @@ import { connectDb } from './src/config/db.js'
 import { env } from './src/config/env.js'
 import cron from 'node-cron'
 import { expireVenueSeatHolds } from './src/services/venueHoldService.js'
+import { releaseExpiredBoothHolds } from './src/services/boothHoldService.js'
 import SeatHoldLock from './src/models/SeatHoldLock.js'
 import Payment from './src/models/Payment.js'
 
@@ -40,6 +41,11 @@ async function start() {
   cron.schedule('*/15 * * * * *', () => {
     expireVenueSeatHolds().catch((err) => {
       console.error('[venue] expired hold cleanup failed:', err.message)
+    })
+    // Booth payment holds auto-release at timer end — payment is mandatory
+    // for allotment, so unpaid holds must free the booth for others.
+    releaseExpiredBoothHolds().catch((err) => {
+      console.error('[booth] expired hold cleanup failed:', err.message)
     })
   })
 

@@ -30,6 +30,18 @@ export default class ErrorBoundary extends Component {
 
   componentDidCatch(error, errorInfo) {
     this.setState({ errorInfo })
+    const isChunkLoadError =
+      error?.name === 'ChunkLoadError' ||
+      /Failed to fetch dynamically imported module|error loading dynamically imported module|Loading chunk/i.test(error?.message || '')
+    if (isChunkLoadError) {
+      const lastReload = sessionStorage.getItem('chunk_reload_time')
+      const now = Date.now()
+      if (!lastReload || now - parseInt(lastReload, 10) > 8000) {
+        sessionStorage.setItem('chunk_reload_time', String(now))
+        window.location.reload()
+        return
+      }
+    }
     if (import.meta.env.DEV) {
       // eslint-disable-next-line no-console
       console.error('[ErrorBoundary]', error, errorInfo?.componentStack)

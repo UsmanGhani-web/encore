@@ -1,11 +1,11 @@
 import { z } from 'zod'
 
 export const updateExhibitorProfileSchema = z.object({
-  companyName: z.string().trim().min(2).max(120).optional(),
-  description: z.string().trim().max(2000).optional(),
-  categories: z.array(z.string().trim().max(60)).max(20).optional(),
-  website: z.string().trim().max(200).optional(),
-  contactEmail: z.union([z.string().trim().email(), z.literal('')]).optional(),
+  companyName: z.string().trim().min(2, 'Company name must be at least 2 characters').max(120),
+  description: z.string().trim().min(10, 'Description must be at least 10 characters').max(2000),
+  categories: z.array(z.string().trim().max(60)).min(1, 'At least one category is required').max(20),
+  website: z.string().trim().min(3, 'Website is required').max(200),
+  contactEmail: z.string().trim().email('Please provide a valid contact email address'),
 })
 
 export const exhibitorMeetingRequestSchema = z.object({

@@ -168,6 +168,11 @@ export default function LuxuryCalendar({
           {calendarDays.map((item, idx) => {
             const dateObj = new Date(item.year, item.month, item.day)
             const isSelected = isSameDay(dateObj, selectedDate)
+            const today = new Date()
+            today.setHours(0, 0, 0, 0)
+            const dayStart = new Date(dateObj)
+            dayStart.setHours(0, 0, 0, 0)
+            const isPast = dayStart.getTime() < today.getTime()
             const hasSessions = (sessions || []).some((s) => {
               if (!s.startTime) return false
               return isSameDay(new Date(s.startTime), dateObj)
@@ -177,7 +182,9 @@ export default function LuxuryCalendar({
               <button
                 key={idx}
                 type="button"
+                disabled={isPast}
                 onClick={() => {
+                  if (isPast) return
                   setSelectedDate(dateObj)
                   onSelectDate?.(dateObj)
                 }}
@@ -185,7 +192,9 @@ export default function LuxuryCalendar({
                   isSelected
                     ? 'bg-gradient-to-br from-[#DF9638] to-[#C88A48] text-[#070D14] font-black shadow-[0_0_16px_rgba(223,150,56,0.5)] scale-105'
                     : item.isCurrentMonth
-                    ? 'text-white/80 hover:bg-white/10'
+                    ? isPast
+                      ? 'text-white/15 cursor-not-allowed'
+                      : 'text-white/80 hover:bg-white/10'
                     : 'text-white/20 hover:text-white/40'
                 }`}
               >
@@ -265,8 +274,12 @@ export default function LuxuryCalendar({
               </div>
             ) : (
               <div className="rounded-2xl border border-dashed border-white/10 bg-white/[0.01] p-6 text-center">
-                <p className="text-xs text-white/40">No sessions scheduled for this date.</p>
-                {onAddSession && (
+                <p className="text-xs text-white/40">
+                  {new Date(selectedDate).setHours(0,0,0,0) < new Date(new Date().setHours(0,0,0,0))
+                    ? 'Past dates cannot have new sessions.'
+                    : 'No sessions scheduled for this date.'}
+                </p>
+                {onAddSession && !(new Date(selectedDate).setHours(0,0,0,0) < new Date(new Date().setHours(0,0,0,0))) && (
                   <button
                     type="button"
                     onClick={onAddSession}

@@ -79,16 +79,34 @@ export default function ExhibitorProfilePage() {
     setFormErrors({})
     setError('')
 
-    // Client-side validations
+    // Client-side validations for mandatory exhibitor fields
     const errors = {}
-    if (!profile.companyName?.trim()) {
-      errors.companyName = 'Company name is required'
+    const companyName = profile.companyName?.trim()
+    const description = profile.description?.trim()
+    const website = profile.website?.trim()
+    const contactEmail = profile.contactEmail?.trim()
+    const categories = profile.categoriesText
+      ? profile.categoriesText.split(',').map((c) => c.trim()).filter(Boolean)
+      : []
+
+    if (!companyName || companyName.length < 2) {
+      errors.companyName = 'Company name is required (minimum 2 characters)'
     }
-    if (profile.contactEmail?.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(profile.contactEmail.trim())) {
+    if (!description || description.length < 10) {
+      errors.description = 'Company description is required (minimum 10 characters)'
+    }
+    if (!website) {
+      errors.website = 'Official website address is required'
+    } else if (!website.includes('.')) {
+      errors.website = 'Please provide a valid website address (e.g. https://company.com)'
+    }
+    if (!contactEmail) {
+      errors.contactEmail = 'Contact email address is required'
+    } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contactEmail)) {
       errors.contactEmail = 'Please provide a valid contact email address'
     }
-    if (profile.website?.trim() && !profile.website.includes('.')) {
-      errors.website = 'Please provide a valid website address (e.g. https://company.com)'
+    if (categories.length === 0) {
+      errors.categories = 'Please select or enter at least one industry category'
     }
 
     if (Object.keys(errors).length > 0) {
@@ -246,7 +264,7 @@ export default function ExhibitorProfilePage() {
                   <p className="mt-0.5 text-xs text-white/50">Primary identification and category mapping for floorplan indexing.</p>
                 </div>
 
-                <Field label="Company Legal / Trading Name" htmlFor="companyName" hint="Displayed on official booth signage">
+                <Field label="Company Legal / Trading Name *" htmlFor="companyName" hint="Displayed on official booth signage">
                   <Input
                     id="companyName"
                     required
@@ -262,7 +280,7 @@ export default function ExhibitorProfilePage() {
                 </Field>
 
               <Field
-                label="Industry Categories & Keywords"
+                label="Industry Categories & Keywords *"
                 htmlFor="categories"
                 hint="Comma-separated tags or select from presets below"
               >
@@ -270,8 +288,13 @@ export default function ExhibitorProfilePage() {
                   id="categories"
                   placeholder="e.g. Artificial Intelligence, Robotics, Automation"
                   value={profile.categoriesText}
-                  onChange={(e) => setProfile((p) => ({ ...p, categoriesText: e.target.value }))}
+                  onChange={(e) => {
+                    setProfile((p) => ({ ...p, categoriesText: e.target.value }))
+                    if (formErrors.categories) setFormErrors((errs) => ({ ...errs, categories: '' }))
+                  }}
+                  className={formErrors.categories ? 'border-rose-500' : ''}
                 />
+                {formErrors.categories && <p className="mt-1 text-xs text-rose-400">{formErrors.categories}</p>}
                 {/* Preset Chips */}
                 <div className="mt-2.5 flex flex-wrap gap-1.5">
                   {POPULAR_CATEGORIES.map((cat) => {
@@ -280,7 +303,10 @@ export default function ExhibitorProfilePage() {
                       <button
                         key={cat}
                         type="button"
-                        onClick={() => toggleCategory(cat)}
+                        onClick={() => {
+                          toggleCategory(cat)
+                          if (formErrors.categories) setFormErrors((errs) => ({ ...errs, categories: '' }))
+                        }}
                         className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-[11px] font-medium transition-colors ${
                           isSelected
                             ? 'bg-[#E5DAC8] text-[#070D14] font-semibold'
@@ -296,7 +322,7 @@ export default function ExhibitorProfilePage() {
               </Field>
 
               <Field
-                label="Company Bio & Exhibition Pitch"
+                label="Company Bio & Exhibition Pitch *"
                 htmlFor="description"
                 hint="Tell organizers and summit delegates about your flagship offerings, booth demos, and mission."
               >
@@ -305,8 +331,13 @@ export default function ExhibitorProfilePage() {
                   rows={5}
                   placeholder="Describe your company, key products you will be exhibiting, live demo timings, and what attendees can experience at your booth..."
                   value={profile.description}
-                  onChange={(e) => setProfile((p) => ({ ...p, description: e.target.value }))}
+                  onChange={(e) => {
+                    setProfile((p) => ({ ...p, description: e.target.value }))
+                    if (formErrors.description) setFormErrors((errs) => ({ ...errs, description: '' }))
+                  }}
+                  className={formErrors.description ? 'border-rose-500' : ''}
                 />
+                {formErrors.description && <p className="mt-1 text-xs text-rose-400">{formErrors.description}</p>}
               </Field>
 
               <div className="border-t border-white/[0.08] pt-4">
@@ -315,7 +346,7 @@ export default function ExhibitorProfilePage() {
               </div>
 
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                <Field label="Official Website" htmlFor="website">
+                <Field label="Official Website *" htmlFor="website">
                   <div className="relative">
                     <Input
                       id="website"
@@ -331,7 +362,7 @@ export default function ExhibitorProfilePage() {
                   {formErrors.website && <p className="mt-1 text-xs text-rose-400">{formErrors.website}</p>}
                 </Field>
 
-                <Field label="Inquiries Email" htmlFor="contactEmail">
+                <Field label="Inquiries Email *" htmlFor="contactEmail">
                   <Input
                     id="contactEmail"
                     type="email"

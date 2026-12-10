@@ -18,10 +18,13 @@ const eventRegistrationSchema = new Schema(
       email: { type: String, default: '' },
       phone: { type: String, default: '' },
     },
+    reminder1DaySentAt: { type: Date, default: null },
+    reminder3DaySentAt: { type: Date, default: null },
   },
   { timestamps: true },
 )
 
 eventRegistrationSchema.index({ event: 1, attendee: 1 }, { unique: true })
+eventRegistrationSchema.index({ status: 1, event: 1 }) // Index for status-based queries (registration count)
 
 export default mongoose.model('EventRegistration', eventRegistrationSchema)

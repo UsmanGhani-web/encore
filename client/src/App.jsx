@@ -32,6 +32,7 @@ const BoothOversight = lazy(() => import('@/pages/admin/BoothOversight'))
 const ScheduleOversight = lazy(() => import('@/pages/admin/ScheduleOversight'))
 const Analytics = lazy(() => import('@/pages/admin/Analytics'))
 const AuditLogs = lazy(() => import('@/pages/admin/AuditLogs'))
+const AdminDebug = lazy(() => import('@/pages/admin/Debug'))
 const FeedbackAdmin = lazy(() => import('@/pages/admin/FeedbackAdmin'))
 const PlatformSettings = lazy(() => import('@/pages/admin/PlatformSettings'))
 
@@ -81,6 +82,7 @@ const Register = lazy(() => import('@/pages/auth/Register'))
 const GoogleCallback = lazy(() => import('@/pages/auth/GoogleCallback'))
 const ForgotPassword = lazy(() => import('@/pages/auth/ForgotPassword'))
 const ResetPassword = lazy(() => import('@/pages/auth/ResetPassword'))
+const AccountAppeal = lazy(() => import('@/pages/public/AccountAppeal'))
 const EventsPublic = lazy(() => import('@/pages/public/EventsPublic'))
 const EventDetailPublic = lazy(() => import('@/pages/public/EventDetailPublic'))
 const ExhibitorsPublic = lazy(() => import('@/pages/public/ExhibitorsPublic'))
@@ -93,6 +95,9 @@ const TermsLazy = lazy(() => import('@/pages/public/Terms'))
 const NotFound = lazy(() => import('@/pages/public/NotFound'))
 const SearchResults = lazy(() => import('@/pages/public/SearchResults'))
 const BoothPayment = lazy(() => import('@/pages/public/BoothPayment'))
+const BoothPassPage = lazy(() => import('@/pages/public/BoothPass'))
+const WishlistPage = lazy(() => import('@/pages/public/WishlistPage'))
+const SitemapPage = lazy(() => import('@/pages/public/SitemapPage'))
 
 // Toast provider component
 const ToastProvider = ({ children }) => {
@@ -135,6 +140,7 @@ const adminOverrides = {
   '/admin/schedule-oversight': <Suspense fallback={<div className="p-8 text-white/50">Loading schedule...</div>}><ScheduleOversight /></Suspense>,
   '/admin/analytics': <Suspense fallback={<div className="p-8 text-white/50">Loading analytics...</div>}><Analytics /></Suspense>,
   '/admin/audit-logs': <Suspense fallback={<div className="p-8 text-white/50">Loading logs...</div>}><AuditLogs /></Suspense>,
+  '/admin/debug': <Suspense fallback={<div className="p-8 text-white/50">Loading debug console...</div>}><AdminDebug /></Suspense>,
   '/admin/feedback': <Suspense fallback={<div className="p-8 text-white/50">Loading feedback...</div>}><FeedbackAdmin /></Suspense>,
   '/admin/settings': <Suspense fallback={<div className="p-8 text-white/50">Loading settings...</div>}><PlatformSettings /></Suspense>,
   '/admin/platform-settings': <Suspense fallback={<div className="p-8 text-white/50">Loading settings...</div>}><PlatformSettings /></Suspense>,
@@ -224,12 +230,22 @@ const router = createBrowserRouter([
         path: '/reset-password',
         element: <Suspense fallback={<div className="flex min-h-screen items-center justify-center bg-[#070D14] text-white/60">Loading...</div>}><ResetPassword /></Suspense>,
       },
+      {
+        path: '/appeal',
+        element: <Suspense fallback={<div className="flex min-h-screen items-center justify-center bg-[#070D14] text-white/60">Loading...</div>}><AccountAppeal /></Suspense>,
+      },
+      {
+        path: '/inquiry',
+        element: <Suspense fallback={<div className="flex min-h-screen items-center justify-center bg-[#070D14] text-white/60">Loading...</div>}><AccountAppeal /></Suspense>,
+      },
       { path: '/events', element: <Suspense fallback={<div className="flex min-h-screen items-center justify-center bg-[#070D14] text-white/60">Loading events...</div>}><EventsPublic /></Suspense> },
       { path: '/search', element: <Suspense fallback={<div className="flex min-h-screen items-center justify-center bg-[#070D14] text-white/60">Loading...</div>}><SearchResults /></Suspense> },
       { path: '/events/:id', element: <Suspense fallback={<div className="flex min-h-screen items-center justify-center bg-[#070D14] text-white/60">Loading event...</div>}><EventDetailPublic /></Suspense> },
       { path: '/booth-payment/:eventId', element: <Suspense fallback={<div className="flex min-h-screen items-center justify-center bg-[#070D14] text-white/60">Loading payment...</div>}><BoothPayment /></Suspense> },
       { path: '/cart', element: <CartPage /> },
+      { path: '/wishlist', element: <Suspense fallback={<div className="flex min-h-screen items-center justify-center bg-[#070D14] text-white/60">Loading wishlist...</div>}><WishlistPage /></Suspense> },
       { path: '/badge/:id', element: <BadgePage /> },
+      { path: '/booth-pass/:eventId/:boothId', element: <Suspense fallback={<div className="flex min-h-screen items-center justify-center bg-[#070D14] text-white/60">Loading pass...</div>}><BoothPassPage /></Suspense> },
       { path: '/attendee/badge/:id', element: <BadgePage /> },
       { path: '/exhibitors', element: <Suspense fallback={<div className="flex min-h-screen items-center justify-center bg-[#070D14] text-white/60">Loading exhibitors...</div>}><ExhibitorsPublic /></Suspense> },
       { path: '/venue', element: <Suspense fallback={<div className="flex min-h-screen items-center justify-center bg-[#070D14] text-white/60">Loading venue...</div>}><Venue /></Suspense> },
@@ -238,6 +254,7 @@ const router = createBrowserRouter([
       { path: '/contact', element: <Suspense fallback={<div className="flex min-h-screen items-center justify-center bg-[#070D14] text-white/60">Loading...</div>}><Contact /></Suspense> },
       { path: '/privacy', element: <Suspense fallback={<div className="flex min-h-screen items-center justify-center bg-[#070D14] text-white/60">Loading...</div>}><Privacy /></Suspense> },
       { path: '/terms', element: <Suspense fallback={<div className="flex min-h-screen items-center justify-center bg-[#070D14] text-white/60">Loading...</div>}><TermsLazy /></Suspense> },
+      { path: '/sitemap', element: <Suspense fallback={<div className="flex min-h-screen items-center justify-center bg-[#070D14] text-white/60">Loading...</div>}><SitemapPage /></Suspense> },
       { path: '/404', element: <Suspense fallback={<div className="flex min-h-screen items-center justify-center bg-[#070D14] text-white/60">Loading...</div>}><NotFound /></Suspense> },
 
       {

@@ -163,6 +163,7 @@ export default function AdminUsers() {
       key: 'actions',
       header: '',
       align: 'right',
+      cellClass: 'w-36 min-w-[120px] text-right whitespace-nowrap',
       render: (u) => (
         <Tooltip label={u?.accountStatus === 'active' ? 'Suspend this account' : 'Restore this account'}>
           <Button
@@ -170,6 +171,7 @@ export default function AdminUsers() {
             variant={u?.accountStatus === 'active' ? 'destructive' : 'primary'}
             loading={busyId === u?._id}
             onClick={() => toggleStatus(u)}
+            className="whitespace-nowrap px-4"
           >
             {u?.accountStatus === 'active' ? 'Suspend' : 'Reactivate'}
           </Button>
@@ -227,16 +229,18 @@ export default function AdminUsers() {
       key: 'actions',
       header: 'Review',
       align: 'right',
+      cellClass: 'w-60 min-w-[240px] text-right whitespace-nowrap',
       render: (i) => {
         if (i.status !== 'pending') {
           return <span className="text-xs text-white/40">Reviewed</span>
         }
         return (
-          <div className="flex items-center justify-end gap-2">
+          <div className="flex items-center justify-end gap-2 flex-nowrap whitespace-nowrap">
             <Button
               size="sm"
               variant="primary"
               onClick={() => setResolveModal({ inquiry: i, decision: 'reinstate', reasoning: 'Review approved. Reinstating account privileges.' })}
+              className="whitespace-nowrap px-3.5"
             >
               Reinstate
             </Button>
@@ -244,6 +248,7 @@ export default function AdminUsers() {
               size="sm"
               variant="destructive"
               onClick={() => setResolveModal({ inquiry: i, decision: 'ban', reasoning: 'Violation confirmed. Permanent suspension applied.' })}
+              className="whitespace-nowrap px-3.5"
             >
               Confirm Ban
             </Button>
@@ -254,7 +259,7 @@ export default function AdminUsers() {
   ]
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 pb-20">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <PageHeader
           title="User management"
@@ -314,7 +319,7 @@ export default function AdminUsers() {
         <div className="space-y-4">
           <FilterBar
             search={{ value: query, onChange: setQuery, placeholder: 'Search by name or email…' }}
-            filters={[{ value: role, onChange: setRole, options: roleOptions, label: 'Filter by role' }]}
+            filters={[{ value: role, onChange: (val) => setRole(typeof val === 'object' ? val.target?.value ?? val : val), options: roleOptions, label: 'Filter by role' }]}
             activeCount={activeCount}
             onClear={() => {
               setRole('')

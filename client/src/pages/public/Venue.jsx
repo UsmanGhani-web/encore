@@ -4,7 +4,8 @@ import { ArrowRight, CalendarDays, CheckCircle2, ChevronRight, Eye, MapPin, User
 import { api } from '@/lib/api'
 import PublicHeader from '@/components/navigation/PublicHeader'
 import PublicFooter from '@/components/navigation/PublicFooter'
-import VenueExplorer from '@/components/venue/VenueExplorer'
+import { lazy, Suspense } from 'react'
+const VenueExplorer = lazy(() => import('@/components/venue/VenueExplorer'))
 import VenueViewer3D from '@/components/venue/VenueViewer3D'
 
 const demoSections = [
@@ -87,8 +88,19 @@ export default function Venue() {
           <div className="flex flex-col gap-3 px-1 sm:flex-row sm:items-end sm:justify-between">
             {events?.length > 1 && <label className="ml-auto flex flex-col gap-1 text-[10px] font-semibold uppercase tracking-wider text-white/45">Event layout<select value={eventId} onChange={(event) => setEventId(event.target.value)} className="min-w-56 rounded-xl border border-white/10 bg-[#0E1A26] px-3 py-2 text-xs font-medium normal-case tracking-normal text-white outline-none focus:border-[#E5DAC8]/60">{events.map((event) => <option key={event._id} value={event._id}>{event.title}</option>)}</select></label>}
           </div>
-          {eventId ? <VenueExplorer key={eventId} eventId={eventId} initialView="3d" /> : events === null ? <div className="flex min-h-72 items-center justify-center rounded-3xl border border-white/10 bg-[#0E1A26] text-sm text-white/55">Loading venue…</div> : (
-            <div className="space-y-3"><div className="rounded-xl border border-[#E5DAC8]/15 bg-[#E5DAC8]/[0.05] px-4 py-3 text-xs text-white/65">Preview model · sample seats are for viewing only; bookable seats appear when a published event layout is selected.</div><VenueViewer3D sections={demoSections} seats={demoSeats} /></div>
+          {eventId ? (
+            <Suspense fallback={<div className="flex min-h-72 items-center justify-center rounded-3xl border border-white/10 bg-[#0E1A26] text-sm text-white/55">Loading venue…</div>}>
+              <VenueExplorer key={eventId} eventId={eventId} initialView="3d" />
+            </Suspense>
+          ) : events === null ? <div className="flex min-h-72 items-center justify-center rounded-3xl border border-white/10 bg-[#0E1A26] text-sm text-white/55">Loading venue…</div> : (
+            <div className="space-y-4">
+              <div className="rounded-xl border border-[#E5DAC8]/15 bg-[#E5DAC8]/[0.05] px-4 py-3 text-xs text-white/70">
+                Preview model · sample seats are for viewing only; bookable seats appear when a published event layout is selected.
+              </div>
+              <div className="h-[640px] sm:h-[740px] w-full rounded-2xl overflow-hidden border border-white/[0.08] shadow-2xl">
+                <VenueViewer3D sections={demoSections} seats={demoSeats} />
+              </div>
+            </div>
           )}
         </section>
 

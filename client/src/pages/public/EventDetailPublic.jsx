@@ -20,6 +20,7 @@ import PublicHeader from '@/components/navigation/PublicHeader'
 import PublicFooter from '@/components/navigation/PublicFooter'
 import { ShareSheet } from '@/components/ui/share-sheet'
 import HolographicPass3D from '@/components/pass/HolographicPass3D'
+import { resolveImageUrl } from '@/lib/format'
 
 const PASS_THEME_STYLES = {
   luxury: {
@@ -64,6 +65,8 @@ export default function EventDetailPublic() {
   const [event, setEvent] = useState(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
+  const [isMaintenance, setIsMaintenance] = useState(false)
+  const [maintenanceNotice, setMaintenanceNotice] = useState('')
   const [bookmarked, setBookmarked] = useState(false)
   const [shareOpen, setShareOpen] = useState(false)
   const [copied, setCopied] = useState(false)
@@ -158,8 +161,41 @@ export default function EventDetailPublic() {
   // ShareSheet handles all sharing functionality
   const shareSheetRef = useRef(null)
 
+  const isInviteApproved = useMemo(() => {
+    if (!event?.isInviteOnly) return true
+    if (!user?.email) return false
+    const userEmail = user.email.toLowerCase().trim()
+    return Boolean(
+      event.invitedEmails?.some((inv) => {
+        const invEmail = (typeof inv === 'string' ? inv : inv?.email || '').toLowerCase().trim()
+        const status = typeof inv === 'string' ? 'accepted' : inv?.status
+        return invEmail === userEmail && (status === 'accepted' || status === 'approved' || !status)
+      })
+    )
+  }, [event, user])
+
   const handleSelectTier = (tier) => {
+    if (event?.isInviteOnly && !isInviteApproved) {
+      toast?.error?.('This event is strictly invite-only. Admission requires an approved invitation from the organizer. Join the priority waitlist above to request approval.')
+      const waitlistEl = document.getElementById('waitlist')
+      if (waitlistEl) waitlistEl.scrollIntoView({ behavior: 'smooth' })
+      return
+    }
+    // Prevent pass purchase for past events
+    if (event?.status === 'completed' || event?.status === 'cancelled' || (event?.endDate && new Date(event.endDate) < new Date())) {
+      toast?.error?.('This event has already ended. Passes are no longer available for purchase.')
+      return
+    }
     if (!user) {
+      // Save pending cart intent so login can auto-add it
+      try {
+        localStorage.setItem('encore:pending_cart', JSON.stringify({
+          eventId: event._id,
+          tierId: tier._id,
+          tierName: tier.name,
+          tierPrice: tier.priceNum ?? tier.price,
+        }))
+      } catch { /* ignore */ }
       navigate('/login', { state: { from: `/events/${event._id}` } })
       return
     }
@@ -187,7 +223,13 @@ export default function EventDetailPublic() {
         const data = await api.get(`/events/${id}`)
         if (!cancelled) setEvent(data?.event || data)
       } catch (err) {
-        if (!cancelled) setError(err?.status === 404 ? 'Event not found' : 'Failed to load event')
+        if (!cancelled) {
+          if (err?.status === 503 || err?.data?.maintenance) {
+            setIsMaintenance(true)
+            setMaintenanceNotice(err?.message || err?.data?.message || '')
+          }
+          setError(err?.status === 404 ? 'Event not found' : (err?.message || 'Failed to load event'))
+        }
       } finally {
         if (!cancelled) setLoading(false)
       }
@@ -223,6 +265,38 @@ export default function EventDetailPublic() {
             <div className="space-y-4">
               <Skeleton className="h-48 w-full rounded-2xl" />
               <Skeleton className="h-32 w-full rounded-2xl" />
+            </div>
+          </div>
+        </main>
+        <PublicFooter />
+      </div>
+    )
+  }
+
+  if (isMaintenance) {
+    return (
+      <div className="flex min-h-screen flex-col bg-[#070D14]">
+        <PublicHeader />
+        <main className="mx-auto flex w-full max-w-3xl flex-1 items-center justify-center px-4 py-16">
+          <div className="w-full rounded-3xl border border-[#DF9638]/30 bg-gradient-to-b from-[#0E1A26] to-[#0A131F] p-8 md:p-12 text-center shadow-2xl">
+            <span className="rounded-full border border-[#DF9638]/30 bg-[#DF9638]/10 px-3.5 py-1 text-[11px] font-bold uppercase tracking-wider text-[#DF9638]">
+              Platform Operations
+            </span>
+            <h1 className="mt-4 font-display text-2xl font-bold text-white sm:text-3xl">Platform Maintenance in Progress</h1>
+            <div className="mx-auto mt-4 max-w-xl rounded-xl border border-white/[0.08] bg-white/[0.03] p-4 text-sm text-[#c4c7c5] leading-relaxed">
+              <p className="font-semibold text-white mb-1">Notice from Platform Operations:</p>
+              <p>{maintenanceNotice || 'Encore is currently undergoing scheduled platform upgrades. We will be back online shortly.'}</p>
+            </div>
+            <p className="mt-4 text-xs text-white/50">
+              All registered tickets, seat reservations, and passes are stored securely and remain unaffected.
+            </p>
+            <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
+              <Button variant="primary" onClick={() => window.location.reload()}>
+                Check Status
+              </Button>
+              <Link to="/login">
+                <Button variant="outline">Admin Sign In</Button>
+              </Link>
             </div>
           </div>
         </main>
@@ -298,7 +372,7 @@ export default function EventDetailPublic() {
               style={{
                 y: heroY,
                 scale: 1.15,
-                backgroundImage: `url(${event.coverImage || 'https://images.unsplash.com/photo-1540959733332-eab4deabeeaf?w=1600&h=900&fit=crop'})`,
+                backgroundImage: `url(${resolveImageUrl(event.coverImage) || 'https://images.unsplash.com/photo-1540959733332-eab4deabeeaf?w=1600&h=900&fit=crop'})`,
                 backgroundSize: 'cover',
                 backgroundPosition: 'center',
               }}
@@ -343,7 +417,7 @@ export default function EventDetailPublic() {
 
           {/* Title block over hero */}
           <div className="relative z-10 -mt-16 px-5 pb-6 sm:-mt-20 sm:px-8">
-            <h1 className="max-w-3xl font-display text-3xl font-bold leading-tight tracking-tight text-white drop-shadow-lg sm:text-4xl">
+            <h1 className="max-w-3xl font-display text-2xl font-bold leading-tight tracking-tight text-white drop-shadow-lg sm:text-3xl line-clamp-3">
               {event.title}
             </h1>
             <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-white/70">
@@ -360,7 +434,9 @@ export default function EventDetailPublic() {
               {event.capacity && (
                 <span className="flex items-center gap-1.5">
                   <Users className="h-4 w-4 text-[#E5DAC8]" strokeWidth={1.75} />
-                  {event.capacity.toLocaleString()} Attendees
+                  {event.registrationCount?.toLocaleString() || 0} Registered
+                  <span className="text-white/20">/</span>
+                  {event.capacity.toLocaleString()} Capacity
                 </span>
               )}
             </div>
@@ -393,6 +469,19 @@ export default function EventDetailPublic() {
           {/* Content grid */}
           <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
             <div className="space-y-8 lg:col-span-8 xl:col-span-9">
+              {event.isInviteOnly && (
+                <div id="waitlist" className="scroll-mt-28">
+                  <DeliTicketWaitlist
+                    eventId={event._id}
+                    eventName={event.title}
+                    onJoinSuccess={(data) => {
+                      if (!data?.reactivated) {
+                        toast?.success?.('You are on the priority waitlist. We will email you when your number is called.')
+                      }
+                    }}
+                  />
+                </div>
+              )}
               {activeTab === 'overview' && (
                 <>
                   {/* About */}
@@ -403,7 +492,7 @@ export default function EventDetailPublic() {
                     className="rounded-2xl border border-white/[0.08] bg-white/[0.02] p-6 sm:p-8"
                   >
                     <h2 className="font-display text-xl font-bold text-white">About the Event</h2>
-                    <p className="mt-4 whitespace-pre-wrap text-[15px] leading-relaxed text-white/70">
+                    <p className="mt-4 whitespace-pre-wrap break-words text-[14px] leading-relaxed text-white/70 line-clamp-4">
                       {event.description || 'Join us for an unforgettable experience filled with innovation, networking, and world-class content.'}
                     </p>
                   </motion.div>
@@ -684,15 +773,21 @@ export default function EventDetailPublic() {
                             onClick={() => handleSelectTier(tier)}
                             disabled={!tier.available}
                             className={clsx(
-                              'w-full py-2 rounded-lg font-semibold text-xs transition-all duration-150',
-                              tier.available
+                              'w-full py-2 rounded-lg font-semibold text-xs transition-all duration-150 cursor-pointer',
+                              event.isInviteOnly && !isInviteApproved
+                                ? 'border border-[#DF9638]/40 bg-[#DF9638]/10 text-[#E5DAC8] hover:bg-[#DF9638]/20'
+                                : tier.available
                                 ? isPopular
                                   ? 'bg-[#DF9638] hover:bg-[#E5DAC8] text-[#070D14] shadow-sm active:scale-[0.98]'
                                   : 'bg-white/10 hover:bg-white/20 text-white border border-white/15'
                                 : 'bg-white/[0.04] border border-white/[0.08] text-white/30 cursor-not-allowed'
                             )}
                           >
-                            {tier.available ? `Select · $${tier.price}` : 'Sold Out'}
+                            {event.isInviteOnly && !isInviteApproved
+                              ? '🔒 Invite Approval Required'
+                              : tier.available
+                              ? `Select · $${tier.price}`
+                              : 'Sold Out'}
                           </button>
                         </div>
                       )
@@ -796,12 +891,53 @@ export default function EventDetailPublic() {
 
                 {/* CTA card */}
                 {event.isInviteOnly ? (
-                  <div id="waitlist" className="scroll-mt-28">
-                    <DeliTicketWaitlist
-                      eventName={event.title}
-                      onJoinSuccess={() => toast?.success?.('You are on the waitlist. We will email you when a spot opens.')}
-                    />
-                  </div>
+                  !isInviteApproved ? (
+                    <div className="rounded-2xl border border-[#DF9638]/40 bg-gradient-to-b from-[#DF9638]/15 via-[#0E1A26] to-[#0A1117] p-5 shadow-xl">
+                      <div className="inline-flex items-center gap-1.5 rounded-full border border-[#DF9638]/40 bg-[#DF9638]/10 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#E5DAC8]">
+                        <Sparkles className="h-3 w-3 text-[#DF9638]" />
+                        <span>Invite-Only Access</span>
+                      </div>
+                      <h4 className="mt-2.5 font-display text-base font-bold text-white">Priority Waitlist Open</h4>
+                      <p className="mt-1 text-xs leading-relaxed text-white/60">
+                        Admission is strictly regulated by queue numbers. Pull your ticket above.
+                      </p>
+                      {!user && (
+                        <p className="mt-2 text-[11px] leading-relaxed text-[#E5DAC8]/80">
+                          Already invited?{' '}
+                          <Link to="/login" className="font-bold text-[#E5DAC8] underline underline-offset-2 hover:text-white">
+                            Log in with your invited email
+                          </Link>{' '}
+                          to unlock registration.
+                        </p>
+                      )}
+                      <a
+                        href="#waitlist"
+                        className="mt-4 flex h-10 w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#DF9638] to-[#C88A48] text-xs font-bold text-[#070D14] shadow-md transition hover:brightness-110 active:scale-98"
+                      >
+                        <Ticket className="h-3.5 w-3.5" />
+                        <span>Pull Priority Ticket ↑</span>
+                      </a>
+                    </div>
+                  ) : (
+                    <div className="rounded-2xl border border-emerald-500/40 bg-gradient-to-b from-emerald-500/15 via-[#0E1A26] to-[#0A1117] p-5 shadow-xl">
+                      <div className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/40 bg-emerald-500/10 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-emerald-300">
+                        <Sparkles className="h-3 w-3 text-emerald-400" />
+                        <span>Invitation Approved</span>
+                      </div>
+                      <h4 className="mt-2.5 font-display text-base font-bold text-white">Access Granted</h4>
+                      <p className="mt-1 text-xs leading-relaxed text-white/60">
+                        Your invitation has been confirmed. You may now select your passes and register.
+                      </p>
+                      <button
+                        type="button"
+                        onClick={() => setActiveTab('tickets')}
+                        className="mt-4 flex h-10 w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#DF9638] to-[#C88A48] text-xs font-bold text-[#070D14] shadow-md transition hover:brightness-110 active:scale-98 cursor-pointer"
+                      >
+                        <Ticket className="h-3.5 w-3.5" />
+                        <span>Select Your Pass →</span>
+                      </button>
+                    </div>
+                  )
                 ) : isPast ? (
                   <div className="rounded-2xl border border-white/[0.08] bg-white/[0.02] p-5 text-center">
                     <Clock className="mx-auto h-7 w-7 text-white/30" strokeWidth={1.5} />

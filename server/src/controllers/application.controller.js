@@ -7,6 +7,7 @@ import { asyncHandler } from '../utils/asyncHandler.js'
 import { HttpError } from '../utils/httpError.js'
 import { notify } from '../services/notificationService.js'
 import { recordAudit } from '../services/auditService.js'
+import { boothHoldUntil } from '../services/boothHoldService.js'
 
 async function loadOwnedEvent(eventId, user) {
   const event = await Event.findById(eventId)
@@ -32,7 +33,7 @@ export const myApplications = asyncHandler(async (req, res) => {
       select: 'title startDate status slug boothPrice currency organizer',
       populate: { path: 'organizer', select: 'organizerStatus accountStatus' },
     })
-    .populate('requestedBooth', 'code status price')
+    .populate('requestedBooth', 'code status price category size')
     .sort({ createdAt: -1 })
 
   // If the organizer of an event is suspended, hide from exhibitor's view
@@ -50,12 +51,45 @@ export const myApplications = asyncHandler(async (req, res) => {
 export const createApplication = asyncHandler(async (req, res) => {
   const event = await Event.findById(req.params.eventId)
   if (!event || event.status !== 'published') throw new HttpError(404, 'Event not found')
+  const eventEnd = new Date(event.endDate || event.startDate)
+  if (eventEnd.getTime() < Date.now()) throw new HttpError(400, 'This event has already ended — booth applications are closed')
 
   if (req.body.requestedBooth) {
     const booth = await Booth.findOne({ _id: req.body.requestedBooth, event: event._id })
     if (!booth) throw new HttpError(404, 'Requested booth not found')
     if (booth.status !== 'available') throw new HttpError(400, 'That booth is no longer available')
   }
+
+  // Revive a previously cancelled/rejected application instead of blocking re-apply.
+  const existing = await ExhibitorApplication.findOne({ event: event._id, exhibitor: req.user._id })
+  if (existing && ['cancelled', 'rejected'].includes(existing.status)) {
+    if (req.body.requestedBooth) {
+      const booth = await Booth.findOne({ _id: req.body.requestedBooth, event: event._id })
+      if (!booth) throw new HttpError(404, 'Requested booth not found')
+      if (booth.status !== 'available' && String(booth.assignedExhibitor) !== String(req.user._id)) {
+        throw new HttpError(400, 'That booth is no longer available')
+      }
+      existing.requestedBooth = booth._id
+    }
+    existing.status = 'pending'
+    existing.paymentStatus = 'unpaid'
+    existing.companyName = req.user.companyName ?? req.user.name
+    if (req.body.message !== undefined) existing.message = req.body.message
+    existing.reviewNotes = ''
+    existing.reviewedBy = null
+    existing.reviewedAt = null
+    await existing.save()
+    await notify({
+      recipient: event.organizer,
+      type: 'application.submitted',
+      title: `New exhibitor application: ${existing.companyName}`,
+      message: `${existing.companyName} applied to exhibit at ${event.title}.`,
+      relatedEntityType: 'ExhibitorApplication',
+      relatedEntityId: existing._id,
+    })
+    return res.status(201).json({ application: existing })
+  }
+  if (existing) throw new HttpError(409, 'You have already applied to this event')
 
   let application
   try {
@@ -95,11 +129,23 @@ export const cancelMyApplication = asyncHandler(async (req, res) => {
   if (application.status === 'cancelled') {
     throw new HttpError(409, 'This application is already cancelled')
   }
-  if (application.paymentStatus === 'paid') {
-    throw new HttpError(409, 'Paid booth fees cannot be cancelled here — contact the organizer for a refund')
-  }
+  // Paid booths CAN be cancelled — refund follows the attendee policy:
+  // full refund within 24h of payment, 70% refund (30% fee) after.
+  const completedPayment = await Payment.findOne({
+    application: application._id,
+    type: 'booth',
+    status: 'completed',
+    refund: { $exists: false },
+  }).select('_id amount currency paidAt')
 
   const event = await Event.findById(application.event).populate('organizer', 'name email')
+
+  // Process refund BEFORE releasing the booth (payment must exist to refund).
+  let refundResult = null
+  if (completedPayment) {
+    const { processUserCancellationRefund } = await import('../services/mockRefundService.js')
+    refundResult = await processUserCancellationRefund(completedPayment._id, new Date())
+  }
 
   // Release the assigned booth back to the floor plan.
   const booth = await Booth.findOne({
@@ -113,6 +159,8 @@ export const cancelMyApplication = asyncHandler(async (req, res) => {
     booth.status = 'available'
     booth.assignedExhibitor = null
     booth.assignedApplication = null
+    booth.holdUntil = null
+    booth.assignedAt = null
     await booth.save()
   }
 
@@ -123,7 +171,9 @@ export const cancelMyApplication = asyncHandler(async (req, res) => {
   )
 
   application.status = 'cancelled'
-  application.reviewNotes = 'Cancelled by exhibitor'
+  application.reviewNotes = refundResult
+    ? `Cancelled by exhibitor — ${refundResult.fullRefund ? 'full' : 'partial'} refund processed`
+    : 'Cancelled by exhibitor'
   application.reviewedAt = new Date()
   await application.save()
 
@@ -146,6 +196,8 @@ export const cancelMyApplication = asyncHandler(async (req, res) => {
       const exhibitorUser = await (await import('../models/User.js')).default.findById(application.exhibitor).select('name email')
       const organizerEmail = event?.organizer?.email
       const organizerName = event?.organizer?.name || 'Event Organizer'
+      const refundAmount = refundResult?.payment?.refund?.amount
+      const refundCurrency = refundResult?.payment?.currency || event?.currency || 'USD'
       const mail = boothCancellationEmail({
         name: exhibitorUser?.name || application.companyName,
         attendeeEmail: exhibitorUser?.email,
@@ -153,6 +205,9 @@ export const cancelMyApplication = asyncHandler(async (req, res) => {
         eventDate: event?.startDate ? new Date(event.startDate).toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' }) : '',
         venue: event?.venue || '',
         organizerName,
+        refundAmount,
+        refundCurrency,
+        fullRefund: refundResult?.fullRefund,
         clientUrl: env.clientUrl,
       })
       if (exhibitorUser?.email) await sendEmail({ to: exhibitorUser.email, subject: mail.subject, html: mail.html, text: mail.text })
@@ -170,7 +225,17 @@ export const cancelMyApplication = asyncHandler(async (req, res) => {
     metadata: { companyName: application.companyName, event: event?.title },
   })
 
-  res.json({ application })
+  res.json({
+    application,
+    refund: refundResult
+      ? {
+          amount: refundResult.payment.refund.amount,
+          deduction: refundResult.payment.refund.deduction,
+          fullRefund: refundResult.fullRefund,
+          hoursSincePaid: refundResult.hoursSincePaid,
+        }
+      : null,
+  })
 })
 
 export const changeMyBooth = asyncHandler(async (req, res) => {
@@ -212,6 +277,10 @@ export const changeMyBooth = asyncHandler(async (req, res) => {
   booth.status = 'assigned'
   booth.assignedExhibitor = application.exhibitor
   booth.assignedApplication = application._id
+  const evt = await Event.findById(application.event).select('boothPrice').lean()
+  const newFee = booth.price > 0 ? booth.price : (evt?.boothPrice ?? 0)
+  booth.holdUntil = newFee > 0 ? boothHoldUntil() : null
+  booth.assignedAt = new Date()
   await booth.save()
 
   application.requestedBooth = booth._id
@@ -265,6 +334,15 @@ export const reviewApplication = asyncHandler(async (req, res) => {
     ? await Booth.findById(application.requestedBooth).select('price').lean()
     : null
   const boothFee = feeBooth?.price > 0 ? feeBooth.price : (event.boothPrice ?? 0)
+
+  // Start the 10-minute payment hold on the assigned booth (paid/free booths need none).
+  if (req.body.status === 'approved' && application.requestedBooth) {
+    await Booth.updateOne(
+      { assignedApplication: application._id },
+      { $set: { holdUntil: boothFee > 0 ? boothHoldUntil() : null, assignedAt: new Date() } },
+    )
+  }
+
   if (req.body.status === 'approved' && boothFee > 0) {
     application.paymentStatus = 'pending'
     await application.save()
@@ -383,8 +461,17 @@ export const deleteMyApplication = asyncHandler(async (req, res) => {
   const isAdmin = req.user.role === 'admin'
   if (!isOwner && !isAdmin) throw new HttpError(403, 'Not authorized to delete this application')
 
-  if (application.paymentStatus === 'paid' && !isAdmin) {
-    throw new HttpError(409, 'Cannot delete an application with a paid booth fee')
+  // Paid booths can be deleted too — refund follows attendee policy
+  // (full within 24h, 70% after). Find the completed booth payment first.
+  const paidPayment = await Payment.findOne({
+    application: application._id,
+    type: 'booth',
+    status: 'completed',
+    refund: { $exists: false },
+  }).select('_id')
+  if (paidPayment && !isAdmin) {
+    const { processUserCancellationRefund } = await import('../services/mockRefundService.js')
+    await processUserCancellationRefund(paidPayment._id, new Date())
   }
 
   // Release booth if assigned
@@ -398,10 +485,12 @@ export const deleteMyApplication = asyncHandler(async (req, res) => {
     booth.status = 'available'
     booth.assignedExhibitor = null
     booth.assignedApplication = null
+    booth.holdUntil = null
+    booth.assignedAt = null
     await booth.save()
   }
 
-  await Payment.deleteMany({ application: application._id, status: 'pending' })
+  await Payment.updateMany({ application: application._id, status: 'pending' }, { $set: { status: 'cancelled' } })
   await ExhibitorApplication.findByIdAndDelete(application._id)
 
   res.json({ ok: true, message: 'Application deleted successfully' })

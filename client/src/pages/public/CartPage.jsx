@@ -1,13 +1,30 @@
 import { useState } from 'react'
-import { motion } from 'framer-motion'
+import { motion, AnimatePresence } from 'framer-motion'
 import { Link, useNavigate } from 'react-router-dom'
-import { ArrowRight, CalendarDays, CreditCard, LoaderCircle, Minus, Plus, ShoppingBag, Trash2, ShieldCheck, Ticket, User } from 'lucide-react'
+import {
+  ArrowRight,
+  CalendarDays,
+  CreditCard,
+  Download,
+  LoaderCircle,
+  Minus,
+  Plus,
+  Printer,
+  ShoppingBag,
+  Trash2,
+  ShieldCheck,
+  Ticket,
+  User,
+  X,
+} from 'lucide-react'
 import { AnimatedNumber } from '@/components/ui/animated-number'
 import PublicHeader from '@/components/navigation/PublicHeader'
 import PublicFooter from '@/components/navigation/PublicFooter'
 import PaymentMethodSelector from '@/components/payment/PaymentMethodSelector'
 import PaymentModal from '@/components/PaymentModal'
 import BadgeInfoForm from '@/components/BadgeInfoForm'
+import ReceiptPrinter from '@/components/ReceiptPrinter'
+import { downloadPaymentReceipt } from '@/lib/paymentReceipt'
 import { useCart } from '@/context/CartContext'
 import { useAuth } from '@/context/AuthContext'
 import { api, ApiError } from '@/lib/api'
@@ -29,6 +46,9 @@ export default function CartPage() {
   const [paymentModalOpen, setPaymentModalOpen] = useState(false)
   const [showBadgeForm, setShowBadgeForm] = useState(false)
   const [badgeInfo, setBadgeInfo] = useState(null)
+  const [showReceiptModal, setShowReceiptModal] = useState(false)
+  const [receiptPayment, setReceiptPayment] = useState(null)
+  const [registrationsCount, setRegistrationsCount] = useState(0)
 
   const currency = items[0]?.currency || 'USD'
   const displayTotal = items.reduce((sum, item) => sum + item.unitPrice * item.quantity, 0)
@@ -40,53 +60,68 @@ export default function CartPage() {
     }
     if (items.length === 0) return
 
-    // For card payments, show badge info form first
-    if (method === 'card') {
-      setShowBadgeForm(true)
-      return
-    }
-
-    // For non-card methods, proceed directly (badge info can be filled later on badge page)
     if (['easypaisa', 'jazzcash'].includes(method) && walletNumber.replace(/\D/g, '').length !== 11) {
       setError('Enter a valid 11-digit Pakistani mobile number.')
       return
     }
 
-    processPayment()
+    // Always show badge info form before proceeding with payment for all methods
+    setShowBadgeForm(true)
   }
 
-  function handleBadgeInfoSubmit(info) {
+  async function handleBadgeInfoSubmit(info) {
     setBadgeInfo(info)
     setShowBadgeForm(false)
-    
-    // Now proceed with card payment
-    setPaymentModalOpen(true)
+
+    if (method === 'card') {
+      setPaymentModalOpen(true)
+    } else {
+      await processPayment(info)
+    }
   }
 
-  async function processPayment() {
+  async function processPayment(submittedBadgeInfo) {
+    const finalBadgeInfo = submittedBadgeInfo || badgeInfo || {}
     setCheckingOut(true)
     setError('')
     setSuccess('')
     let completed = 0
     let lastRegId = null
+    let lastPayment = null
     try {
       for (const item of items) {
         const { registration, payment } = await api.post(`/events/${item.eventId}/register`, {
           ticketTier: item.tierId,
           quantity: item.quantity,
-          badgeInfo: badgeInfo, // Include badge info in registration
+          badgeInfo: finalBadgeInfo,
         })
         if (registration?._id) lastRegId = registration._id
-        if (payment) await api.post(`/payments/${payment._id}/pay`, { method })
+        if (payment) {
+          const payRes = await api.post(`/payments/${payment._id}/pay`, {
+            method,
+            mobileAccount: ['easypaisa', 'jazzcash'].includes(method) ? walletNumber : undefined,
+          })
+          lastPayment = payRes?.payment || payment
+        }
         removeFromCart(item.eventId)
         completed += 1
       }
       setConfirmedRegId(lastRegId)
-      setSuccess('Your passes are confirmed! Opening your official attendee admission badge...')
-      if (completed === items.length) clearCart()
-      setTimeout(() => {
-        if (lastRegId) navigate(`/badge/${lastRegId}`)
-      }, 1500)
+      setRegistrationsCount(completed) // Track actual registrations made
+      // Set receipt data BEFORE clearing cart to avoid state update conflicts
+      setReceiptPayment({
+        _id: lastPayment?._id || `TXN-${Date.now().toString(36).toUpperCase()}`,
+        transactionId: lastPayment?.transactionId || lastPayment?._id || `TXN-${Date.now().toString(36).toUpperCase()}`,
+        amount: displayTotal,
+        currency,
+        event: items[0] ? { title: items[0].eventTitle } : { title: 'Encore Event Pass' },
+        paidAt: new Date().toISOString(),
+        method,
+        registration: { ticketTier: items[0]?.tierName || 'Attendee Pass' },
+      })
+      setShowReceiptModal(true)
+      clearCart()
+      setSuccess('Your passes are confirmed! Official admission receipt printed below.')
     } catch (err) {
       setError(err instanceof ApiError ? err.message : 'Checkout failed. Your remaining cart items are saved.')
     } finally {
@@ -101,7 +136,9 @@ export default function CartPage() {
         <div className="mb-8 flex items-end justify-between gap-4">
           <div>
             <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-[#E5DAC8]">Your Tickets</p>
-            <h1 className="mt-2 font-display text-3xl font-semibold sm:text-4xl">Tickets <span className="text-white/40">(<AnimatedNumber value={count} className="inline tabular-nums" />)</span></h1>
+            <h1 className="mt-2 font-display text-3xl font-semibold sm:text-4xl">
+              Tickets <span className="text-white/40">(<AnimatedNumber value={success ? registrationsCount : count} className="inline tabular-nums" />)</span>
+            </h1>
           </div>
           {items.length > 0 && <button onClick={clearCart} className="text-sm text-white/50 underline-offset-4 hover:text-white hover:underline cursor-pointer">Clear all</button>}
         </div>
@@ -340,7 +377,7 @@ export default function CartPage() {
         </div>
       )}
 
-      {/* Unified PaymentModal for Cart checkout with Animated Receipt */}
+      {/* Unified PaymentModal for Card checkout with Animated Receipt */}
       {items[0] && (
         <PaymentModal
           open={paymentModalOpen}
@@ -354,32 +391,63 @@ export default function CartPage() {
             name: items.length > 1 ? `${items.length} Event Passes` : (items[0].tierName || 'General Pass'),
             price: money(displayTotal, currency),
           }}
-          onClose={() => setPaymentModalOpen(false)}
+          onClose={() => {
+            setPaymentModalOpen(false)
+            if (confirmedRegId) {
+              setShowReceiptModal(true)
+              setReceiptPayment({
+                _id: `TXN-${Date.now().toString(36).toUpperCase()}`,
+                transactionId: `TXN-${Date.now().toString(36).toUpperCase()}`,
+                amount: displayTotal,
+                currency,
+                event: items[0] ? { title: items[0].eventTitle } : { title: 'Encore Event Pass' },
+                paidAt: new Date().toISOString(),
+                method: 'card',
+                registration: { ticketTier: items[0]?.tierName || 'Attendee Pass' },
+              })
+            }
+          }}
           onCompletePayment={async (payMethod) => {
             setCheckingOut(true)
             setError('')
             let lastRegId = null
+            let lastPayment = null
+            let completed = 0
             try {
               for (const item of items) {
                 const { registration, payment } = await api.post(`/events/${item.eventId}/register`, {
                   ticketTier: item.tierId,
                   quantity: item.quantity,
-                  badgeInfo: badgeInfo, // Include badge info collected before payment
+                  badgeInfo: badgeInfo,
                 })
                 if (registration?._id) lastRegId = registration._id
-                if (payment) await api.post(`/payments/${payment._id}/pay`, { method: payMethod || 'card' })
+                if (payment) {
+                  const payRes = await api.post(`/payments/${payment._id}/pay`, { method: payMethod || 'card' })
+                  lastPayment = payRes?.payment || payment
+                }
                 removeFromCart(item.eventId)
+                completed += 1
               }
               setConfirmedRegId(lastRegId)
-              setSuccess('Your passes are confirmed! Opening your official attendee admission badge...')
+              setRegistrationsCount(completed) // Track actual registrations made
+              // Set receipt data BEFORE clearing cart to avoid state update conflicts
+              setReceiptPayment({
+                _id: lastPayment?._id || `TXN-${Date.now().toString(36).toUpperCase()}`,
+                transactionId: lastPayment?.transactionId || lastPayment?._id || `TXN-${Date.now().toString(36).toUpperCase()}`,
+                amount: displayTotal,
+                currency,
+                event: items[0] ? { title: items[0].eventTitle } : { title: 'Encore Event Pass' },
+                paidAt: new Date().toISOString(),
+                method: payMethod || 'card',
+                registration: { ticketTier: items[0]?.tierName || 'Attendee Pass' },
+              })
+              setShowReceiptModal(true)
               clearCart()
-              setTimeout(() => {
-                if (lastRegId) navigate(`/badge/${lastRegId}`)
-              }, 1800)
+              setSuccess('Your passes are confirmed! Official admission receipt printed below.')
             } catch (err) {
               const errorMsg = err instanceof ApiError ? err.message : 'Checkout failed.'
               setError(errorMsg)
-              throw new Error(errorMsg) // Re-throw so PaymentModal can catch it
+              throw new Error(errorMsg)
             } finally {
               setCheckingOut(false)
             }
@@ -387,6 +455,109 @@ export default function CartPage() {
           onSuccess={() => {}}
         />
       )}
+
+      {/* Receipt Printer Modal – shown after all payment methods complete */}
+      <AnimatePresence>
+        {showReceiptModal && receiptPayment && (
+          <motion.div
+            className="fixed inset-0 z-[200] flex items-center justify-center p-4"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+          >
+            <motion.div
+              className="absolute inset-0 bg-[#0A1117]/90 backdrop-blur-md"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              onClick={() => {
+                setShowReceiptModal(false)
+                if (confirmedRegId) navigate(`/badge/${confirmedRegId}`)
+              }}
+            />
+            <motion.div
+              className="relative z-10 w-full max-w-md max-h-[85vh] overflow-y-auto overflow-x-hidden rounded-3xl border border-white/10 bg-[#0E1A26] shadow-[0_25px_60px_rgba(0,0,0,0.9),0_0_40px_rgba(15,90,110,0.2)]"
+              initial={{ opacity: 0, scale: 0.94, y: 20 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.94, y: 20 }}
+              transition={{ type: 'spring', stiffness: 350, damping: 26 }}
+            >
+              {/* Header */}
+              <div className="flex items-center justify-between border-b border-white/[0.08] px-6 py-4">
+                <div className="flex items-center gap-2.5">
+                  <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#0F5A6E]/20">
+                    <Printer className="h-4 w-4 text-[#C88A48]" />
+                  </div>
+                  <div>
+                    <p className="text-[10px] font-bold uppercase tracking-widest text-[#E5DAC8]/60">Payment Receipt</p>
+                    <h3 className="font-display text-sm font-bold text-white">
+                      {receiptPayment.event?.title || 'Encore Event'}
+                    </h3>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowReceiptModal(false)
+                    if (confirmedRegId) navigate(`/badge/${confirmedRegId}`)
+                  }}
+                  className="flex h-8 w-8 items-center justify-center rounded-full border border-white/10 bg-white/[0.04] text-white/50 transition hover:bg-white/10 hover:text-white"
+                >
+                  <X className="h-3.5 w-3.5" />
+                </button>
+              </div>
+
+              {/* Receipt Animation */}
+              <div className="p-4">
+                <ReceiptPrinter
+                  orderId={receiptPayment.transactionId || receiptPayment._id}
+                  amount={money(receiptPayment.amount, receiptPayment.currency)}
+                  eventName={receiptPayment.event?.title || 'Encore Event'}
+                  eventDate={receiptPayment.paidAt ? new Date(receiptPayment.paidAt).toLocaleString() : undefined}
+                  passType={receiptPayment.registration?.ticketTier || 'Attendee Pass'}
+                  paymentMethod={receiptPayment.method || method}
+                  autoStart={true}
+                  compact={true}
+                />
+              </div>
+
+              {/* Footer Actions: Download PDF, View Badge, Done */}
+              <div className="flex flex-wrap items-center justify-between gap-3 border-t border-white/[0.08] px-6 py-4">
+                <button
+                  type="button"
+                  onClick={() => downloadPaymentReceipt(receiptPayment)}
+                  className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#C88A48] transition hover:text-[#E5DAC8]"
+                >
+                  <Download className="h-3.5 w-3.5" />
+                  Download PDF
+                </button>
+                <div className="flex items-center gap-2">
+                  {confirmedRegId && (
+                    <Link
+                      to={`/badge/${confirmedRegId}`}
+                      onClick={() => setShowReceiptModal(false)}
+                      className="inline-flex items-center gap-1.5 rounded-full bg-[#E5DAC8] px-4 py-2 text-xs font-bold text-[#070D14] shadow-lg transition hover:bg-[#F2E8D8]"
+                    >
+                      <Ticket className="h-3.5 w-3.5" />
+                      View Badge
+                    </Link>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setShowReceiptModal(false)
+                      navigate('/attendee/registrations')
+                    }}
+                    className="rounded-full border border-white/15 bg-white/[0.04] px-5 py-2 text-xs font-bold text-white transition hover:bg-white/10"
+                  >
+                    Done
+                  </button>
+                </div>
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   )
 }

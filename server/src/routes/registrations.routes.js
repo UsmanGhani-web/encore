@@ -4,7 +4,7 @@ import { myRegistrations, getRegistrationById } from '../controllers/registratio
 
 const router = Router()
 
-router.get('/mine', requireAuth, requireRole('attendee', 'user'), myRegistrations)
+router.get('/mine', requireAuth, myRegistrations)
 router.get('/:id', getRegistrationById)
 
 export default router

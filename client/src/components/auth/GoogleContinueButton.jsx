@@ -30,6 +30,10 @@ export default function GoogleContinueButton({ className = '', label = 'Continue
   }, [checked])
 
   function handleClick() {
+    if (configured === false) {
+      toast.error('Google authentication credentials are not configured on this server.')
+      return
+    }
     // Build the URL relative to the current page origin so it goes through
     // the Vite proxy (same-origin). BASE_URL is "/api" in dev.
     const authUrl = `${BASE_URL}/auth/google`

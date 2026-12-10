@@ -4,17 +4,41 @@ import { motion } from 'framer-motion'
 import { 
   CalendarClock, Bookmark, Ticket, Bell, Sparkles, MapPin, 
   Compass, ArrowRight, QrCode, CheckCircle2, Shield, Calendar, 
-  Clock, ExternalLink, Zap
+  Clock, ExternalLink, Zap, ShieldAlert, Award
 } from 'lucide-react'
 import { api } from '@/lib/api'
 import { useAuth } from '@/context/AuthContext'
 import { useNotifications } from '@/hooks/useNotifications'
 import { useAttendeeSchedule } from '@/hooks/useAttendeeSchedule'
-import { formatDateTime } from '@/lib/format'
+import { formatDateTime, formatDateRange } from '@/lib/format'
 import Card, { CardHeader } from '@/components/common/Card'
 import StatCard from '@/components/common/StatCard'
 import Button from '@/components/common/Button'
-import { LoadingState } from '@/components/common/AsyncState'
+
+function AttendeeOverviewSkeleton() {
+  return (
+    <div className="space-y-6 animate-pulse">
+      <div className="h-44 rounded-3xl bg-white/[0.04] border border-white/[0.08]" />
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        {[1, 2, 3, 4].map((i) => (
+          <div key={i} className="h-28 rounded-2xl bg-white/[0.03] border border-white/[0.06]" />
+        ))}
+      </div>
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+        {[1, 2, 3, 4].map((i) => (
+          <div key={i} className="h-28 rounded-2xl bg-white/[0.03] border border-white/[0.06]" />
+        ))}
+      </div>
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div className="lg:col-span-2 space-y-6">
+          <div className="h-64 rounded-2xl bg-white/[0.03] border border-white/[0.06]" />
+          <div className="h-64 rounded-2xl bg-white/[0.03] border border-white/[0.06]" />
+        </div>
+        <div className="h-96 rounded-3xl bg-white/[0.03] border border-white/[0.06]" />
+      </div>
+    </div>
+  )
+}
 
 const fallbackRecommended = [
   {
@@ -48,6 +72,18 @@ const fallbackRecommended = [
 
 export default function AttendeeOverview() {
   const { user } = useAuth()
+  
+  if (user?.role !== 'attendee' && user?.role !== 'user' && user?.role !== 'admin') {
+    return (
+      <div className="flex min-h-[60vh] items-center justify-center">
+        <div className="text-center">
+          <ShieldAlert className="h-12 w-12 text-rose-500 mx-auto mb-4" />
+          <h2 className="text-xl font-bold text-white mb-2">Access Denied</h2>
+          <p className="text-white/60">This panel is only accessible to attendees and administrators.</p>
+        </div>
+      </div>
+    )
+  }
   const { unreadCount } = useNotifications()
   const { registeredSessions, bookmarkedSessions } = useAttendeeSchedule()
   const [registrations, setRegistrations] = useState(null)
@@ -82,13 +118,26 @@ export default function AttendeeOverview() {
   }, [refreshOverview])
 
   const upcomingSessions = (registeredSessions ?? [])
-    .filter((s) => new Date(s.startTime) > new Date())
-    .sort((a, b) => new Date(a.startTime) - new Date(b.startTime))
-    .slice(0, 4)
+    .slice()
+    .sort((a, b) => {
+      const aTime = new Date(a.startTime).getTime() || 0
+      const bTime = new Date(b.startTime).getTime() || 0
+      const now = Date.now()
+      const aFuture = aTime >= now
+      const bFuture = bTime >= now
+      if (aFuture && !bFuture) return -1
+      if (!aFuture && bFuture) return 1
+      return aTime - bTime
+    })
+    .slice(0, 5)
 
   const upcomingEventCount = (registrations ?? []).filter((registration) =>
-    registration.status === 'registered' && registration.event?.startDate && new Date(registration.event.startDate) > new Date()
+    registration.status === 'registered'
   ).length
+
+  if (registrations === null) {
+    return <AttendeeOverviewSkeleton />
+  }
 
   return (
     <motion.div
@@ -130,40 +179,36 @@ export default function AttendeeOverview() {
       </div>
 
       {/* KPI Stats Grid */}
-      {registrations === null || registeredSessions === null || bookmarkedSessions === null ? (
-        <LoadingState />
-      ) : (
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          <StatCard 
-            label="Upcoming Events" 
-            value={upcomingEventCount} 
-            delta={upcomingEventCount > 0 ? "Active Passes" : "No upcoming passes"}
-            deltaTone={upcomingEventCount > 0 ? "approved" : "neutral"}
-            icon={Ticket} 
-          />
-          <StatCard 
-            label="Registered Sessions" 
-            value={registeredSessions.length} 
-            delta={`${upcomingSessions.length} upcoming`}
-            deltaTone="accent"
-            icon={CalendarClock} 
-          />
-          <StatCard 
-            label="Saved Keynotes" 
-            value={bookmarkedSessions.length} 
-            delta="In personal wishlist"
-            deltaTone="neutral"
-            icon={Bookmark} 
-          />
-          <StatCard 
-            label="Notifications & Alerts" 
-            value={unreadCount} 
-            delta={unreadCount > 0 ? `${unreadCount} unread` : 'All caught up'} 
-            deltaTone={unreadCount > 0 ? 'pending' : 'neutral'} 
-            icon={Bell} 
-          />
-        </div>
-      )}
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <StatCard 
+          label="Upcoming Events" 
+          value={upcomingEventCount} 
+          delta={upcomingEventCount > 0 ? "Active Passes" : "No upcoming passes"}
+          deltaTone={upcomingEventCount > 0 ? "approved" : "neutral"}
+          icon={Ticket} 
+        />
+        <StatCard 
+          label="Registered Sessions" 
+          value={registeredSessions?.length || 0} 
+          delta={`${upcomingSessions.length} upcoming`}
+          deltaTone="accent"
+          icon={CalendarClock} 
+        />
+        <StatCard 
+          label="Saved Keynotes" 
+          value={bookmarkedSessions?.length || 0} 
+          delta="In personal wishlist"
+          deltaTone="neutral"
+          icon={Bookmark} 
+        />
+        <StatCard 
+          label="Notifications & Alerts" 
+          value={unreadCount} 
+          delta={unreadCount > 0 ? `${unreadCount} unread` : 'All caught up'} 
+          deltaTone={unreadCount > 0 ? 'pending' : 'neutral'} 
+          icon={Bell} 
+        />
+      </div>
 
       {/* Quick Action Navigation Grid */}
       <div>
@@ -231,6 +276,64 @@ export default function AttendeeOverview() {
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
         {/* Left Column (2 Cols) */}
         <div className="space-y-6 lg:col-span-2">
+          {/* Active Event Passes */}
+          {registrations.length > 0 && (
+            <Card padded={false}>
+              <div className="p-5 sm:p-6">
+                <CardHeader 
+                  title="My Event Passes" 
+                  subtitle="Confirmed registrations and verified digital entrance credentials" 
+                  action={
+                    <Link to="/attendee/registrations">
+                      <Button variant="text" size="sm">
+                        View all passes <ArrowRight className="h-3.5 w-3.5 ml-1" />
+                      </Button>
+                    </Link>
+                  }
+                />
+              </div>
+
+              <div className="border-t border-white/[0.08] divide-y divide-white/[0.06]">
+                {registrations.map((reg) => (
+                  <div key={reg._id} className="p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 hover:bg-white/[0.02] transition-colors">
+                    <div className="flex items-center gap-3.5 min-w-0">
+                      <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-[#DF9638]/20 to-[#E5DAC8]/10 text-[#DF9638] border border-[#DF9638]/30">
+                        <Award className="h-5 w-5" />
+                      </div>
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-2">
+                          <span className="rounded bg-emerald-500/10 border border-emerald-500/30 px-2 py-0.5 text-[10px] font-bold text-emerald-400 uppercase">
+                            {reg.tier || 'Confirmed Pass'}
+                          </span>
+                          <span className="text-xs text-white/40">{reg.event?.startDate ? formatDateRange(reg.event.startDate, reg.event.endDate) : 'Confirmed'}</span>
+                        </div>
+                        <h4 className="mt-1 text-sm font-semibold text-white truncate">{reg.event?.title || 'Encore Summit Pass'}</h4>
+                        <p className="text-xs text-white/50 truncate flex items-center gap-1 mt-0.5">
+                          <MapPin className="h-3 w-3 text-[#E5DAC8]" />
+                          <span>{reg.event?.venue || 'Executive Center'}</span>
+                        </p>
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-2.5 shrink-0">
+                      <Link to={`/badge/${reg._id}`}>
+                        <Button variant="outline" size="sm">
+                          <QrCode className="h-3.5 w-3.5 mr-1 text-[#DF9638]" /> View Pass
+                        </Button>
+                      </Link>
+                      {reg.event?._id && (
+                        <Link to={`/events/${reg.event._id}`}>
+                          <Button variant="text" size="sm">
+                            Event <ArrowRight className="h-3.5 w-3.5 ml-1" />
+                          </Button>
+                        </Link>
+                      )}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </Card>
+          )}
+
           {/* Registered / Scheduled Sessions */}
           <Card padded={false}>
             <div className="p-5 sm:p-6">
@@ -388,7 +491,7 @@ export default function AttendeeOverview() {
             </div>
 
             <Link
-              to={`/badge/${user?._id || 'guest'}`}
+              to={`/badge/${registrations?.[0]?._id || user?._id || 'guest'}`}
               className="mt-4 flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#E5DAC8] to-[#DF9638] py-2.5 text-xs font-bold text-[#070D14] shadow-md transition-[transform,filter] hover:brightness-110 active:scale-[0.98]"
             >
               <QrCode className="h-4 w-4" />

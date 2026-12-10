@@ -24,12 +24,23 @@ export default function OrganizerExhibitorManagement() {
     setError('')
     setApplications(null)
     try {
-      const { applications: data } = await api.get(`/events/${eventId}/applications`)
-      setApplications(data.filter((a) => a.status === 'approved'))
+      if (eventId === '__all__') {
+        const lists = await Promise.all(
+          (events || []).map((e) =>
+            api.get(`/events/${e._id}/applications`)
+              .then((r) => (r.applications || []).map((a) => ({ ...a, _eventId: e._id, _eventTitle: e.title })))
+              .catch(() => [])
+          )
+        )
+        setApplications(lists.flat().filter((a) => a.status === 'approved'))
+      } else {
+        const { applications: data } = await api.get(`/events/${eventId}/applications`)
+        setApplications(data.filter((a) => a.status === 'approved'))
+      }
     } catch (err) {
       setError(err instanceof ApiError ? err.message : 'Could not load exhibitors')
     }
-  }, [eventId])
+  }, [eventId, events])
 
   useEffect(() => {
     load()
@@ -42,7 +53,7 @@ export default function OrganizerExhibitorManagement() {
           <h2 className="font-display text-2xl font-semibold text-[var(--color-ink-charcoal)]">Exhibitor management</h2>
           <p className="mt-1 text-sm text-[var(--color-ink-taupe)]">Confirmed exhibitors for this event.</p>
         </div>
-        {events && events.length > 0 && <EventPicker events={events} value={eventId} onChange={setEventId} />}
+        {events && events.length > 0 && <EventPicker events={events} value={eventId} onChange={setEventId} includeAll />}
       </div>
 
       {!events && <LoadingState />}
@@ -57,11 +68,12 @@ export default function OrganizerExhibitorManagement() {
       {applications && applications.length > 0 && (
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           {applications.map((app) => (
-            <Card key={app._id}>
+            <Card key={`${app._eventId || eventId}-${app._id}`}>
               <h3 className="font-display text-base font-semibold text-[var(--color-ink-charcoal)]">{app.companyName}</h3>
               <p className="mt-1 text-sm text-[var(--color-ink-taupe)]">{app.exhibitor?.email}</p>
+              {app._eventTitle && <p className="mt-1 text-xs text-[var(--color-ink-taupe)]/70">{app._eventTitle}</p>}
               {app.requestedBooth && <Badge tone="info" className="mt-2">Booth {app.requestedBooth.code}</Badge>}
-              <Link to={`/organizer/messages?event=${eventId}&exhibitor=${app.exhibitor?._id}`}>
+              <Link to={`/organizer/messages?event=${app._eventId || eventId}&exhibitor=${app.exhibitor?._id}`}>
                 <Button size="sm" variant="outline" className="mt-3">
                   Message
                 </Button>

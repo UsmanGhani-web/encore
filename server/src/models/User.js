@@ -40,4 +40,11 @@ const userSchema = new Schema(
   { timestamps: true },
 )
 
+userSchema.index({ createdAt: -1 })
+// Email index is auto-created by unique: true in schema definition
+userSchema.index({ role: 1, createdAt: -1 })
+userSchema.index({ accountStatus: 1, organizerStatus: 1, role: 1 })
+userSchema.index({ role: 1, accountStatus: 1 })
+userSchema.index({ role: 1, organizerStatus: 1 })
+
 export default mongoose.model('User', userSchema)

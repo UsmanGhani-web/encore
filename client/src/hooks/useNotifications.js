@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { api } from '@/lib/api'
+import { api, ApiError, getToken } from '@/lib/api'
 import { useAuth } from '@/context/AuthContext'
 
 export function useNotifications({ poll = true } = {}) {
@@ -7,27 +7,42 @@ export function useNotifications({ poll = true } = {}) {
   const [notifications, setNotifications] = useState([])
   const [unreadCount, setUnreadCount] = useState(0)
   const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
 
   const load = useCallback(async () => {
-    if (!user) return
+    if (!user || !getToken()) {
+      setLoading(false)
+      return
+    }
     try {
       const data = await api.get('/notifications')
       setNotifications(Array.isArray(data?.notifications) ? data.notifications : [])
       setUnreadCount(typeof data?.unreadCount === 'number' ? data.unreadCount : 0)
-    } catch {
-      // Keep the last successful values during a temporary network failure.
+      setError('')
+    } catch (err) {
+      if (err instanceof ApiError && err.status === 401) {
+        // Unauthenticated - clear cleanly
+        setNotifications([])
+        setUnreadCount(0)
+        return
+      }
+      setError(err instanceof ApiError ? err.message : 'Could not load notifications')
     } finally {
       setLoading(false)
     }
   }, [user])
 
   useEffect(() => {
+    if (!user || !getToken()) {
+      setLoading(false)
+      return
+    }
     load()
     // Other hook instances (e.g. the Topbar badge vs the notifications page)
     // keep separate state — refetch whenever any instance mutates read state.
     const onUpdated = () => load()
     window.addEventListener('encore:notifications-updated', onUpdated)
-    if (!poll || !user) return () => window.removeEventListener('encore:notifications-updated', onUpdated)
+    if (!poll) return () => window.removeEventListener('encore:notifications-updated', onUpdated)
     const refreshWhenVisible = () => {
       if (document.visibilityState === 'visible') load()
     }
@@ -68,5 +83,43 @@ export function useNotifications({ poll = true } = {}) {
     window.dispatchEvent(new Event('encore:notifications-updated'))
   }, [load])
 
-  return { notifications, unreadCount, loading, refresh: load, markRead, markAllRead }
+  const updateNotification = useCallback(async (id, { title, message }) => {
+    setNotifications((prev) =>
+      prev.map((n) => (n._id === id || n.id === id ? { ...n, title: title ?? n.title, message: message ?? n.message } : n))
+    )
+    try {
+      const res = await api.patch(`/notifications/${id}`, { title, message })
+      if (res?.notification) {
+        setNotifications((prev) =>
+          prev.map((n) => (n._id === id || n.id === id ? res.notification : n))
+        )
+      }
+    } catch {
+      await load()
+    }
+    window.dispatchEvent(new Event('encore:notifications-updated'))
+  }, [load])
+
+  const deleteNotification = useCallback(async (id) => {
+    setNotifications((prev) => prev.filter((n) => n._id !== id && n.id !== id))
+    try {
+      await api.delete(`/notifications/${id}`)
+    } catch {
+      await load()
+    }
+    window.dispatchEvent(new Event('encore:notifications-updated'))
+  }, [load])
+
+  const clearAll = useCallback(async (all = false) => {
+    setNotifications([])
+    setUnreadCount(0)
+    try {
+      await api.delete(`/notifications${all ? '?all=true' : ''}`)
+    } catch {
+      await load()
+    }
+    window.dispatchEvent(new Event('encore:notifications-updated'))
+  }, [load])
+
+  return { notifications, unreadCount, loading, error, refresh: load, markRead, markAllRead, updateNotification, deleteNotification, clearAll }
 }

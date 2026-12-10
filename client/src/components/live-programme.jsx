@@ -22,14 +22,21 @@ const fallbackRows = [
 ]
 
 export default function LiveProgramme({ events = [] }) {
-  const programmeEvents = events.slice(0, 3)
+  const now = new Date()
+  const programmeEvents = events
+    .filter(ev => {
+      if (!ev.endDate) return true
+      const endDate = new Date(ev.endDate)
+      return endDate >= now
+    })
+    .slice(0, 3)
 
   return (
     <motion.div
       initial={{ opacity: 0, y: 20 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.7, delay: 0.3 }}
-      className="w-full max-w-[280px] overflow-hidden rounded-2xl border border-white/[0.08] bg-[#1E1E24]/90 shadow-[0_24px_64px_-16px_rgba(0,0,0,0.6)] backdrop-blur-xl lg:max-w-[300px]"
+      className="w-full max-w-[320px] overflow-hidden rounded-2xl border border-white/[0.08] bg-[#1E1E24]/90 shadow-[0_24px_64px_-16px_rgba(0,0,0,0.6)] backdrop-blur-xl"
     >
       {/* Header */}
       <div className="flex items-center justify-between border-b border-white/[0.06] px-4 py-3">
@@ -42,7 +49,7 @@ export default function LiveProgramme({ events = [] }) {
       </div>
 
       {/* Rows */}
-      <div className="space-y-0 px-3 py-2.5 overflow-hidden">
+      <div className="px-3 py-2.5">
         {programmeEvents.length > 0
           ? programmeEvents.map((ev, i) => {
               const catLabel = ev.category || "General"
@@ -66,12 +73,14 @@ export default function LiveProgramme({ events = [] }) {
                   >
                     {catLabel}
                   </span>
-                  <span className="min-w-0 flex-1 truncate text-[12px] font-semibold max-w-[140px]">
-                    {ev.title}
-                  </span>
-                  <span className={`shrink-0 text-[10px] ${isFirst ? "text-white/50" : "text-white/35"} truncate max-w-[75px]`}>
-                    {hallLabels[i]} · {fmtShortDate(ev.startDate, ev.endDate)}
-                  </span>
+                  <div className="min-w-0 flex-1">
+                    <span className="block truncate text-[12px] font-semibold">
+                      {ev.title}
+                    </span>
+                    <span className={`text-[10px] ${isFirst ? "text-white/50" : "text-white/35"}`}>
+                      {hallLabels[i]} · {fmtShortDate(ev.startDate, ev.endDate)}
+                    </span>
+                  </div>
                 </Link>
               )
             })
@@ -91,10 +100,12 @@ export default function LiveProgramme({ events = [] }) {
                 >
                   {row.tag}
                 </span>
-                <span className="min-w-0 flex-1 truncate text-[12px] font-semibold">{row.name}</span>
-                <span className={`shrink-0 text-[10px ${i === 0 ? "text-white/50" : "text-white/35"}`}>
-                  {row.meta}
-                </span>
+                <div className="min-w-0 flex-1">
+                  <span className="block truncate text-[12px] font-semibold">{row.name}</span>
+                  <span className={`text-[10px ${i === 0 ? "text-white/50" : "text-white/35"}`}>
+                    {row.meta}
+                  </span>
+                </div>
               </div>
             ))}
       </div>

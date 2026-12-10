@@ -30,24 +30,24 @@ export default function Pagination({ page = 1, totalItems = 0, limit = 10, onCha
     'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus-ring)]'
 
   return (
-    <div className={clsx('flex flex-wrap items-center justify-between gap-3', className)}>
-      <p className="text-xs text-[var(--color-ink-taupe)]">
-        Showing <span className="font-semibold text-[var(--color-ink-charcoal)]">{from}–{to}</span> of{' '}
-        <span className="font-semibold text-[var(--color-ink-charcoal)]">{totalItems}</span>
+    <div className={clsx('flex flex-wrap items-center justify-between gap-3 rounded-xl border border-white/[0.08] bg-[#0E1A26] px-4 py-2.5 pr-28 sm:pr-36 shadow-lg', className)}>
+      <p className="text-xs text-white/60">
+        Showing <span className="font-semibold text-white/90">{from}–{to}</span> of{' '}
+        <span className="font-semibold text-white/90">{totalItems}</span>
       </p>
-      <nav className="flex items-center gap-1" aria-label="Pagination">
+      <nav className="flex items-center gap-1.5" aria-label="Pagination">
         <button
           type="button"
           disabled={page <= 1}
           onClick={() => onChange?.(page - 1)}
           aria-label="Previous page"
-          className={clsx(btn, 'text-[var(--color-ink-charcoal)] hover:bg-[var(--color-surface-sand)] disabled:opacity-40 disabled:hover:bg-transparent')}
+          className={clsx(btn, 'border border-white/10 text-white/80 hover:bg-white/[0.1] hover:text-white disabled:opacity-25 disabled:hover:bg-transparent')}
         >
           <ChevronLeft className="h-4 w-4" />
         </button>
         {buildPages(page, totalPages).map((p, i) =>
           p === '…' ? (
-            <span key={`gap-${i}`} className="px-1 text-[var(--color-ink-muted)]">…</span>
+            <span key={`gap-${i}`} className="px-1 text-white/40">…</span>
           ) : (
             <button
               key={p}
@@ -57,8 +57,8 @@ export default function Pagination({ page = 1, totalItems = 0, limit = 10, onCha
               className={clsx(
                 btn,
                 p === page
-                  ? 'bg-[var(--color-ink-charcoal)] text-[var(--color-ink-inverse)]'
-                  : 'text-[var(--color-ink-charcoal)] hover:bg-[var(--color-surface-sand)]',
+                  ? 'bg-[#DF9638] text-[#070D14] font-bold shadow-md'
+                  : 'border border-white/10 text-white/80 hover:bg-white/[0.1] hover:text-white',
               )}
             >
               {p}
@@ -70,7 +70,7 @@ export default function Pagination({ page = 1, totalItems = 0, limit = 10, onCha
           disabled={page >= totalPages}
           onClick={() => onChange?.(page + 1)}
           aria-label="Next page"
-          className={clsx(btn, 'text-[var(--color-ink-charcoal)] hover:bg-[var(--color-surface-sand)] disabled:opacity-40 disabled:hover:bg-transparent')}
+          className={clsx(btn, 'border border-white/10 text-white/80 hover:bg-white/[0.1] hover:text-white disabled:opacity-25 disabled:hover:bg-transparent')}
         >
           <ChevronRight className="h-4 w-4" />
         </button>

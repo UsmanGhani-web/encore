@@ -23,13 +23,22 @@ export const registerForEvent = asyncHandler(async (req, res) => {
   const event = await findEventByIdOrSlug(req.params.eventId)
   if (!event || event.status !== 'published') throw new HttpError(404, 'Event not found')
 
+  // Disallow registering for past/concluded events
+  const now = new Date()
+  const eventEnd = event.endDate ? new Date(event.endDate) : (event.startDate ? new Date(event.startDate) : null)
+  if (eventEnd && eventEnd.getTime() < now.getTime()) {
+    throw new HttpError(400, 'This event has already concluded. Registrations for past events are closed.')
+  }
+
   // Invite-only validation
   if (event.isInviteOnly) {
-    const isInvited = event.invitedEmails?.some(
-      (inv) => inv.email === req.user.email && inv.status === 'pending'
-    )
+    const userEmail = (req.user.email || '').toLowerCase().trim()
+    const isInvited = event.invitedEmails?.some((inv) => {
+      const invEmail = (inv.email || '').toLowerCase().trim()
+      return invEmail === userEmail && (inv.status === 'accepted' || inv.status === 'approved' || inv.status === 'pending' || !inv.status)
+    })
     if (!isInvited) {
-      throw new HttpError(403, 'This event is invite-only. You must be invited to register.')
+      throw new HttpError(403, 'This event is invite-only. You must be invited and approved to register.')
     }
   }
 
@@ -250,7 +259,7 @@ export const myRegistrations = asyncHandler(async (req, res) => {
 export const getRegistrationById = asyncHandler(async (req, res) => {
   const { id } = req.params
   if (!mongoose.isValidObjectId(id)) {
-    throw new HttpError(400, 'Invalid registration ID format')
+    throw new HttpError(404, 'Registration pass not found')
   }
   const registration = await EventRegistration.findById(id)
     .populate('event')

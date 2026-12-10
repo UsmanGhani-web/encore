@@ -12,6 +12,7 @@ export function notFoundHandler(req, res) {
 // surfaced to the client as a generic 500 so internals never leak.
 // eslint-disable-next-line no-unused-vars
 export function errorHandler(err, req, res, next) {
+  console.error('[ERROR HANDLER CAUGHT]:', err)
   const status = err.status ?? err.statusCode ?? 500
 
   if (status >= 500) {

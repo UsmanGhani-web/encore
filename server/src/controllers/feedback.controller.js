@@ -62,8 +62,46 @@ export const createFeedback = asyncHandler(async (req, res) => {
 })
 
 export const listAllFeedback = asyncHandler(async (req, res) => {
-  const feedback = await Feedback.find().populate('submittedBy', 'name email role').sort({ createdAt: -1 })
+  const feedback = await Feedback.find().populate('submittedBy', 'name email role').sort({ createdAt: -1 }).lean()
   res.json({ feedback })
+})
+
+export const listMyFeedback = asyncHandler(async (req, res) => {
+  const feedback = await Feedback.find({ submittedBy: req.user._id })
+    .sort({ createdAt: -1 })
+    .lean()
+  res.json({ feedback })
+})
+
+export const deleteFeedback = asyncHandler(async (req, res) => {
+  const { id } = req.params
+  const filter = { _id: id }
+  if (req.user.role !== 'admin') {
+    filter.submittedBy = req.user._id
+  }
+  const deleted = await Feedback.findOneAndDelete(filter)
+  if (!deleted) throw new HttpError(404, 'Feedback inquiry not found')
+  res.json({ success: true, message: 'Feedback deleted successfully' })
+})
+
+export const updateFeedbackMessage = asyncHandler(async (req, res) => {
+  const { id } = req.params
+  const { subject, message, category } = req.body
+
+  const filter = { _id: id }
+  if (req.user.role !== 'admin') {
+    filter.submittedBy = req.user._id
+  }
+
+  const feedback = await Feedback.findOne(filter)
+  if (!feedback) throw new HttpError(404, 'Feedback inquiry not found')
+
+  if (subject) feedback.subject = subject
+  if (message) feedback.message = message
+  if (category) feedback.category = category
+  await feedback.save()
+
+  res.json({ success: true, feedback })
 })
 
 export const respondToFeedback = asyncHandler(async (req, res) => {

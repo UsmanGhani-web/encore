@@ -177,7 +177,7 @@ export default function AttendeeRegistrations() {
 
       {/* Confirmation & Refund Policy Modal */}
       {cancelModalOpen && selectedRegForCancel && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto p-4 pt-[12vh]">
           <div
             className="fixed inset-0 bg-[#0A1117]/80 backdrop-blur-sm"
             onClick={() => !cancellingId && setCancelModalOpen(false)}

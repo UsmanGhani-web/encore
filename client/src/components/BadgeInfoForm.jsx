@@ -1,186 +1,190 @@
 import { useState, useEffect } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
-import { User, Building2, Briefcase, Mail, Phone, Check, AlertCircle, Globe } from 'lucide-react'
+import { User, Building2, Briefcase, Mail, Phone, Check, AlertCircle } from 'lucide-react'
 
 // Country codes with flags and dial codes
-const COUNTRY_CODES = [
-  { code: '+1', country: 'US/CA', flag: '🇺🇸' },
-  { code: '+44', country: 'UK', flag: '🇬🇧' },
-  { code: '+91', country: 'India', flag: '🇮🇳' },
-  { code: '+971', country: 'UAE', flag: '🇦🇪' },
-  { code: '+966', country: 'Saudi Arabia', flag: '🇸🇦' },
-  { code: '+92', country: 'Pakistan', flag: '🇵🇰' },
-  { code: '+61', country: 'Australia', flag: '🇦🇺' },
-  { code: '+49', country: 'Germany', flag: '🇩🇪' },
-  { code: '+33', country: 'France', flag: '🇫🇷' },
-  { code: '+81', country: 'Japan', flag: '🇯🇵' },
-  { code: '+86', country: 'China', flag: '🇨🇳' },
-  { code: '+65', country: 'Singapore', flag: '🇸🇬' },
-  { code: '+852', country: 'Hong Kong', flag: '🇭🇰' },
-  { code: '+60', country: 'Malaysia', flag: '🇲🇾' },
-  { code: '+63', country: 'Philippines', flag: '🇵🇭' },
-  { code: '+62', country: 'Indonesia', flag: '🇮🇩' },
-  { code: '+84', country: 'Vietnam', flag: '🇻🇳' },
-  { code: '+66', country: 'Thailand', flag: '🇹🇭' },
-  { code: '+82', country: 'South Korea', flag: '🇰🇷' },
-  { code: '+55', country: 'Brazil', flag: '🇧🇷' },
-  { code: '+52', country: 'Mexico', flag: '🇲🇽' },
-  { code: '+27', country: 'South Africa', flag: '🇿🇦' },
-  { code: '+234', country: 'Nigeria', flag: '🇳🇬' },
-  { code: '+254', country: 'Kenya', flag: '🇰🇪' },
-  { code: '+20', country: 'Egypt', flag: '🇪🇬' },
-  { code: '+90', country: 'Turkey', flag: '🇹🇷' },
-  { code: '+7', country: 'Russia', flag: '🇷🇺' },
-  { code: '+39', country: 'Italy', flag: '🇮🇹' },
-  { code: '+34', country: 'Spain', flag: '🇪🇸' },
-  { code: '+31', country: 'Netherlands', flag: '🇳🇱' },
-  { code: '+41', country: 'Switzerland', flag: '🇨🇭' },
-  { code: '+46', country: 'Sweden', flag: '🇸🇪' },
-  { code: '+47', country: 'Norway', flag: '🇳🇴' },
-  { code: '+45', country: 'Denmark', flag: '🇩🇰' },
-  { code: '+358', country: 'Finland', flag: '🇫🇮' },
-  { code: '+48', country: 'Poland', flag: '🇵🇱' },
-  { code: '+420', country: 'Czech Republic', flag: '🇨🇿' },
-  { code: '+36', country: 'Hungary', flag: '🇭🇺' },
-  { code: '+40', country: 'Romania', flag: '🇷🇴' },
-  { code: '+380', country: 'Ukraine', flag: '🇺🇦' },
+export const COUNTRY_CODES = [
+  { code: '+92', country: 'Pakistan', flag: '🇵🇰', min: 10, max: 11, placeholder: '3001234567' },
+  { code: '+1', country: 'US/CA', flag: '🇺🇸', min: 10, max: 10, placeholder: '5551234567' },
+  { code: '+44', country: 'UK', flag: '🇬🇧', min: 10, max: 10, placeholder: '7911123456' },
+  { code: '+91', country: 'India', flag: '🇮🇳', min: 10, max: 10, placeholder: '9876543210' },
+  { code: '+971', country: 'UAE', flag: '🇦🇪', min: 9, max: 9, placeholder: '501234567' },
+  { code: '+966', country: 'Saudi Arabia', flag: '🇸🇦', min: 9, max: 9, placeholder: '501234567' },
+  { code: '+61', country: 'Australia', flag: '🇦🇺', min: 9, max: 10, placeholder: '412345678' },
+  { code: '+49', country: 'Germany', flag: '🇩🇪', min: 10, max: 11, placeholder: '15123456789' },
+  { code: '+33', country: 'France', flag: '🇫🇷', min: 9, max: 9, placeholder: '612345678' },
+  { code: '+81', country: 'Japan', flag: '🇯🇵', min: 10, max: 10, placeholder: '9012345678' },
+  { code: '+86', country: 'China', flag: '🇨🇳', min: 11, max: 11, placeholder: '13812345678' },
+  { code: '+65', country: 'Singapore', flag: '🇸🇬', min: 8, max: 8, placeholder: '81234567' },
+  { code: '+852', country: 'Hong Kong', flag: '🇭🇰', min: 8, max: 8, placeholder: '91234567' },
+  { code: '+60', country: 'Malaysia', flag: '🇲🇾', min: 9, max: 10, placeholder: '123456789' },
+  { code: '+63', country: 'Philippines', flag: '🇵🇭', min: 10, max: 10, placeholder: '9171234567' },
+  { code: '+62', country: 'Indonesia', flag: '🇮🇩', min: 9, max: 12, placeholder: '8123456789' },
+  { code: '+84', country: 'Vietnam', flag: '🇻🇳', min: 9, max: 10, placeholder: '901234567' },
+  { code: '+66', country: 'Thailand', flag: '🇹🇭', min: 9, max: 9, placeholder: '812345678' },
+  { code: '+82', country: 'South Korea', flag: '🇰🇷', min: 9, max: 10, placeholder: '1012345678' },
+  { code: '+55', country: 'Brazil', flag: '🇧🇷', min: 10, max: 11, placeholder: '11987654321' },
+  { code: '+52', country: 'Mexico', flag: '🇲🇽', min: 10, max: 10, placeholder: '5512345678' },
+  { code: '+27', country: 'South Africa', flag: '🇿🇦', min: 9, max: 9, placeholder: '821234567' },
+  { code: '+234', country: 'Nigeria', flag: '🇳🇬', min: 10, max: 10, placeholder: '8031234567' },
+  { code: '+254', country: 'Kenya', flag: '🇰🇪', min: 9, max: 9, placeholder: '712345678' },
+  { code: '+20', country: 'Egypt', flag: '🇪🇬', min: 10, max: 10, placeholder: '1001234567' },
+  { code: '+90', country: 'Turkey', flag: '🇹🇷', min: 10, max: 10, placeholder: '5321234567' },
+  { code: '+7', country: 'Russia', flag: '🇷🇺', min: 10, max: 10, placeholder: '9123456789' },
+  { code: '+39', country: 'Italy', flag: '🇮🇹', min: 9, max: 10, placeholder: '3201234567' },
+  { code: '+34', country: 'Spain', flag: '🇪🇸', min: 9, max: 9, placeholder: '612345678' },
+  { code: '+31', country: 'Netherlands', flag: '🇳🇱', min: 9, max: 9, placeholder: '612345678' },
+  { code: '+41', country: 'Switzerland', flag: '🇨🇭', min: 9, max: 9, placeholder: '791234567' },
+  { code: '+46', country: 'Sweden', flag: '🇸🇪', min: 9, max: 9, placeholder: '701234567' },
+  { code: '+47', country: 'Norway', flag: '🇳🇴', min: 8, max: 8, placeholder: '41234567' },
+  { code: '+45', country: 'Denmark', flag: '🇩🇰', min: 8, max: 8, placeholder: '20123456' },
+  { code: '+358', country: 'Finland', flag: '🇫🇮', min: 9, max: 10, placeholder: '401234567' },
+  { code: '+48', country: 'Poland', flag: '🇵🇱', min: 9, max: 9, placeholder: '512345678' },
+  { code: '+420', country: 'Czech Republic', flag: '🇨🇿', min: 9, max: 9, placeholder: '601123456' },
+  { code: '+36', country: 'Hungary', flag: '🇭🇺', min: 9, max: 9, placeholder: '201234567' },
+  { code: '+40', country: 'Romania', flag: '🇷🇴', min: 9, max: 9, placeholder: '712345678' },
+  { code: '+380', country: 'Ukraine', flag: '🇺🇦', min: 9, max: 9, placeholder: '501234567' },
 ]
 
-// Detect country code from phone number
-function detectCountryCode(phone) {
-  if (!phone) return '+1'
-  const cleaned = phone.replace(/\D/g, '')
-  
-  // Try to match country code
-  for (const { code } of COUNTRY_CODES) {
-    const codeDigits = code.replace(/\D/g, '')
-    if (cleaned.startsWith(codeDigits)) {
-      return code
-    }
-  }
-  
-  // Default based on length
-  if (cleaned.length === 10) return '+1' // US/CA
-  if (cleaned.length === 11 && cleaned.startsWith('0')) return '+92' // Pakistan mobile
-  if (cleaned.length === 11 && !cleaned.startsWith('0')) return '+1' // US with country code
-  if (cleaned.length === 12) return '+44' // UK
-  if (cleaned.length === 13) return '+91' // India
-  
-  return '+1' // Default
+// Auto-detect country code from client browser timezone
+export function getDefaultCountryCode() {
+  try {
+    const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ''
+    if (tz.includes('Karachi') || tz.includes('Pakistan') || tz.includes('Islamabad')) return '+92'
+    if (tz.includes('Calcutta') || tz.includes('Kolkata') || tz.includes('India')) return '+91'
+    if (tz.includes('Dubai') || tz.includes('Abu_Dhabi') || tz.includes('Muscat')) return '+971'
+    if (tz.includes('Riyadh')) return '+966'
+    if (tz.includes('London') || tz.includes('Europe/London')) return '+44'
+    if (tz.includes('Sydney') || tz.includes('Melbourne') || tz.includes('Australia')) return '+61'
+    if (tz.includes('Berlin') || tz.includes('Frankfurt')) return '+49'
+    if (tz.includes('Paris')) return '+33'
+    if (tz.includes('Tokyo')) return '+81'
+    if (tz.includes('Singapore')) return '+65'
+    if (tz.includes('Hong_Kong')) return '+852'
+    if (tz.includes('America') || tz.includes('US/') || tz.includes('New_York') || tz.includes('Los_Angeles') || tz.includes('Chicago')) return '+1'
+  } catch {}
+  return '+92' // Default to Pakistan or fallback
 }
 
-// Sanitize input to prevent XSS
+export function getCountrySpecs(code) {
+  const match = COUNTRY_CODES.find((c) => c.code === code)
+  return match || { code: code || '+92', min: 8, max: 12, placeholder: '3001234567' }
+}
+
+// Detect country code from existing full phone string
+function detectCountryCode(phone) {
+  if (!phone) return getDefaultCountryCode()
+  const cleaned = phone.replace(/\D/g, '')
+
+  for (const item of COUNTRY_CODES) {
+    const codeDigits = item.code.replace(/\D/g, '')
+    if (cleaned.startsWith(codeDigits)) {
+      return item.code
+    }
+  }
+
+  return getDefaultCountryCode()
+}
+
+// Sanitize text inputs
 function sanitizeInput(value) {
   if (typeof value !== 'string') return value
   return value
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#x27;')
-    .replace(/\//g, '&#x2F;')
+    .replace(/</g, '')
+    .replace(/>/g, '')
+    .replace(/["']/g, '')
     .trim()
 }
 
-// Validate email
+// Validate email format
 function validateEmail(email) {
   const re = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
   return re.test(email)
 }
 
-// Validate phone number
-function validatePhone(phone) {
-  if (!phone) return true // Phone is optional
-  const cleaned = phone.replace(/\D/g, '')
-  return cleaned.length >= 10 && cleaned.length <= 15
-}
-
-// Format phone number
-function formatPhoneNumber(phone) {
-  const cleaned = phone.replace(/\D/g, '')
-  const countryCode = detectCountryCode(phone)
-  const codeDigits = countryCode.replace(/\D/g, '')
-  
-  if (cleaned.startsWith(codeDigits)) {
-    const number = cleaned.slice(codeDigits.length)
-    return `${countryCode} ${number}`
-  }
-  return phone
-}
-
 export default function BadgeInfoForm({ onSubmit, initialData = {} }) {
+  // Determine initial country code and phone
+  const defaultCode = initialData.countryCode || (initialData.phone ? detectCountryCode(initialData.phone) : getDefaultCountryCode())
+  
+  // Extract pure phone digits if phone already included a country code
+  let initialRawPhone = (initialData.phone || '').replace(/\D/g, '')
+  const codeDigits = defaultCode.replace(/\D/g, '')
+  if (initialRawPhone.startsWith(codeDigits)) {
+    initialRawPhone = initialRawPhone.slice(codeDigits.length)
+  }
+
   const [formData, setFormData] = useState({
     fullName: initialData.fullName || '',
     company: initialData.company || '',
     jobTitle: initialData.jobTitle || '',
     email: initialData.email || '',
-    phone: initialData.phone || '',
-    countryCode: initialData.countryCode || detectCountryCode(initialData.phone || ''),
-    ...initialData,
+    phone: initialRawPhone,
+    countryCode: defaultCode,
   })
+
   const [errors, setErrors] = useState({})
   const [touched, setTouched] = useState({})
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [shakeField, setShakeField] = useState(null)
   const [success, setSuccess] = useState(false)
 
-  // Auto-detect country code when phone changes
-  useEffect(() => {
-    if (formData.phone && !formData.countryCode) {
-      const detected = detectCountryCode(formData.phone)
-      setFormData(prev => ({ ...prev, countryCode: detected }))
-    }
-  }, [formData.phone])
+  const activeSpecs = getCountrySpecs(formData.countryCode)
 
   const handleChange = (field, value) => {
-    // Sanitize input on change
-    const sanitized = sanitizeInput(value)
-    setFormData(prev => ({ ...prev, [field]: sanitized }))
-    
-    // Clear error when user starts typing
+    setFormData((prev) => ({ ...prev, [field]: value }))
+
     if (errors[field]) {
-      setErrors(prev => ({ ...prev, [field]: '' }))
+      setErrors((prev) => ({ ...prev, [field]: '' }))
     }
-    
-    // Mark as touched
+
     if (!touched[field]) {
-      setTouched(prev => ({ ...prev, [field]: true }))
+      setTouched((prev) => ({ ...prev, [field]: true }))
     }
   }
 
   const handleBlur = (field) => {
-    setTouched(prev => ({ ...prev, [field]: true }))
+    setTouched((prev) => ({ ...prev, [field]: true }))
     validateField(field)
   }
 
   const validateField = (field) => {
     const newErrors = { ...errors }
-    
+
     switch (field) {
       case 'fullName':
         if (!formData.fullName.trim()) {
           newErrors.fullName = 'Full name is required'
         } else if (formData.fullName.trim().length < 2) {
-          newErrors.fullName = 'Name must be at least 2 characters'
+          newErrors.fullName = 'Full name must be at least 2 characters'
+        } else if (!/^[a-zA-Z\s.'-]+$/.test(formData.fullName.trim())) {
+          newErrors.fullName = 'Please enter a valid name (letters only)'
         } else {
           delete newErrors.fullName
         }
         break
+
       case 'email':
         if (!formData.email.trim()) {
-          newErrors.email = 'Email is required'
-        } else if (!validateEmail(formData.email)) {
+          newErrors.email = 'Email address is required'
+        } else if (!validateEmail(formData.email.trim())) {
           newErrors.email = 'Please enter a valid email address'
         } else {
           delete newErrors.email
         }
         break
-      case 'phone':
-        if (formData.phone && !validatePhone(formData.phone)) {
-          newErrors.phone = 'Please enter a valid phone number (10-15 digits)'
+
+      case 'phone': {
+        const digits = formData.phone.replace(/\D/g, '')
+        if (!digits) {
+          newErrors.phone = 'Phone number is required'
+        } else if (digits.length < activeSpecs.min || digits.length > activeSpecs.max) {
+          newErrors.phone = `Must be ${activeSpecs.min === activeSpecs.max ? activeSpecs.max : `${activeSpecs.min}-${activeSpecs.max}`} digits for ${formData.countryCode}`
         } else {
           delete newErrors.phone
         }
         break
+      }
+
       case 'company':
         if (formData.company && formData.company.trim().length < 2) {
           newErrors.company = 'Company name must be at least 2 characters'
@@ -188,6 +192,7 @@ export default function BadgeInfoForm({ onSubmit, initialData = {} }) {
           delete newErrors.company
         }
         break
+
       case 'jobTitle':
         if (formData.jobTitle && formData.jobTitle.trim().length < 2) {
           newErrors.jobTitle = 'Job title must be at least 2 characters'
@@ -195,46 +200,50 @@ export default function BadgeInfoForm({ onSubmit, initialData = {} }) {
           delete newErrors.jobTitle
         }
         break
+
       default:
         break
     }
-    
+
     setErrors(newErrors)
     return !newErrors[field]
   }
 
   const validate = () => {
     const newErrors = {}
-    
-    // Full name validation
+
+    // Full name
     if (!formData.fullName.trim()) {
       newErrors.fullName = 'Full name is required'
     } else if (formData.fullName.trim().length < 2) {
-      newErrors.fullName = 'Name must be at least 2 characters'
+      newErrors.fullName = 'Full name must be at least 2 characters'
+    } else if (!/^[a-zA-Z\s.'-]+$/.test(formData.fullName.trim())) {
+      newErrors.fullName = 'Please enter a valid name (letters only)'
     }
-    
-    // Email validation
+
+    // Email
     if (!formData.email.trim()) {
-      newErrors.email = 'Email is required'
-    } else if (!validateEmail(formData.email)) {
+      newErrors.email = 'Email address is required'
+    } else if (!validateEmail(formData.email.trim())) {
       newErrors.email = 'Please enter a valid email address'
     }
-    
-    // Phone validation (optional but must be valid if provided)
-    if (formData.phone && !validatePhone(formData.phone)) {
-      newErrors.phone = 'Please enter a valid phone number (10-15 digits)'
+
+    // Phone
+    const digits = formData.phone.replace(/\D/g, '')
+    if (!digits) {
+      newErrors.phone = 'Phone number is required'
+    } else if (digits.length < activeSpecs.min || digits.length > activeSpecs.max) {
+      newErrors.phone = `Must be ${activeSpecs.min === activeSpecs.max ? activeSpecs.max : `${activeSpecs.min}-${activeSpecs.max}`} digits for ${formData.countryCode}`
     }
-    
-    // Company validation (optional)
+
+    // Company & Job title
     if (formData.company && formData.company.trim().length < 2) {
       newErrors.company = 'Company name must be at least 2 characters'
     }
-    
-    // Job title validation (optional)
     if (formData.jobTitle && formData.jobTitle.trim().length < 2) {
       newErrors.jobTitle = 'Job title must be at least 2 characters'
     }
-    
+
     setErrors(newErrors)
     setTouched({
       fullName: true,
@@ -243,48 +252,46 @@ export default function BadgeInfoForm({ onSubmit, initialData = {} }) {
       company: true,
       jobTitle: true,
     })
-    
-    // Shake the first field with error
+
     const firstError = Object.keys(newErrors)[0]
     if (firstError) {
       setShakeField(firstError)
       setTimeout(() => setShakeField(null), 500)
     }
-    
+
     return Object.keys(newErrors).length === 0
   }
 
   const handleSubmit = async (e) => {
     e.preventDefault()
-    
     if (isSubmitting) return
-    
+
     if (!validate()) {
       return
     }
-    
+
     setIsSubmitting(true)
-    
-    // Sanitize all data before submit
-    const sanitizedData = Object.keys(formData).reduce((acc, key) => {
-      acc[key] = sanitizeInput(formData[key])
-      return acc
-    }, {})
-    
-    // Format phone number with country code
-    if (sanitizedData.phone) {
-      sanitizedData.phone = formatPhoneNumber(sanitizedData.phone)
+
+    const fullPhone = `${formData.countryCode} ${formData.phone.replace(/\D/g, '')}`.trim()
+
+    const sanitizedData = {
+      fullName: sanitizeInput(formData.fullName),
+      email: sanitizeInput(formData.email).toLowerCase(),
+      company: sanitizeInput(formData.company),
+      jobTitle: sanitizeInput(formData.jobTitle),
+      phone: fullPhone,
+      countryCode: formData.countryCode,
+      rawPhone: formData.phone.replace(/\D/g, ''),
     }
-    
+
     try {
       await onSubmit(sanitizedData)
       setSuccess(true)
-      // Reset form after success
       setTimeout(() => {
         setSuccess(false)
         setIsSubmitting(false)
       }, 1000)
-    } catch (error) {
+    } catch {
       setIsSubmitting(false)
     }
   }
@@ -293,44 +300,55 @@ export default function BadgeInfoForm({ onSubmit, initialData = {} }) {
     return touched[field] && errors[field] ? errors[field] : null
   }
 
+  const isFieldValid = (field) => {
+    return touched[field] && !errors[field] && Boolean(formData[field]?.trim())
+  }
+
   const getFieldClassName = (field) => {
     const hasError = getFieldError(field)
+    const valid = isFieldValid(field)
     const isShaking = shakeField === field
-    
-    return `w-full rounded-xl border bg-white/[0.04] px-4 py-2.5 text-sm text-white placeholder-white/30 transition-all duration-200 focus:outline-none focus:ring-2 ${
-      hasError 
-        ? 'border-rose-500/50 focus:border-rose-500 focus:ring-rose-500/20' 
-        : 'border-white/10 focus:border-[#DF9638]/50 focus:ring-[#DF9638]/20'
+
+    return `w-full rounded-xl border px-3.5 py-2.5 text-sm text-white placeholder-white/30 transition-all duration-200 outline-none ${
+      hasError
+        ? 'border-rose-500/80 bg-rose-500/[0.08] ring-1 ring-rose-500/30'
+        : valid
+          ? 'border-emerald-500/40 bg-emerald-500/[0.04] focus:border-emerald-500/60'
+          : 'border-white/10 bg-[#070D14]/80 focus:border-[#DF9638] focus:ring-1 focus:ring-[#DF9638]/30'
     } ${isShaking ? 'animate-shake' : ''}`
   }
 
   return (
     <motion.form
-      initial={{ opacity: 0, y: 20 }}
+      initial={{ opacity: 0, y: 15 }}
       animate={{ opacity: 1, y: 0 }}
       onSubmit={handleSubmit}
       className="space-y-4"
+      noValidate
     >
-      {/* Success Animation */}
       <AnimatePresence>
         {success && (
           <motion.div
-            initial={{ opacity: 0, scale: 0.8 }}
+            initial={{ opacity: 0, scale: 0.9 }}
             animate={{ opacity: 1, scale: 1 }}
-            exit={{ opacity: 0, scale: 0.8 }}
-            className="mb-4 flex items-center justify-center gap-2 rounded-xl bg-emerald-500/20 p-3 text-emerald-400"
+            exit={{ opacity: 0, scale: 0.9 }}
+            className="flex items-center justify-center gap-2 rounded-xl border border-emerald-500/30 bg-emerald-500/15 p-3 text-emerald-400"
           >
             <Check className="h-5 w-5" />
-            <span className="font-semibold">Information saved successfully!</span>
+            <span className="text-xs font-bold">Badge Information Confirmed!</span>
           </motion.div>
         )}
       </AnimatePresence>
 
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
+        {/* Full Name */}
         <div>
-          <label className="mb-1.5 block text-xs font-semibold text-white/70">
-            <User className="mr-1 inline h-3.5 w-3.5" />
-            Full Name *
+          <label className="mb-1.5 flex items-center justify-between text-xs font-semibold text-white/80">
+            <span className="flex items-center gap-1.5">
+              <User className="h-3.5 w-3.5 text-[#DF9638]" />
+              Full Name <span className="text-rose-400">*</span>
+            </span>
+            {isFieldValid('fullName') && <Check className="h-3.5 w-3.5 text-emerald-400" />}
           </label>
           <motion.input
             type="text"
@@ -338,29 +356,33 @@ export default function BadgeInfoForm({ onSubmit, initialData = {} }) {
             onChange={(e) => handleChange('fullName', e.target.value)}
             onBlur={() => handleBlur('fullName')}
             placeholder="John Doe"
-            animate={shakeField === 'fullName' ? { x: [0, -10, 10, -10, 10, 0] } : {}}
-            transition={{ duration: 0.4 }}
+            animate={shakeField === 'fullName' ? { x: [0, -8, 8, -8, 8, 0] } : {}}
+            transition={{ duration: 0.35 }}
             className={getFieldClassName('fullName')}
           />
           <AnimatePresence>
             {getFieldError('fullName') && (
               <motion.p
-                initial={{ opacity: 0, y: -10 }}
+                initial={{ opacity: 0, y: -6 }}
                 animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -10 }}
-                className="mt-1 flex items-center gap-1 text-xs text-rose-400"
+                exit={{ opacity: 0, y: -6 }}
+                className="mt-1 flex items-center gap-1 text-[11px] font-medium text-rose-400"
               >
-                <AlertCircle className="h-3 w-3" />
+                <AlertCircle className="h-3 w-3 shrink-0" />
                 {getFieldError('fullName')}
               </motion.p>
             )}
           </AnimatePresence>
         </div>
 
+        {/* Email */}
         <div>
-          <label className="mb-1.5 block text-xs font-semibold text-white/70">
-            <Mail className="mr-1 inline h-3.5 w-3.5" />
-            Email *
+          <label className="mb-1.5 flex items-center justify-between text-xs font-semibold text-white/80">
+            <span className="flex items-center gap-1.5">
+              <Mail className="h-3.5 w-3.5 text-[#DF9638]" />
+              Email Address <span className="text-rose-400">*</span>
+            </span>
+            {isFieldValid('email') && <Check className="h-3.5 w-3.5 text-emerald-400" />}
           </label>
           <motion.input
             type="email"
@@ -368,19 +390,19 @@ export default function BadgeInfoForm({ onSubmit, initialData = {} }) {
             onChange={(e) => handleChange('email', e.target.value)}
             onBlur={() => handleBlur('email')}
             placeholder="john@example.com"
-            animate={shakeField === 'email' ? { x: [0, -10, 10, -10, 10, 0] } : {}}
-            transition={{ duration: 0.4 }}
+            animate={shakeField === 'email' ? { x: [0, -8, 8, -8, 8, 0] } : {}}
+            transition={{ duration: 0.35 }}
             className={getFieldClassName('email')}
           />
           <AnimatePresence>
             {getFieldError('email') && (
               <motion.p
-                initial={{ opacity: 0, y: -10 }}
+                initial={{ opacity: 0, y: -6 }}
                 animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -10 }}
-                className="mt-1 flex items-center gap-1 text-xs text-rose-400"
+                exit={{ opacity: 0, y: -6 }}
+                className="mt-1 flex items-center gap-1 text-[11px] font-medium text-rose-400"
               >
-                <AlertCircle className="h-3 w-3" />
+                <AlertCircle className="h-3 w-3 shrink-0" />
                 {getFieldError('email')}
               </motion.p>
             )}
@@ -388,41 +410,49 @@ export default function BadgeInfoForm({ onSubmit, initialData = {} }) {
         </div>
       </div>
 
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
+        {/* Company */}
         <div>
-          <label className="mb-1.5 block text-xs font-semibold text-white/70">
-            <Building2 className="mr-1 inline h-3.5 w-3.5" />
-            Company / Organization
+          <label className="mb-1.5 flex items-center justify-between text-xs font-semibold text-white/80">
+            <span className="flex items-center gap-1.5">
+              <Building2 className="h-3.5 w-3.5 text-[#DF9638]" />
+              Company / Organization
+            </span>
+            {isFieldValid('company') && <Check className="h-3.5 w-3.5 text-emerald-400" />}
           </label>
           <motion.input
             type="text"
             value={formData.company}
             onChange={(e) => handleChange('company', e.target.value)}
             onBlur={() => handleBlur('company')}
-            placeholder="Acme Corp"
-            animate={shakeField === 'company' ? { x: [0, -10, 10, -10, 10, 0] } : {}}
-            transition={{ duration: 0.4 }}
+            placeholder="Acme Inc."
+            animate={shakeField === 'company' ? { x: [0, -8, 8, -8, 8, 0] } : {}}
+            transition={{ duration: 0.35 }}
             className={getFieldClassName('company')}
           />
           <AnimatePresence>
             {getFieldError('company') && (
               <motion.p
-                initial={{ opacity: 0, y: -10 }}
+                initial={{ opacity: 0, y: -6 }}
                 animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -10 }}
-                className="mt-1 flex items-center gap-1 text-xs text-rose-400"
+                exit={{ opacity: 0, y: -6 }}
+                className="mt-1 flex items-center gap-1 text-[11px] font-medium text-rose-400"
               >
-                <AlertCircle className="h-3 w-3" />
+                <AlertCircle className="h-3 w-3 shrink-0" />
                 {getFieldError('company')}
               </motion.p>
             )}
           </AnimatePresence>
         </div>
 
+        {/* Job Title */}
         <div>
-          <label className="mb-1.5 block text-xs font-semibold text-white/70">
-            <Briefcase className="mr-1 inline h-3.5 w-3.5" />
-            Job Title
+          <label className="mb-1.5 flex items-center justify-between text-xs font-semibold text-white/80">
+            <span className="flex items-center gap-1.5">
+              <Briefcase className="h-3.5 w-3.5 text-[#DF9638]" />
+              Job Title
+            </span>
+            {isFieldValid('jobTitle') && <Check className="h-3.5 w-3.5 text-emerald-400" />}
           </label>
           <motion.input
             type="text"
@@ -430,19 +460,19 @@ export default function BadgeInfoForm({ onSubmit, initialData = {} }) {
             onChange={(e) => handleChange('jobTitle', e.target.value)}
             onBlur={() => handleBlur('jobTitle')}
             placeholder="Software Engineer"
-            animate={shakeField === 'jobTitle' ? { x: [0, -10, 10, -10, 10, 0] } : {}}
-            transition={{ duration: 0.4 }}
+            animate={shakeField === 'jobTitle' ? { x: [0, -8, 8, -8, 8, 0] } : {}}
+            transition={{ duration: 0.35 }}
             className={getFieldClassName('jobTitle')}
           />
           <AnimatePresence>
             {getFieldError('jobTitle') && (
               <motion.p
-                initial={{ opacity: 0, y: -10 }}
+                initial={{ opacity: 0, y: -6 }}
                 animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -10 }}
-                className="mt-1 flex items-center gap-1 text-xs text-rose-400"
+                exit={{ opacity: 0, y: -6 }}
+                className="mt-1 flex items-center gap-1 text-[11px] font-medium text-rose-400"
               >
-                <AlertCircle className="h-3 w-3" />
+                <AlertCircle className="h-3 w-3 shrink-0" />
                 {getFieldError('jobTitle')}
               </motion.p>
             )}
@@ -450,63 +480,104 @@ export default function BadgeInfoForm({ onSubmit, initialData = {} }) {
         </div>
       </div>
 
+      {/* Phone Number - Strictly Numbers Only with Country Code */}
       <div>
-        <label className="mb-1.5 block text-xs font-semibold text-white/70">
-          <Phone className="mr-1 inline h-3.5 w-3.5" />
-          Phone Number
+        <label className="mb-1.5 flex items-center justify-between text-xs font-semibold text-white/80">
+          <span className="flex items-center gap-1.5">
+            <Phone className="h-3.5 w-3.5 text-[#DF9638]" />
+            Phone Number <span className="text-rose-400">*</span>
+          </span>
+          <span className="text-[10px] text-white/40">
+            {activeSpecs.min === activeSpecs.max ? `${activeSpecs.max} digits` : `${activeSpecs.min}–${activeSpecs.max} digits`}
+          </span>
         </label>
         <div className="flex items-center gap-2">
-          <div className="relative w-32 shrink-0">
+          {/* Country Code Select */}
+          <div className="relative w-36 shrink-0">
             <select
               value={formData.countryCode}
-              onChange={(e) => handleChange('countryCode', e.target.value)}
-              style={{ colorScheme: 'dark', backgroundColor: '#0A131F', color: '#E5DAC8' }}
-              className="w-full rounded-xl border border-white/10 bg-[#0A131F] px-2.5 py-2.5 text-xs text-[#E5DAC8] focus:border-[#DF9638]/50 focus:outline-none focus:ring-2 focus:ring-[#DF9638]/20"
+              onChange={(e) => {
+                const nextCode = e.target.value
+                const nextSpecs = getCountrySpecs(nextCode)
+                const currentDigits = formData.phone.replace(/\D/g, '').slice(0, nextSpecs.max)
+                setFormData((prev) => ({
+                  ...prev,
+                  countryCode: nextCode,
+                  phone: currentDigits,
+                }))
+                if (touched.phone) validateField('phone')
+              }}
+              style={{ colorScheme: 'dark', backgroundColor: '#070D14', color: '#E5DAC8' }}
+              className="h-10 w-full rounded-xl border border-white/10 bg-[#070D14] px-2.5 text-xs font-medium text-[#E5DAC8] outline-none transition focus:border-[#DF9638] focus:ring-1 focus:ring-[#DF9638]/30"
             >
               {COUNTRY_CODES.map(({ code, country, flag }) => (
-                <option key={code} value={code} className="bg-[#1a1a1a]">
+                <option key={code} value={code} className="bg-[#0E1A26] text-white py-1">
                   {flag} {code} ({country})
                 </option>
               ))}
             </select>
           </div>
-          <motion.input
-            type="tel"
-            value={formData.phone}
-            onChange={(e) => handleChange('phone', e.target.value)}
-            onBlur={() => handleBlur('phone')}
-            placeholder="555 123 4567"
-            animate={shakeField === 'phone' ? { x: [0, -10, 10, -10, 10, 0] } : {}}
-            transition={{ duration: 0.4 }}
-            className={`${getFieldClassName('phone')} flex-1 min-w-0`}
-          />
+
+          {/* Strict Numeric Phone Input */}
+          <div className="relative min-w-0 flex-1">
+            <motion.input
+              type="tel"
+              inputMode="numeric"
+              pattern="[0-9]*"
+              value={formData.phone}
+              placeholder={activeSpecs.placeholder}
+              maxLength={activeSpecs.max}
+              onKeyDown={(e) => {
+                // Strictly permit control keys: Backspace, Delete, Arrow keys, Tab, Enter
+                const allowed = ['Backspace', 'Delete', 'ArrowLeft', 'ArrowRight', 'Tab', 'Enter']
+                if (allowed.includes(e.key) || e.ctrlKey || e.metaKey) return
+                // Strictly block any non-digit character
+                if (!/^[0-9]$/.test(e.key)) {
+                  e.preventDefault()
+                }
+              }}
+              onChange={(e) => {
+                // Strictly strip any non-digit characters and enforce digit limit
+                const digitsOnly = e.target.value.replace(/\D/g, '').slice(0, activeSpecs.max)
+                handleChange('phone', digitsOnly)
+              }}
+              onBlur={() => handleBlur('phone')}
+              animate={shakeField === 'phone' ? { x: [0, -8, 8, -8, 8, 0] } : {}}
+              transition={{ duration: 0.35 }}
+              className={getFieldClassName('phone')}
+            />
+          </div>
         </div>
+
         <AnimatePresence>
           {getFieldError('phone') && (
             <motion.p
-              initial={{ opacity: 0, y: -10 }}
+              initial={{ opacity: 0, y: -6 }}
               animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -10 }}
-              className="mt-1 flex items-center gap-1 text-xs text-rose-400"
+              exit={{ opacity: 0, y: -6 }}
+              className="mt-1 flex items-center gap-1 text-[11px] font-medium text-rose-400"
             >
-              <AlertCircle className="h-3 w-3" />
+              <AlertCircle className="h-3 w-3 shrink-0" />
               {getFieldError('phone')}
             </motion.p>
           )}
         </AnimatePresence>
+
         {formData.phone && !getFieldError('phone') && (
-          <p className="mt-1 text-xs text-emerald-400">
-            ✓ {formData.countryCode} {formData.phone}
+          <p className="mt-1 flex items-center gap-1 text-[11px] font-medium text-emerald-400">
+            <Check className="h-3 w-3" />
+            <span>Format: {formData.countryCode} {formData.phone}</span>
           </p>
         )}
       </div>
 
+      {/* Continue Button */}
       <motion.button
         type="submit"
         disabled={isSubmitting || success}
-        whileHover={{ scale: isSubmitting ? 1 : 1.02 }}
-        whileTap={{ scale: isSubmitting ? 1 : 0.98 }}
-        className="flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#DF9638] to-[#C88A48] px-6 py-3 text-sm font-bold text-[#070D14] shadow-lg transition hover:brightness-110 disabled:opacity-50 disabled:cursor-not-allowed"
+        whileHover={{ scale: isSubmitting ? 1 : 1.01 }}
+        whileTap={{ scale: isSubmitting ? 1 : 0.985 }}
+        className="mt-2 flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#DF9638] via-[#E5DAC8] to-[#DF9638] px-6 py-3 font-display text-sm font-black text-[#070D14] shadow-[0_8px_25px_rgba(223,150,56,0.25)] transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer"
       >
         {isSubmitting ? (
           <>
@@ -515,22 +586,16 @@ export default function BadgeInfoForm({ onSubmit, initialData = {} }) {
               transition={{ duration: 1, repeat: Infinity, ease: 'linear' }}
               className="h-4 w-4 border-2 border-[#070D14] border-t-transparent rounded-full"
             />
-            Processing...
+            Saving Badge Information...
           </>
         ) : success ? (
           <>
-            <motion.div
-              initial={{ scale: 0 }}
-              animate={{ scale: 1 }}
-              transition={{ type: 'spring', stiffness: 200 }}
-            >
-              <Check className="h-4 w-4" />
-            </motion.div>
-            Success!
+            <Check className="h-4 w-4 stroke-[3]" />
+            Information Saved!
           </>
         ) : (
           <>
-            <Check className="h-4 w-4" />
+            <Check className="h-4 w-4 stroke-[2.5]" />
             Continue to Payment
           </>
         )}

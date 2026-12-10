@@ -12,17 +12,24 @@
 input[type="datetime-local"],
 input[type="date"],
 input[type="time"] {
-  color-scheme: dark;
-  padding-right: 0.75rem !important;
+  color-scheme: dark !important;
+  background-color: #0E1A26 !important;
+  color: #E5DAC8 !important;
+  box-sizing: border-box !important;
+  position: relative !important;
+  padding-right: 2.5rem !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  min-width: 0 !important;
 }
 
 input[type="datetime-local"]::-webkit-calendar-picker-indicator,
 input[type="date"]::-webkit-calendar-picker-indicator,
 input[type="time"]::-webkit-calendar-picker-indicator {
   cursor: pointer;
-  filter: invert(0.85) sepia(0.3) saturate(3) hue-rotate(345deg);
-  opacity: 0.8;
-  margin-right: 2px;
+  filter: invert(0.85) sepia(0.4) saturate(4) hue-rotate(345deg);
+  opacity: 0.85;
+  margin-right: 4px;
   transition: opacity 0.15s ease, transform 0.15s ease;
   border-radius: 4px;
 }
@@ -31,7 +38,7 @@ input[type="datetime-local"]::-webkit-calendar-picker-indicator:hover,
 input[type="date"]::-webkit-calendar-picker-indicator:hover,
 input[type="time"]::-webkit-calendar-picker-indicator:hover {
   opacity: 1;
-  transform: scale(1.12);
+  transform: scale(1.15);
 }
 
 input[type="datetime-local"]::-webkit-inner-spin-button,

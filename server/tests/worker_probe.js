@@ -1,5 +1,0 @@
-const { Worker } = require('node:worker_threads')
-new Worker(__filename)
-  .on('message', () => console.log('WORKER_OK'))
-  .on('error', (e) => console.error('WORKER_ERR', e.message))
-setTimeout(() => process.exit(0), 1000)

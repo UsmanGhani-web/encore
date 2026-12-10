@@ -1,5 +1,5 @@
 import { useState, useRef } from 'react'
-import { Camera, Trash2, CheckCircle2 } from 'lucide-react'
+import { Camera, Trash2, CheckCircle2, ShieldCheck } from 'lucide-react'
 import { useAuth, ApiError } from '@/context/AuthContext'
 import { api } from '@/lib/api'
 import { resolveImageUrl } from '@/lib/format'
@@ -151,7 +151,7 @@ export default function AccountSettings() {
   async function confirmDeleteAccount() {
     setDeleting(true)
     try {
-      await api.delete('/auth/me')
+      await api.delete('/auth/me/account')
       await logout()
       navigate('/login', { replace: true })
     } catch (err) {
@@ -287,19 +287,36 @@ export default function AccountSettings() {
             </form>
           </Card>
 
-          <Card>
-            <h3 className="font-display text-base font-semibold text-white">Danger zone</h3>
-            <p className="mt-1 text-xs text-white/60">Permanently delete your account and all associated access.</p>
-            <div className="mt-4">
-              <Button
-                variant="destructive"
-                size="sm"
-                onClick={handleDeleteAccount}
-              >
-                Delete my account
-              </Button>
-            </div>
-          </Card>
+          {user?.role === 'admin' ? (
+            <Card>
+              <div className="flex items-center gap-2 text-[#DF9638]">
+                <ShieldCheck className="h-5 w-5" strokeWidth={1.75} />
+                <h3 className="font-display text-base font-semibold text-white">System Protection</h3>
+              </div>
+              <p className="mt-2 text-xs text-white/60 leading-relaxed">
+                Administrator accounts cannot be self-deleted to maintain uninterrupted platform governance, security audit trails, and system oversight.
+              </p>
+              <div className="mt-4 rounded-xl border border-white/[0.08] bg-white/[0.02] px-3.5 py-2.5">
+                <span className="text-[11px] font-medium text-white/50">
+                  Role: <strong className="text-white capitalize">Platform Administrator</strong>
+                </span>
+              </div>
+            </Card>
+          ) : (
+            <Card>
+              <h3 className="font-display text-base font-semibold text-white">Danger zone</h3>
+              <p className="mt-1 text-xs text-white/60">Permanently delete your account and all associated access.</p>
+              <div className="mt-4">
+                <Button
+                  variant="destructive"
+                  size="sm"
+                  onClick={handleDeleteAccount}
+                >
+                  Delete my account
+                </Button>
+              </div>
+            </Card>
+          )}
         </div>
       </div>
 

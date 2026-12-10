@@ -13,11 +13,15 @@ import {
   holdSeats,
   confirmBooking,
 } from '../controllers/venue.controller.js'
+import { listAllBooths } from '../controllers/admin.controller.js'
 
 const router = Router()
 
 // Public venue info — matches legacy frontend path GET /api/venues
 router.get('/', attachUserIfPresent, getPublicVenue)
+
+// Venue booths compatibility endpoint
+router.get('/booths', listAllBooths)
 
 // Public: view layout + availability
 router.get('/:eventId/layout', attachUserIfPresent, getVenueLayout)

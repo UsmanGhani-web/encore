@@ -19,6 +19,19 @@ import { LoadingState } from '@/components/common/AsyncState'
 export default function OrganizerOverview() {
   const { user } = useAuth()
   const { events } = useMyEvents()
+  
+  // Role-based access check
+  if (user?.role !== 'organizer' && user?.role !== 'admin') {
+    return (
+      <div className="flex min-h-[60vh] items-center justify-center">
+        <div className="text-center">
+          <ShieldAlert className="h-12 w-12 text-rose-500 mx-auto mb-4" />
+          <h2 className="text-xl font-bold text-white mb-2">Access Denied</h2>
+          <p className="text-white/60">This panel is only accessible to organizers and administrators.</p>
+        </div>
+      </div>
+    )
+  }
   const [aggregate, setAggregate] = useState(null)
   const [applications, setApplications] = useState([])
   const [sessions, setSessions] = useState([])

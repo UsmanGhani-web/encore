@@ -12,6 +12,7 @@ import {
   listAllBooths,
   listAllSessions,
   listAuditLogs,
+  listPendingOrganizers,
   platformStats,
 } from '../controllers/admin.controller.js'
 import { listInquiries, resolveInquiry } from '../controllers/inquiry.controller.js'
@@ -26,6 +27,7 @@ const settingsSchema = z.object({
   supportEmail: z.string().trim().email().optional(),
   allowOrganizerRegistration: z.boolean().optional(),
   maintenanceMode: z.boolean().optional(),
+  maintenanceMessage: z.string().trim().max(500).optional(),
 })
 
 router.get('/stats', platformStats)
@@ -39,6 +41,8 @@ router.get('/applications', listAllApplications)
 router.get('/booths', listAllBooths)
 router.get('/sessions', listAllSessions)
 router.get('/audit-logs', listAuditLogs)
+router.get('/logs', listAuditLogs)
+router.get('/pending-organizers', listPendingOrganizers)
 router.get('/settings', readSettings)
 router.patch('/settings', validateBody(settingsSchema), updateSettings)
 

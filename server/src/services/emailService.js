@@ -12,14 +12,36 @@ if (env.smtp.host) {
   })
 }
 
-/** Verify current SMTP configuration. */
-export async function verifySmtp() {
+let smtpCache = null
+let smtpCacheTime = 0
+const SMTP_CACHE_TTL_MS = 300000 // 5 minutes
+
+/** Verify current SMTP configuration with stale-while-revalidate background refresh. */
+export async function verifySmtp(force = false) {
   if (!transporter) return { ok: false, reason: 'SMTP host is not configured' }
+  const now = Date.now()
+  if (!force && smtpCache && now - smtpCacheTime < SMTP_CACHE_TTL_MS) {
+    return smtpCache
+  }
+  // Stale-while-revalidate: return known state immediately, refresh asynchronously in background
+  if (smtpCache && !force) {
+    transporter.verify()
+      .then(() => { smtpCache = { ok: true }; smtpCacheTime = Date.now() })
+      .catch((err) => { smtpCache = { ok: false, error: err.message }; smtpCacheTime = Date.now() })
+    return smtpCache
+  }
   try {
-    await transporter.verify()
-    return { ok: true }
+    await Promise.race([
+      transporter.verify(),
+      new Promise((_, reject) => setTimeout(() => reject(new Error('SMTP verify timeout')), 2000)),
+    ])
+    smtpCache = { ok: true }
+    smtpCacheTime = now
+    return smtpCache
   } catch (err) {
-    return { ok: false, error: err.message }
+    smtpCache = { ok: false, error: err.message }
+    smtpCacheTime = now
+    return smtpCache
   }
 }
 
@@ -152,11 +174,46 @@ const BG_CARD = '#0E1720'
 const BG_BODY = '#05090D'
 const BORDER_COLOR = '#1E3040'
 
+const CATEGORY_FALLBACK_COVERS = {
+  Technology: 'https://images.unsplash.com/photo-1540575467063-178a50c2df87?w=1200&q=80',
+  Business: 'https://images.unsplash.com/photo-1511578314322-379afb476865?w=1200&q=80',
+  Healthcare: 'https://images.unsplash.com/photo-1576091160399-112ba8d25d1d?w=1200&q=80',
+  Education: 'https://images.unsplash.com/photo-1524178232363-1fb2b075b655?w=1200&q=80',
+  Design: 'https://images.unsplash.com/photo-1561070791-2526d30994b5?w=1200&q=80',
+  Finance: 'https://images.unsplash.com/photo-1559526324-4b87b5e36e44?w=1200&q=80',
+  Architecture: 'https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?w=1200&q=80',
+  Sustainability: 'https://images.unsplash.com/photo-1497435334941-8c899ee9e8e9?w=1200&q=80',
+  Fashion: 'https://images.unsplash.com/photo-1490481651871-ab68de25d43d?w=1200&q=80',
+  Sports: 'https://images.unsplash.com/photo-1461896836934-ffe607ba8211?w=1200&q=80',
+  Music: 'https://images.unsplash.com/photo-1470225620780-dba8ba36b745?w=1200&q=80',
+  default: 'https://images.unsplash.com/photo-1540575467063-178a50c2df87?w=1200&q=80',
+}
+
+/** Resolve a media URL safe for email clients (avoiding unreachable localhost links). */
+function resolveEmailCoverImage(event) {
+  if (!event) return CATEGORY_FALLBACK_COVERS.default
+  const img = event.coverImage
+  // If it's a valid remote HTTPS image (and not localhost), use it directly
+  if (img && typeof img === 'string' && img.startsWith('https://') && !img.includes('localhost') && !img.includes('127.0.0.1')) {
+    return img
+  }
+  // If it's an uploaded asset and we have a production public domain (not localhost)
+  if (img && typeof img === 'string' && env.apiUrl && !env.apiUrl.includes('localhost') && !env.apiUrl.includes('127.0.0.1')) {
+    return `${env.apiUrl.replace(/\/+$/, '')}/${img.replace(/^\\?\/?/, '')}`
+  }
+  // In dev / local or when image is relative, email clients cannot access localhost
+  // Return high-resolution, publicly reachable imagery matched to event category
+  const cat = event.category || 'Technology'
+  return CATEGORY_FALLBACK_COVERS[cat] || CATEGORY_FALLBACK_COVERS.default
+}
+
 /** Resolve a media URL (uploaded asset or https). */
 function assetUrl(img) {
   if (!img) return null
   if (img.startsWith('http')) return img
-  return `${env.clientUrl.replace('/api', '')}/${img.replace(/^\\?\/?/, '')}`
+  // Uploaded assets are served by the API server (port 4000), not the client dev server
+  const base = env.apiUrl || env.clientUrl.replace('/api', '')
+  return `${base}/${img.replace(/^\\?\/?/, '')}`
 }
 
 /** Shared, luxury Encore responsive email shell. Table-safe across Outlook, Gmail, Apple Mail. */
@@ -170,13 +227,13 @@ function shell({ subject, body, footer = '' }) {
 <style>
   body { background: ${BG_BODY}; color: #E2E8F0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; margin: 0; padding: 0; -webkit-text-size-adjust: 100%; }
   table { border-collapse: collapse; }
-  .wrapper { width: 100%; max-width: 600px; margin: 0 auto; padding: 36px 16px; }
+  .wrapper { width: 100%; max-width: 600px; margin: 0 auto; padding: 24px 16px; }
   .accent-bar { height: 4px; background: linear-gradient(90deg, ${DEEP_TEAL} 0%, ${BRONZE} 50%, #C88A48 100%); border-radius: 4px 4px 0 0; }
-  .brand-header { padding: 24px 0 20px; text-align: center; }
-  .brand-logo { color: ${BRONZE}; font-size: 22px; font-weight: 800; letter-spacing: 0.18em; text-transform: uppercase; text-decoration: none; }
+  .brand-header { padding: 20px 0 16px; text-align: center; }
+  .brand-logo { color: ${BRONZE}; font-size: 22px; font-weight: 800; letter-spacing: 0.18em; text-transform: uppercase; }
   .brand-sub { color: #64748B; font-size: 10px; font-weight: 600; letter-spacing: 0.22em; text-transform: uppercase; margin-top: 4px; }
-  .card { background: ${BG_CARD}; border: 1px solid ${BORDER_COLOR}; border-radius: 16px; padding: 32px 28px; margin: 0 0 16px; box-shadow: 0 12px 30px rgba(0,0,0,0.45); }
-  .card h2 { margin: 10px 0 16px; font-size: 23px; line-height: 1.3; font-weight: 700; color: #FFFFFF; letter-spacing: -0.01em; }
+  .card { background: ${BG_CARD}; border: 1px solid ${BORDER_COLOR}; border-radius: 16px; padding: 28px 20px; margin: 0 0 16px; box-shadow: 0 12px 30px rgba(0,0,0,0.45); }
+  .card h2 { margin: 10px 0 16px; font-size: 20px; line-height: 1.3; font-weight: 700; color: #FFFFFF; letter-spacing: -0.01em; }
   .card p { margin: 10px 0; font-size: 14px; line-height: 1.65; color: #94A3B8; }
   .card strong { color: #FFFFFF; font-weight: 600; }
   .card a:not(.btn), .footer-bar a { color: ${BRONZE}; text-decoration: none; }
@@ -198,15 +255,15 @@ function shell({ subject, body, footer = '' }) {
   .alert { background: rgba(15, 90, 110, 0.12); border: 1px solid rgba(15, 90, 110, 0.35); border-radius: 10px; padding: 14px 18px; font-size: 13px; line-height: 1.6; color: #BAE6FD; margin: 14px 0; }
   .footer-bar { margin-top: 26px; padding: 20px 8px 0; border-top: 1px solid #162432; font-size: 11px; color: #64748B; line-height: 1.7; text-align: center; overflow-wrap: anywhere; }
   .footer-bar p { margin: 4px 0; }
-  @media only screen and (max-width: 480px) { .wrapper { padding: 20px 12px; } .card { padding: 24px 18px; } .card h2 { font-size: 20px; } .meta-label { width: 40%; } }
+  @media only screen and (max-width: 480px) { .wrapper { padding: 20px 12px; } .card { padding: 24px 16px; } .card h2 { font-size: 18px; } .meta-label { width: 40%; } .btn { padding: 12px 20px; font-size: 12px; } }
 </style>
 </head>
 <body>
 <table role="presentation" width="100%" bgcolor="${BG_BODY}" cellpadding="0" cellspacing="0"><tr><td align="center">
-  <table role="presentation" class="wrapper" width="100%" cellpadding="0" cellspacing="0" style="width:100%;max-width:600px;margin:0 auto;padding:36px 16px;">
+  <table role="presentation" class="wrapper" width="100%" cellpadding="0" cellspacing="0" style="width:100%;max-width:600px;margin:0 auto;padding:24px 16px;">
     <tr><td class="accent-bar" style="height:4px;background:linear-gradient(90deg, ${DEEP_TEAL} 0%, ${BRONZE} 50%, #C88A48 100%);"></td></tr>
     <tr>
-      <td class="brand-header" style="padding:24px 0 20px;text-align:center;">
+      <td class="brand-header" style="padding:20px 0 16px;text-align:center;">
         <div class="brand-logo" style="color:${BRONZE};font-size:22px;font-weight:800;letter-spacing:0.18em;text-transform:uppercase;">❖ ENCORE</div>
         <div class="brand-sub" style="color:#64748B;font-size:10px;font-weight:600;letter-spacing:0.22em;text-transform:uppercase;margin-top:4px;">Premier Event Architecture &amp; Spatial Venues</div>
       </td>
@@ -230,24 +287,24 @@ export function abandonedCartReminderEmail({ name, items, cartUrl, clientUrl }) 
   const linesHtml = (items || [])
     .map(
       (item) => `
-      <div style="padding: 12px; margin-bottom: 8px; border: 1px solid #2a3b4c; border-radius: 8px; background: #0e1a26;">
-        <strong style="color: #fff; font-size: 14px;">${escapeHtml(item.eventTitle || 'Encore Summit Pass')}</strong>
-        <p style="margin: 4px 0 0 0; color: #e5dac8; font-size: 12px;">Tier: ${escapeHtml(item.tierName || 'Delegate Pass')} &middot; Qty: ${item.quantity || 1} &middot; $${(item.unitPrice || 0) * (item.quantity || 1)}</p>
+      <div class="meta-row" style="display:block;padding:12px;margin-bottom:8px;border:1px solid ${BORDER_COLOR};border-radius:8px;background:#0A131C;">
+        <strong style="color:#FFFFFF;font-size:14px;display:block;margin-bottom:4px;">${escapeHtml(item.eventTitle || 'Encore Summit Pass')}</strong>
+        <span style="color:#CBD5E1;font-size:12px;">Tier: ${escapeHtml(item.tierName || 'Delegate Pass')} &middot; Qty: ${item.quantity || 1} &middot; $${(item.unitPrice || 0) * (item.quantity || 1)}</span>
       </div>
     `,
     )
     .join('')
 
   const body = `
-    <h2 style="color: #e5dac8; margin-top: 0;">Did you forget your event passes, ${safeName}?</h2>
-    <p style="color: #ccc; font-size: 14px; line-height: 1.5;">You added tickets to your cart but haven't finished checking out. Your selected ticket allocation is currently held, but passes for popular summits sell out quickly.</p>
-    <div style="margin: 20px 0;">
-      ${linesHtml}
+    <div class="card">
+      <span class="badge badge-bronze">Cart Reminder</span>
+      <h2>Did you forget your event passes, ${safeName}?</h2>
+      <p>You added tickets to your cart but haven't finished checking out. Your selected ticket allocation is currently held, but passes for popular summits sell out quickly.</p>
+      <hr class="divider">
+      <div style="margin: 16px 0;">${linesHtml}</div>
+      <a class="btn btn-bronze" href="${cartUrl || `${clientUrl || env.clientUrl}/cart`}">Complete My Checkout &rarr;</a>
+      <p style="font-size:12px;color:#64748B;margin-top:14px;">If you didn't intend to register for this event, you can safely ignore this email.</p>
     </div>
-    <div style="text-align: center; margin: 28px 0;">
-      <a href="${cartUrl || `${clientUrl || env.clientUrl}/cart`}" style="display: inline-block; background: #df9638; color: #070d14; font-weight: bold; text-decoration: none; padding: 12px 28px; border-radius: 24px; font-size: 14px;">Complete My Checkout &rarr;</a>
-    </div>
-    <p style="color: #888; font-size: 12px;">If you didn't intend to register for this event, you can safely ignore this email.</p>
   `
   return {
     subject,
@@ -288,7 +345,7 @@ export function welcomeEmail({ name, email, role, clientUrl }) {
 /* ─── Password reset email ──────────────────────────────────────────────── */
 
 export function passwordResetEmail({ name, token, clientUrl, resetUrl }) {
-  const resetLink = resetUrl ? `${resetUrl}?token=${token}` : `${clientUrl ?? env.clientUrl}/reset-password?token=${token}`
+  const resetLink = resetUrl || (token ? `${clientUrl ?? env.clientUrl}/reset-password?token=${token}` : `${clientUrl ?? env.clientUrl}/reset-password`)
   const subject = 'Reset your Encore password'
   return {
     subject,
@@ -315,7 +372,7 @@ export function passwordResetEmail({ name, token, clientUrl, resetUrl }) {
 
 export function bookingConfirmationEmail({ name, event, ticketType, price, dateRange, venue, clientUrl, registrationId }) {
   const subject = `Booking Confirmed — ${event.title}`
-  const cover = assetUrl(event.coverImage)
+  const cover = resolveEmailCoverImage(event)
   const badgeUrl = registrationId 
     ? `${clientUrl ?? env.clientUrl}/badge/${registrationId}` 
     : `${clientUrl ?? env.clientUrl}/badge/${event._id}`
@@ -436,7 +493,7 @@ export function newsletterWelcomeEmail({ email }) {
 
 export function eventReminderEmail({ name, event, dateRange, venue, reminderText }) {
   const subject = `Reminder: ${event.title} is in 3 days 🎪`
-  const cover = assetUrl(event.coverImage)
+  const cover = resolveEmailCoverImage(event)
   return {
     subject,
     html: shell({
@@ -465,7 +522,7 @@ export function eventReminderEmail({ name, event, dateRange, venue, reminderText
 
 export function eventReminderEmail1Day({ name, event, dateRange, venue, reminderText, clientUrl }) {
   const subject = `⚡ Tomorrow: ${event.title} — Important Admission Details`
-  const cover = assetUrl(event.coverImage)
+  const cover = resolveEmailCoverImage(event)
   const appUrl = clientUrl ?? env.clientUrl
   return {
     subject,
@@ -652,7 +709,7 @@ export function eventCancellationEmail({ name, event, refundAmount, currency, cl
 
 export function boothBookingEmail({ name, companyName, boothCode, event, boothPrice, currency, clientUrl }) {
   const subject = `Booth Confirmed — ${boothCode} at ${event.title}`
-  const cover = assetUrl(event.coverImage)
+  const cover = resolveEmailCoverImage(event)
   const dateRange = event.startDate && event.endDate
     ? `${new Date(event.startDate).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' })} – ${new Date(event.endDate).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' })}`
     : ''
@@ -684,8 +741,16 @@ export function boothBookingEmail({ name, companyName, boothCode, event, boothPr
 
 /* ─── Booth cancellation email ──────────────────────────────────────────── */
 
-export function boothCancellationEmail({ name, attendeeEmail, eventTitle, eventDate, venue, organizerName, clientUrl }) {
+export function boothCancellationEmail({ name, attendeeEmail, eventTitle, eventDate, venue, organizerName, refundAmount, refundCurrency, fullRefund, clientUrl }) {
   const subject = `Booth Cancelled — ${eventTitle}`
+  const currency = refundCurrency || 'USD'
+  const refundSection = refundAmount != null
+    ? fullRefund
+      ? `<div class="meta-row"><span class="meta-label">Refund</span><span class="meta-value" style="color:#86EFAC;">Full refund — ${currency} ${Number(refundAmount).toFixed(2)} ✓</span></div>
+         <div class="alert">✅ You cancelled within 24 hours of payment — a full refund of ${currency} ${Number(refundAmount).toFixed(2)} will be processed within 24 hours.</div>`
+      : `<div class="meta-row"><span class="meta-label">Refund</span><span class="meta-value" style="color:${BRONZE};">${currency} ${Number(refundAmount).toFixed(2)} (70%)</span></div>
+         <div class="alert">⚠️ Cancellation after 24 hours — a 30% cancellation fee applies. You will receive a 70% refund of ${currency} ${Number(refundAmount).toFixed(2)} within 24 hours.</div>`
+    : `<div class="alert">The booth has been released back to the event floor plan and is now available for other exhibitors.</div>`
   return {
     subject,
     html: shell({
@@ -700,12 +765,12 @@ export function boothCancellationEmail({ name, attendeeEmail, eventTitle, eventD
           ${eventDate ? `<div class="meta-row"><span class="meta-label">Date</span><span class="meta-value">${escapeHtml(eventDate)}</span></div>` : ''}
           ${venue ? `<div class="meta-row"><span class="meta-label">Venue</span><span class="meta-value">${escapeHtml(venue)}</span></div>` : ''}
           <div class="meta-row"><span class="meta-label">Cancelled by</span><span class="meta-value">${escapeHtml(name)}</span></div>
-          <div class="alert">The booth has been released back to the event floor plan and is now available for other exhibitors. If you paid a booth fee, please contact ${escapeHtml(organizerName)} regarding a refund.</div>
+          ${refundSection}
           <a class="btn btn-teal" href="${clientUrl ?? env.clientUrl}/exhibitor/discover">Browse Other Events →</a>
         </div>
       `,
     }),
-    text: `Booth Cancelled — ${eventTitle}\nHello ${name},\nYour booth booking for ${eventTitle} has been cancelled.\n${eventDate ? `Date: ${eventDate}\n` : ''}${venue ? `Venue: ${venue}\n` : ''}\nThe booth is now available again. Contact ${organizerName} for refund inquiries.\n\nBrowse events: ${clientUrl ?? env.clientUrl}/exhibitor/discover`,
+    text: `Booth Cancelled — ${eventTitle}\nHello ${name},\nYour booth booking for ${eventTitle} has been cancelled.\n${eventDate ? `Date: ${eventDate}\n` : ''}${venue ? `Venue: ${venue}\n` : ''}${refundAmount != null ? `Refund: ${currency} ${Number(refundAmount).toFixed(2)}${fullRefund ? ' (full)' : ' (70% — 30% fee applied)'}\n` : ''}\nThe booth is now available again.\n\nBrowse events: ${clientUrl ?? env.clientUrl}/exhibitor/discover`,
   }
 }
 
@@ -773,4 +838,97 @@ export function appealResolvedEmail({ name, email, decision, reasoning, clientUr
   }
 }
 
+
+
+/** Generic in-app notification delivered as a branded email. */
+export function notificationEmail({ title, message, clientUrl }) {
+  const subject = title || 'Encore Notification'
+  const safeTitle = escapeHtml(title || 'Notification')
+  const safeMessage = escapeHtml(message || '').replace(/\n/g, '<br>')
+  const body = `
+    <div class="card">
+      <span class="badge badge-bronze">Notification</span>
+      <h2>${safeTitle}</h2>
+      <p>${safeMessage || 'You have a new update on Encore.'}</p>
+      ${clientUrl ? `<a class="btn btn-bronze" href="${clientUrl}">Open Encore &rarr;</a>` : ''}
+    </div>
+  `
+  return { subject, html: shell({ subject, body }), text: `${title}\n\n${message || ''}` }
+}
+
+/** Waitlist position confirmation email. */
+export function waitlistReservedEmail({ ticketNumber, position, eventTitle }) {
+  const subject = `Priority Waitlist Reserved: #${ticketNumber} for ${eventTitle}`
+  const safeEvent = escapeHtml(eventTitle || 'the event')
+  const body = `
+    <div class="card" style="text-align:center;">
+      <span class="badge badge-bronze">Priority Allocation Queue</span>
+      <h2>Position #${position} Secured</h2>
+      <p>Your priority waitlist ticket for <strong>${safeEvent}</strong> has been allocated.</p>
+      <hr class="divider">
+      <div class="meta-row" style="display:block;text-align:center;">
+        <span class="meta-label">Ticket Number</span>
+        <span class="meta-value" style="font-family:monospace;font-size:28px;letter-spacing:4px;color:#DF9638;">No. ${escapeHtml(String(ticketNumber))}</span>
+        <span class="meta-label" style="display:block;margin-top:6px;">Position #${position} in line</span>
+      </div>
+      <p style="font-size:12px;color:#64748B;margin-top:14px;">We will email you the moment your number is approved. Keep this confirmation for your records.</p>
+    </div>
+  `
+  return {
+    subject,
+    html: shell({ subject, body }),
+    text: `Your priority waitlist ticket for ${eventTitle} is No. ${ticketNumber}. You are #${position} in line.`,
+  }
+}
+
+/** Waitlist approval / invitation email. */
+export function waitlistApprovedEmail({ eventTitle, eventId, clientUrl, email }) {
+  const subject = `Your Invitation to ${eventTitle} is Approved!`
+  const safeEvent = escapeHtml(eventTitle || 'the event')
+  const link = `${clientUrl || env.clientUrl}/events/${eventId}`
+  const body = `
+    <div class="card" style="text-align:center;">
+      <span class="badge" style="background:rgba(16,185,129,0.15);color:#34D399;border:1px solid rgba(16,185,129,0.4);">Invitation Confirmed</span>
+      <h2>You Are Invited!</h2>
+      <p>Your priority waitlist application for <strong>${safeEvent}</strong> has been officially approved by the event organizers.</p>
+      <hr class="divider">
+      <a class="btn btn-bronze" href="${link}">Select Pass &amp; Claim Ticket &rarr;</a>
+      <p style="font-size:11px;color:#64748B;margin-top:14px;">This invitation is tied to your verified account address (${escapeHtml(email || '')}).</p>
+    </div>
+  `
+  return {
+    subject,
+    html: shell({ subject, body }),
+    text: `Your invitation to ${eventTitle} has been approved! Claim your ticket at: ${link}`,
+  }
+}
+
+/** Scheduled Platform Maintenance Notice Email */
+export function maintenanceNoticeEmail({ name = 'Valued Member', siteName = 'Encore', message, supportEmail, clientUrl }) {
+  const subject = `[${siteName}] Platform Maintenance Notice`
+  const safeName = escapeHtml(name || 'Valued Member')
+  const safeMessage = escapeHtml(message || 'Encore is undergoing scheduled platform enhancements and infrastructure upgrades.')
+  const safeSupport = escapeHtml(supportEmail || 'support@encore.com')
+  const body = `
+    <div class="card" style="text-align:center;">
+      <span class="badge" style="background:rgba(223,150,56,0.15);color:#DF9638;border:1px solid rgba(223,150,56,0.4);">Platform Notice</span>
+      <h2>Scheduled System Maintenance</h2>
+      <p>Hello <strong>${safeName}</strong>,</p>
+      <p>Please be advised that the ${escapeHtml(siteName)} platform is currently undergoing scheduled maintenance.</p>
+      <div style="background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.1);border-radius:12px;padding:16px;margin:18px 0;text-align:left;font-size:13px;line-height:1.6;color:#E2E8F0;">
+        ${safeMessage}
+      </div>
+      <p style="font-size:12px;color:#94A3B8;line-height:1.6;">
+        All existing event tickets, attendee badges, and booking records remain fully secure in the database. General registration and workspace actions will resume immediately upon completion.
+      </p>
+      <hr class="divider">
+      <p style="font-size:11px;color:#64748B;">For critical inquiries, contact our executive support team at <a href="mailto:${safeSupport}" style="color:#DF9638;text-decoration:none;">${safeSupport}</a>.</p>
+    </div>
+  `
+  return {
+    subject,
+    html: shell({ subject, body }),
+    text: `[${siteName}] Platform Maintenance Notice\n\nHello ${name},\n\n${message || 'Platform upgrades in progress.'}\n\nAll existing records remain secure. Contact: ${supportEmail || 'support@encore.com'}`,
+  }
+}
 

@@ -1,7 +1,7 @@
-﻿import { useEffect, useRef, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import { Link } from "react-router-dom"
 import { motion, AnimatePresence } from "framer-motion"
-import { CalendarDays, MapPin, ScanLine, ImageUp, X } from "lucide-react"
+import { CalendarDays, MapPin, ScanLine, ImageUp, X, ChevronLeft, ChevronRight } from "lucide-react"
 import Button from "@/components/common/Button"
 import ScannerTabs from "@/components/scanner/ScannerTabs"
 import { api } from "@/lib/api"
@@ -10,6 +10,7 @@ import { formatDateRange } from "@/lib/format"
 const Scanner = () => {
   const [activeTab, setActiveTab] = useState("text")
   const [query, setQuery] = useState("")
+  const [calendarViewDate, setCalendarViewDate] = useState(() => new Date())
   const [imageFile, setImageFile] = useState(null)
   const [imagePreview, setImagePreview] = useState(null)
   const [events, setEvents] = useState([])
@@ -146,16 +147,146 @@ const Scanner = () => {
           )}
 
           {activeTab === "date" && (
-            <div>
-              <label className="mb-3 block text-sm font-medium text-white/60">
-                Select a date to scan events
-              </label>
-              <input
-                type="date"
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                className="w-full rounded-xl border border-white/15 bg-[#070D14] px-4 py-3 text-white transition-all focus:border-[#0F5A6E] focus:outline-none focus:shadow-[0_0_20px_rgba(15,90,110,0.8)] [color-scheme:dark]"
-              />
+            <div className="space-y-4">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <label className="text-sm font-medium text-white/70">
+                  Select a date on the luxury summit calendar
+                </label>
+                {/* Quick Date Selectors */}
+                <div className="flex items-center gap-1.5 flex-wrap">
+                  {[
+                    { label: 'Today', daysOffset: 0 },
+                    { label: 'Tomorrow', daysOffset: 1 },
+                    { label: 'This Weekend', daysOffset: (6 - new Date().getDay() + 7) % 7 },
+                  ].map((chip) => {
+                    const target = new Date()
+                    target.setDate(target.getDate() + chip.daysOffset)
+                    const iso = target.toISOString().split('T')[0]
+                    const isActive = query === iso
+                    return (
+                      <button
+                        key={chip.label}
+                        type="button"
+                        onClick={() => {
+                          setQuery(iso)
+                          setCalendarViewDate(target)
+                        }}
+                        className={`rounded-full px-2.5 py-1 text-[11px] font-semibold transition cursor-pointer border ${
+                          isActive
+                            ? 'bg-[#DF9638] text-[#070D14] border-[#DF9638]'
+                            : 'border-white/10 bg-white/[0.04] text-white/70 hover:bg-white/[0.08] hover:text-white'
+                        }`}
+                      >
+                        {chip.label}
+                      </button>
+                    )
+                  })}
+                  {query && (
+                    <button
+                      type="button"
+                      onClick={() => setQuery('')}
+                      className="rounded-full px-2 py-1 text-[10px] text-white/40 hover:text-white cursor-pointer"
+                    >
+                      Clear
+                    </button>
+                  )}
+                </div>
+              </div>
+
+              {/* Luxury Calendar Container */}
+              <div className="rounded-2xl border border-white/10 bg-[#070D14] p-4 sm:p-5 shadow-inner">
+                {/* Calendar Header */}
+                <div className="flex items-center justify-between mb-4 pb-3 border-b border-white/[0.08]">
+                  <button
+                    type="button"
+                    onClick={() => setCalendarViewDate((d) => new Date(d.getFullYear(), d.getMonth() - 1, 1))}
+                    className="flex h-8 w-8 items-center justify-center rounded-lg border border-white/10 bg-white/[0.04] text-white/70 hover:bg-white/[0.08] hover:text-white transition cursor-pointer"
+                  >
+                    <ChevronLeft className="h-4 w-4" />
+                  </button>
+
+                  <div className="flex items-center gap-2">
+                    <CalendarDays className="h-4 w-4 text-[#DF9638]" />
+                    <span className="font-display text-sm font-bold tracking-widest text-[#E5DAC8] uppercase">
+                      {calendarViewDate.toLocaleString('default', { month: 'long' })} {calendarViewDate.getFullYear()}
+                    </span>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => setCalendarViewDate((d) => new Date(d.getFullYear(), d.getMonth() + 1, 1))}
+                    className="flex h-8 w-8 items-center justify-center rounded-lg border border-white/10 bg-white/[0.04] text-white/70 hover:bg-white/[0.08] hover:text-white transition cursor-pointer"
+                  >
+                    <ChevronRight className="h-4 w-4" />
+                  </button>
+                </div>
+
+                {/* Days of Week Header */}
+                <div className="grid grid-cols-7 gap-1 text-center mb-2">
+                  {['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'].map((day) => (
+                    <span key={day} className="text-[10px] font-bold tracking-wider text-white/40 py-1">
+                      {day}
+                    </span>
+                  ))}
+                </div>
+
+                {/* Days Grid */}
+                {(() => {
+                  const year = calendarViewDate.getFullYear()
+                  const month = calendarViewDate.getMonth()
+                  const firstDay = new Date(year, month, 1).getDay()
+                  const totalDays = new Date(year, month + 1, 0).getDate()
+                  const cells = []
+
+                  for (let i = 0; i < firstDay; i++) {
+                    cells.push(null)
+                  }
+                  for (let d = 1; d <= totalDays; d++) {
+                    cells.push(d)
+                  }
+
+                  return (
+                    <div className="grid grid-cols-7 gap-1 sm:gap-1.5">
+                      {cells.map((day, idx) => {
+                        if (!day) return <div key={`pad-${idx}`} className="h-9 sm:h-10" />
+                        const cellIso = `${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`
+                        const isSelected = query === cellIso
+                        const hasEvent = events.some((e) => {
+                          if (!e.startDate) return false
+                          const ed = new Date(e.startDate)
+                          return ed.getFullYear() === year && ed.getMonth() === month && ed.getDate() === day
+                        })
+
+                        return (
+                          <button
+                            key={cellIso}
+                            type="button"
+                            onClick={() => setQuery(cellIso)}
+                            className={`relative flex h-9 sm:h-10 flex-col items-center justify-center rounded-xl text-xs font-semibold transition-all cursor-pointer ${
+                              isSelected
+                                ? 'bg-gradient-to-r from-[#DF9638] to-[#E5DAC8] text-[#070D14] shadow-[0_0_15px_rgba(223,150,56,0.5)] font-bold scale-105 z-10'
+                                : 'text-white/80 hover:bg-white/[0.08] hover:text-white border border-transparent hover:border-white/10'
+                            }`}
+                          >
+                            <span>{day}</span>
+                            {hasEvent && !isSelected && (
+                              <span className="absolute bottom-1 h-1 w-1 rounded-full bg-[#DF9638]" />
+                            )}
+                          </button>
+                        )
+                      })}
+                    </div>
+                  )
+                })()}
+
+                {/* Selected Date Indicator */}
+                {query && (
+                  <div className="mt-4 pt-3 border-t border-white/[0.08] flex items-center justify-between text-xs text-white/70">
+                    <span>Target Date: <strong className="text-[#E5DAC8]">{new Date(query + 'T00:00:00').toLocaleDateString('default', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })}</strong></span>
+                    <span className="text-[11px] text-[#DF9638]">Ready to scan</span>
+                  </div>
+                )}
+              </div>
             </div>
           )}
 

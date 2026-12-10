@@ -48,6 +48,16 @@ const eventSchema = new Schema(
       type: Number,
       default: null
     },
+    // Waitlist entries — without this path strict mode strips entries on save
+    waitlistEntries: [{
+      email: { type: String, required: true },
+      name: { type: String, default: '' },
+      waitlistNumber: { type: Number },
+      position: { type: Number },
+      joinedAt: { type: Date, default: Date.now },
+      status: { type: String, enum: ['pending', 'approved', 'declined'], default: 'pending' },
+      boosted: { type: Boolean, default: false },
+    }],
     // Invitation tracking
     invitedEmails: [{
       email: { type: String },
@@ -57,10 +67,15 @@ const eventSchema = new Schema(
     }],
     organizer: { type: Schema.Types.ObjectId, ref: "User", required: true },
     remindersSent: { type: Boolean, default: false },
+    reminders1DaySent: { type: Boolean, default: false },
   },
   { timestamps: true }
 )
 
 eventSchema.index({ status: 1, startDate: 1 })
+eventSchema.index({ status: 1, startDate: -1 }) // For past/upcoming event filtering
+eventSchema.index({ status: 1, organizer: 1, startDate: 1 })
+eventSchema.index({ organizer: 1, startDate: 1 })
+// slug has unique: true, which automatically creates an index
 
 export default mongoose.model("Event", eventSchema)

@@ -98,9 +98,9 @@ export async function sendOTP(userId, email, purpose = 'login verification', ign
 
   const rawOtp = generateOTP()
   const hashedOtp = hashOTP(rawOtp)
-  const otpExpires = new Date(Date.now() + 5 * 60 * 1000) // 5 minutes
+  const otpExpires = new Date(Date.now() + 5 * 60 * 1000) // 5 minutes validity per requirements
 
-  // Immediately overwrites previous OTP so previous code becomes invalid
+  // Immediately overwrites previous OTP so previous code becomes revoked and invalid
   await User.findByIdAndUpdate(userId, {
     otp: hashedOtp,
     otpExpires,
@@ -109,37 +109,66 @@ export async function sendOTP(userId, email, purpose = 'login verification', ign
 
   const subject = `🔐 Your Encore ${purpose === 'login' ? 'Login' : 'Verification'} Code: ${rawOtp}`
   const html = `
-    <div style="background-color: #070D14; color: #E5DAC8; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; max-width: 580px; margin: 0 auto; padding: 40px 28px; border-radius: 20px; border: 1px solid rgba(255,255,255,0.08);">
-      <div style="text-align: center; margin-bottom: 30px;">
-        <span style="font-size: 24px; font-weight: 900; letter-spacing: 0.15em; color: #E5DAC8;">✦ ENCORE ✦</span>
-        <p style="font-size: 11px; text-transform: uppercase; letter-spacing: 0.2em; color: #DF9638; margin-top: 4px; font-weight: 700;">Security & Two-Factor Authentication</p>
-      </div>
-
-      <div style="background: rgba(14, 26, 38, 0.8); border: 1px solid rgba(223, 150, 56, 0.3); border-radius: 16px; padding: 32px 24px; text-align: center; margin-bottom: 26px;">
-        <p style="font-size: 14px; color: rgba(255,255,255,0.7); margin-bottom: 16px; line-height: 1.5;">
-          Use the 6-digit verification code below to complete your sign-in to the Encore platform.
-        </p>
-
-        <div style="display: inline-block; background: #070D14; border: 2px solid #DF9638; border-radius: 14px; padding: 16px 36px; margin: 12px 0;">
-          <span style="font-family: 'Courier New', Courier, monospace; font-size: 38px; font-weight: 900; letter-spacing: 10px; color: #DF9638;">
-            ${rawOtp}
-          </span>
-        </div>
-
-        <p style="font-size: 12px; color: rgba(229, 218, 200, 0.6); margin-top: 14px;">
-          ⏱ This code expires in <strong style="color: #E5DAC8;">5 minutes</strong>.
-        </p>
-      </div>
-
-      <div style="border-top: 1px solid rgba(255,255,255,0.06); padding-top: 20px; text-align: center; font-size: 11px; color: rgba(255,255,255,0.4);">
-        <p style="margin: 0 0 6px;">If you did not request this code, your account credentials may have been entered. Please change your password immediately.</p>
-        <p style="margin: 0; font-family: monospace;">Encrypted TLS 1.3 · Encore Enterprise Security</p>
-      </div>
-    </div>
+    <!doctype html>
+    <html lang="en">
+    <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>${subject}</title>
+    <style>
+      body { background: #05090D; color: #E2E8F0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; margin: 0; padding: 0; -webkit-text-size-adjust: 100%; }
+      table { border-collapse: collapse; }
+      .wrapper { width: 100%; max-width: 580px; margin: 0 auto; padding: 24px 16px; }
+      .accent-bar { height: 4px; background: linear-gradient(90deg, #0F5A6E 0%, #DF9638 50%, #C88A48 100%); border-radius: 4px 4px 0 0; }
+      .brand-header { padding: 20px 0 16px; text-align: center; }
+      .brand-logo { color: #DF9638; font-size: 22px; font-weight: 900; letter-spacing: 0.18em; }
+      .brand-sub { color: #64748B; font-size: 10px; text-transform: uppercase; letter-spacing: 0.22em; margin-top: 4px; font-weight: 700; }
+      .card { background: #0E1720; border: 1px solid #1E3040; border-radius: 16px; padding: 28px 16px; text-align: center; margin-bottom: 20px; }
+      .card p { font-size: 14px; color: #94A3B8; margin: 0 0 16px; line-height: 1.5; }
+      .otp-box { display: block; width: 100%; max-width: 260px; margin: 16px auto; background: #070D14; border: 2px solid #DF9638; border-radius: 12px; padding: 14px 8px; text-align: center; box-sizing: border-box; }
+      .otp-code { font-family: 'Courier New', Courier, monospace; font-size: 28px; font-weight: 900; letter-spacing: 5px; color: #DF9638; display: inline-block; word-break: break-all; }
+      .footer { border-top: 1px solid #162432; padding-top: 16px; text-align: center; font-size: 11px; color: #64748B; }
+      .footer p { margin: 0 0 6px; }
+      @media only screen and (max-width: 480px) { .wrapper { padding: 20px 12px; } .card { padding: 24px 14px; } .otp-code { font-size: 24px; letter-spacing: 3px; } }
+    </style>
+    </head>
+    <body>
+    <table role="presentation" width="100%" bgcolor="#05090D" cellpadding="0" cellspacing="0"><tr><td align="center">
+      <table role="presentation" class="wrapper" width="100%" cellpadding="0" cellspacing="0" style="width:100%;max-width:580px;margin:0 auto;padding:24px 16px;">
+        <tr><td class="accent-bar" style="height:4px;background:linear-gradient(90deg, #0F5A6E 0%, #DF9638 50%, #C88A48 100%);"></td></tr>
+        <tr>
+          <td class="brand-header" style="padding:20px 0 16px;text-align:center;">
+            <div class="brand-logo" style="color:#DF9638;font-size:22px;font-weight:900;letter-spacing:0.18em;">❖ ENCORE</div>
+            <div class="brand-sub" style="color:#64748B;font-size:10px;text-transform:uppercase;letter-spacing:0.22em;margin-top:4px;font-weight:700;">Security & Two-Factor Authentication</div>
+          </td>
+        </tr>
+        <tr>
+          <td class="card" style="background:#0E1720;border:1px solid #1E3040;border-radius:16px;padding:28px 16px;text-align:center;margin-bottom:20px;">
+            <p style="font-size:14px;color:#94A3B8;margin:0 0 16px;line-height:1.5;">Use the 6-digit verification code below to complete your sign-in to the Encore platform.</p>
+            <div class="otp-box" style="display:block;width:100%;max-width:260px;margin:16px auto;background:#070D14;border:2px solid #DF9638;border-radius:12px;padding:14px 8px;text-align:center;box-sizing:border-box;">
+              <span class="otp-code" style="font-family:'Courier New',Courier,monospace;font-size:28px;font-weight:900;letter-spacing:5px;color:#DF9638;display:inline-block;word-break:break-all;">${rawOtp}</span>
+            </div>
+            <p style="font-size:12px;color:#94A3B8;margin:14px 0 0;">⏱ This code expires in <strong style="color:#DF9638;">5 minutes</strong>.<br/><span style="font-size:11px;color:#64748B;">Requesting a new code automatically revokes any previous codes.</span></p>
+          </td>
+        </tr>
+        <tr>
+          <td class="footer" style="border-top:1px solid #162432;padding-top:16px;text-align:center;font-size:11px;color:#64748B;">
+            <p style="margin:0 0 6px;">If you did not request this code, your account credentials may have been entered. Please change your password immediately.</p>
+            <p style="margin:0;font-family:monospace;">Encrypted TLS 1.3 · Encore Enterprise Security</p>
+          </td>
+        </tr>
+      </table>
+    </td></tr></table>
+    </body>
+    </html>
   `
-  const text = `Your Encore verification code is ${rawOtp}. Valid for 5 minutes.`
+  const text = `Your Encore verification code is ${rawOtp}. Valid for 5 minutes. Requesting a new code revokes previous codes.`
 
-  await sendEmail({ to: email, subject, html, text })
+  // Fire-and-forget: OTP is already persisted above, so the HTTP response must
+  // not wait on SMTP latency (sendMail can take several seconds).
+  sendEmail({ to: email, subject, html, text }).catch((err) => {
+    console.error('[otp] email send failed:', err.message)
+  })
   return rawOtp
 }
 

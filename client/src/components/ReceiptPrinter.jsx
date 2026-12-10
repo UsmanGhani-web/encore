@@ -75,6 +75,7 @@ export default function ReceiptPrinter({
   paymentMethod = 'card',
   autoStart = true,
   onFinish,
+  compact = false,
 }) {
   const [status, setStatus] = useState('idle') // idle | printing | printed | tearing
   const [bwMode, setBwMode] = useState(false)
@@ -140,7 +141,7 @@ export default function ReceiptPrinter({
       aria-busy={status === 'printing' || status === 'tearing'}
       className="mx-auto w-full max-w-[400px] rounded-2xl bg-[#0A1117] px-3 py-3 sm:px-4 select-none"
     >
-      <div className="relative mx-auto max-h-[400px] overflow-hidden px-2 pt-1">
+      <div className={`relative mx-auto ${compact ? 'max-h-[330px]' : 'max-h-[400px]'} overflow-hidden px-2 pt-1`}>
         {/* Compact 3D printer shell and feed slot */}
         <div className="relative z-20 mx-auto flex h-[54px] w-full max-w-[330px] items-center justify-center rounded-[15px] border border-white/20 bg-gradient-to-b from-[#4A4A4A] to-[#2C2C2C] shadow-[0_10px_22px_rgba(0,0,0,0.38),inset_0_1px_2px_rgba(255,255,255,0.2)]">
           <span className="absolute left-1/2 top-[7px] h-[2px] w-2/3 -translate-x-1/2 rounded-full bg-[#C88A48] shadow-[0_0_8px_rgba(200,138,72,0.3)]" />
@@ -154,7 +155,7 @@ export default function ReceiptPrinter({
         </div>
 
         {/* Paper feeds from behind the slot and stays within the 400px stage. */}
-        <div className="relative z-10 mx-auto -mt-1 flex max-h-[330px] min-h-[205px] justify-center overflow-hidden [perspective:900px]">
+        <div className={`relative z-10 mx-auto -mt-1 flex ${compact ? 'max-h-[290px] min-h-[230px]' : 'max-h-[330px] min-h-[205px]'} justify-center overflow-hidden [perspective:900px]`}>
           <AnimatePresence initial={false}>
             {status !== 'idle' && (
               <motion.article
@@ -162,10 +163,10 @@ export default function ReceiptPrinter({
                 initial={{ y: '-100%', opacity: 0.65, rotateX: -3 }}
                 animate={
                   status === 'tearing'
-                    ? { y: 22, rotate: 3, opacity: 1, rotateX: 0 }
+                    ? { y: 42, rotate: 7, x: 10, opacity: 1, rotateX: 2 }
                     : status === 'torn'
-                    ? { y: 24, rotate: 2, opacity: 1, rotateX: 0 }
-                    : { y: 0, rotate: 0, opacity: 1, rotateX: 0 }
+                    ? { y: 45, rotate: 6, x: 8, opacity: 1, rotateX: 0 }
+                    : { y: 0, rotate: 0, x: 0, opacity: 1, rotateX: 0 }
                 }
                 exit={{ opacity: 0, y: -40, transition: { duration: reduceMotion ? 0 : 0.18 } }}
                 transition={
@@ -173,7 +174,7 @@ export default function ReceiptPrinter({
                     ? { duration: reduceMotion ? 0 : 0.65, ease: [0.23, 1, 0.32, 1] }
                     : { duration: reduceMotion ? 0 : 1.3, ease: [0.23, 1, 0.32, 1] }
                 }
-                className={`relative my-0.5 w-full max-w-[290px] self-start overflow-hidden border border-black/10 px-5 pb-4 pt-5 text-left shadow-[0_16px_30px_rgba(0,0,0,0.35)] ${
+                className={`relative my-0.5 w-full max-w-[290px] self-start overflow-hidden border border-black/10 ${compact ? 'px-4 pb-3 pt-4' : 'px-5 pb-4 pt-5'} text-left shadow-[0_16px_30px_rgba(0,0,0,0.35)] ${
                   bwMode ? 'grayscale' : ''
                 }`}
                 style={{ backgroundColor: paperColor }}
@@ -263,7 +264,7 @@ export default function ReceiptPrinter({
         {status === 'printing' ? 'Printing receipt.' : status === 'printed' ? 'Receipt ready.' : status === 'tearing' ? 'Tearing receipt.' : 'Printer ready.'}
       </p>
 
-      <div className="relative z-30 mt-3 flex flex-wrap items-center justify-center gap-1.5 rounded-full border border-white/10 bg-[#17212A] p-1.5 shadow-[0_8px_24px_rgba(0,0,0,0.28)]">
+      <div className={`relative z-30 mt-3 flex flex-wrap items-center justify-center gap-1.5 rounded-full border border-white/10 bg-[#17212A] ${compact ? 'p-1' : 'p-1.5'} shadow-[0_8px_24px_rgba(0,0,0,0.28)]`}>
         <ActionButton
           label="Print receipt"
           disabled={status === 'printing' || status === 'printed' || status === 'tearing'}

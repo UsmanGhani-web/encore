@@ -18,5 +18,9 @@ export default defineConfig({
         singleFork: true,
       },
     },
+    // Set NODE_ENV=test to disable rate limiting during tests
+    env: {
+      NODE_ENV: 'test',
+    },
   },
 })

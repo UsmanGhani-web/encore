@@ -111,6 +111,35 @@ export default function Login() {
       const user = response
       setSuccessAnim(true)
       setTimeout(() => {
+        // Auto-restore pending cart intent (from unauthenticated Buy Pass click)
+        if (user.role === 'attendee') {
+          try {
+            const pending = JSON.parse(localStorage.getItem('encore:pending_cart') || 'null')
+            if (pending?.eventId && pending?.tierId) {
+              const cartStr = localStorage.getItem('encore-ticket-cart-v1') || '[]'
+              const cart = JSON.parse(cartStr)
+              const exists = cart.some(i => i.eventId === pending.eventId)
+              if (!exists) {
+                cart.push({
+                  eventId: pending.eventId,
+                  eventTitle: '',
+                  eventDate: '',
+                  venue: '',
+                  currency: 'USD',
+                  eventTicketPrice: 0,
+                  tierId: pending.tierId,
+                  tierName: pending.tierName || 'General Pass',
+                  unitPrice: Number(pending.tierPrice) || 0,
+                  quantity: 1,
+                })
+                localStorage.setItem('encore-ticket-cart-v1', JSON.stringify(cart))
+              }
+              localStorage.removeItem('encore:pending_cart')
+              navigate('/cart', { replace: true })
+              return
+            }
+          } catch { /* ignore */ }
+        }
         const redirectTo = location.state?.from ?? roleMeta[user.role]?.base ?? '/'
         navigate(redirectTo, { replace: true })
       }, 650)
@@ -129,6 +158,23 @@ export default function Login() {
       const user = await verifyOTP(otpUserId, otp)
       // Fast, snappy redirect after successful verification
       setTimeout(() => {
+        // Auto-restore pending cart intent
+        if (user.role === 'attendee') {
+          try {
+            const pending = JSON.parse(localStorage.getItem('encore:pending_cart') || 'null')
+            if (pending?.eventId && pending?.tierId) {
+              const cartStr = localStorage.getItem('encore-ticket-cart-v1') || '[]'
+              const cart = JSON.parse(cartStr)
+              if (!cart.some(i => i.eventId === pending.eventId)) {
+                cart.push({ eventId: pending.eventId, eventTitle: '', eventDate: '', venue: '', currency: 'USD', eventTicketPrice: 0, tierId: pending.tierId, tierName: pending.tierName || 'General Pass', unitPrice: Number(pending.tierPrice) || 0, quantity: 1 })
+                localStorage.setItem('encore-ticket-cart-v1', JSON.stringify(cart))
+              }
+              localStorage.removeItem('encore:pending_cart')
+              navigate('/cart', { replace: true })
+              return
+            }
+          } catch { /* ignore */ }
+        }
         const redirectTo = location.state?.from ?? roleMeta[user.role]?.base ?? '/'
         navigate(redirectTo, { replace: true })
       }, 350)

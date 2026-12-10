@@ -4,7 +4,7 @@ import { motion } from 'framer-motion'
 import { 
   ClipboardList, MapPinned, MessageSquare, FileCheck2, 
   Sparkles, Plus, Store, CheckCircle2, Clock, ShieldCheck, 
-  ArrowRight, Layers, FileText, Building2
+  ArrowRight, Layers, FileText, Building2, ShieldAlert
 } from 'lucide-react'
 import { api } from '@/lib/api'
 import { useAuth } from '@/context/AuthContext'
@@ -17,6 +17,18 @@ import { LoadingState } from '@/components/common/AsyncState'
 
 export default function ExhibitorOverview() {
   const { user } = useAuth()
+  
+  if (user?.role !== 'exhibitor' && user?.role !== 'admin') {
+    return (
+      <div className="flex min-h-[60vh] items-center justify-center">
+        <div className="text-center">
+          <ShieldAlert className="h-12 w-12 text-rose-500 mx-auto mb-4" />
+          <h2 className="text-xl font-bold text-white mb-2">Access Denied</h2>
+          <p className="text-white/60">This panel is only accessible to exhibitors and administrators.</p>
+        </div>
+      </div>
+    )
+  }
   const { unreadCount } = useNotifications()
   const [applications, setApplications] = useState(null)
   const [boothCount, setBoothCount] = useState(0)

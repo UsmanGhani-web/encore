@@ -1,8 +1,9 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { Eye, EyeOff, Mail, Lock, Users, User, Building2, CheckCircle2 } from 'lucide-react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { useAuth, ApiError } from '@/context/AuthContext'
+import { api } from '@/lib/api'
 import { roleMeta } from '@/config/navigation'
 import AuthLayout from '@/layouts/AuthLayout'
 import Field, { Input, Select } from '@/components/common/Field'
@@ -28,6 +29,19 @@ export default function Register() {
   const [loading, setLoading] = useState(false)
   const [registrationComplete, setRegistrationComplete] = useState(false)
   const [shake, setShake] = useState(false)
+  const [organizerRegAllowed, setOrganizerRegAllowed] = useState(true)
+
+  useEffect(() => {
+    let mounted = true
+    api.get('/settings/public')
+      .then((data) => {
+        if (mounted && data?.settings) {
+          setOrganizerRegAllowed(data.settings.allowOrganizerRegistration !== false)
+        }
+      })
+      .catch(() => {})
+    return () => { mounted = false }
+  }, [])
 
   function update(field) {
     return (e) => {
@@ -70,6 +84,10 @@ export default function Register() {
 
     if (form.role === 'exhibitor' && !form.companyName.trim()) {
       errs.companyName = 'Company name is required for exhibitors.'
+    }
+
+    if (form.role === 'organizer' && !organizerRegAllowed) {
+      errs.role = 'New organizer registrations are currently closed by platform administrators.'
     }
 
     return errs
@@ -220,7 +238,6 @@ export default function Register() {
         <Field
           label="I am a…"
           htmlFor="role"
-          icon={<Users className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />}
         >
           <Select id="role" value={form.role} onChange={update('role')}>
             {roleOptions.map((opt) => (
@@ -249,9 +266,15 @@ export default function Register() {
         )}
 
         {form.role === 'organizer' && (
-          <p className="rounded-xl bg-[var(--color-status-pending-bg)] px-3.5 py-2.5 text-xs text-[var(--color-status-pending)]">
-            Organizer accounts need admin approval before you can publish events.
-          </p>
+          !organizerRegAllowed ? (
+            <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-3.5 text-xs text-amber-300">
+              New organizer registrations are currently closed by platform administrators. Please choose Attendee or Exhibitor, or contact support.
+            </div>
+          ) : (
+            <p className="rounded-xl bg-[var(--color-status-pending-bg)] px-3.5 py-2.5 text-xs text-[var(--color-status-pending)]">
+              Organizer accounts need admin approval before you can publish events.
+            </p>
+          )
         )}
 
         {error && (

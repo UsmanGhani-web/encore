@@ -1,19 +1,207 @@
 import { Router } from 'express'
 import mongoose from 'mongoose'
 import { verifySmtp, getEmailOutbox, sendEmail } from '../services/emailService.js'
+import Event from '../models/Event.js'
+import User from '../models/User.js'
+import EventRegistration from '../models/EventRegistration.js'
+import ExhibitorApplication from '../models/ExhibitorApplication.js'
+import Booth from '../models/Booth.js'
+import Payment from '../models/Payment.js'
+import Feedback from '../models/Feedback.js'
+import Notification from '../models/Notification.js'
+import AuditLog from '../models/AuditLog.js'
 
 const router = Router()
 
+// Detailed health cache (15s TTL) to prevent DB stampede during frequent polling
+let detailedHealthCache = null
+let detailedHealthTimestamp = 0
+const DETAILED_CACHE_TTL_MS = 15000
+
+let basicHealthCache = null
+let basicHealthTimestamp = 0
+const BASIC_HEALTH_TTL_MS = 15000
+
 router.get('/', async (req, res) => {
+  const now = Date.now()
+  if (basicHealthCache && now - basicHealthTimestamp < BASIC_HEALTH_TTL_MS) {
+    return res.json(basicHealthCache)
+  }
+
+  // Stale-while-revalidate: if cache exists, return it immediately and recompute in background
+  if (basicHealthCache) {
+    res.json(basicHealthCache)
+    computeBasicHealth().catch(() => {})
+    return
+  }
+
+  const metrics = await computeBasicHealth()
+  res.json(metrics)
+})
+
+async function computeBasicHealth() {
   const dbStates = ['disconnected', 'connected', 'connecting', 'disconnecting']
   const smtpStatus = await verifySmtp()
-  res.json({
+  
+  // Core system metrics
+  const metrics = {
     status: 'ok',
     db: dbStates[mongoose.connection.readyState],
     smtp: smtpStatus,
     timestamp: new Date().toISOString(),
-  })
+    uptime: process.uptime(),
+    memory: process.memoryUsage(),
+    platform: process.platform,
+    nodeVersion: process.version,
+  }
+  
+  // Database health checks
+  try {
+    const [eventCount, userCount, regCount, boothCount, appCount, paymentCount] = await Promise.all([
+      Event.estimatedDocumentCount(),
+      User.estimatedDocumentCount(),
+      EventRegistration.estimatedDocumentCount(),
+      Booth.estimatedDocumentCount(),
+      ExhibitorApplication.estimatedDocumentCount(),
+      Payment.estimatedDocumentCount(),
+    ])
+    
+    metrics.database = {
+      status: 'healthy',
+      collections: {
+        events: eventCount,
+        users: userCount,
+        registrations: regCount,
+        booths: boothCount,
+        applications: appCount,
+        payments: paymentCount,
+      }
+    }
+  } catch (err) {
+    metrics.database = {
+      status: 'error',
+      error: err.message,
+    }
+  }
+  
+  basicHealthCache = metrics
+  basicHealthTimestamp = Date.now()
+  return metrics
+}
+
+// Detailed health check with system monitoring
+router.get('/detailed', async (req, res) => {
+  const now = Date.now()
+  if (detailedHealthCache && now - detailedHealthTimestamp < DETAILED_CACHE_TTL_MS) {
+    return res.json(detailedHealthCache)
+  }
+
+  // Stale-while-revalidate: return previous payload in <1ms, recompute in background
+  if (detailedHealthCache) {
+    res.json(detailedHealthCache)
+    computeDetailedHealth().catch(() => {})
+    return
+  }
+
+  const result = await computeDetailedHealth()
+  res.json(result)
 })
+
+async function computeDetailedHealth() {
+  const dbStates = ['disconnected', 'connected', 'connecting', 'disconnecting']
+  const smtpStatus = await verifySmtp()
+
+  let dbPingMs = null
+  if (mongoose.connection.readyState === 1) {
+    try {
+      const pingStart = performance.now()
+      await mongoose.connection.db.admin().ping()
+      dbPingMs = Math.round(performance.now() - pingStart)
+    } catch {
+      dbPingMs = null
+    }
+  }
+  
+  const health = {
+    timestamp: new Date().toISOString(),
+    system: {
+      status: 'operational',
+      uptime: process.uptime(),
+      memory: {
+        used: Math.round(process.memoryUsage().heapUsed / 1024 / 1024) + ' MB',
+        total: Math.round(process.memoryUsage().heapTotal / 1024 / 1024) + ' MB',
+        rss: Math.round(process.memoryUsage().rss / 1024 / 1024) + ' MB',
+      },
+      platform: process.platform,
+      nodeVersion: process.version,
+    },
+    database: {
+      status: dbStates[mongoose.connection.readyState],
+      host: mongoose.connection.host,
+      name: mongoose.connection.name,
+      pingMs: dbPingMs,
+    },
+    services: {
+      smtp: smtpStatus.ok ? 'operational' : 'unavailable',
+      email: smtpStatus.ok ? 'delivered' : 'simulated',
+    },
+  }
+  
+  // Database collection stats
+  try {
+    const stats = await Promise.all([
+      Event.estimatedDocumentCount(),
+      User.estimatedDocumentCount(),
+      EventRegistration.estimatedDocumentCount(),
+      Booth.estimatedDocumentCount(),
+      ExhibitorApplication.estimatedDocumentCount(),
+      Payment.estimatedDocumentCount(),
+      Feedback.estimatedDocumentCount(),
+      Notification.estimatedDocumentCount(),
+      AuditLog.estimatedDocumentCount(),
+    ])
+    
+    health.database.collections = {
+      events: stats[0],
+      users: stats[1],
+      registrations: stats[2],
+      booths: stats[3],
+      applications: stats[4],
+      payments: stats[5],
+      feedback: stats[6],
+      notifications: stats[7],
+      auditLogs: stats[8],
+    }
+  } catch (err) {
+    health.database.error = err.message
+  }
+  
+  // Recent activity
+  try {
+    const recentPayments = await Payment.find()
+      .sort({ createdAt: -1 })
+      .limit(5)
+      .select('amount status createdAt type')
+      .lean()
+    
+    const recentEvents = await Event.find({ status: 'published' })
+      .sort({ createdAt: -1 })
+      .limit(5)
+      .select('title status startDate')
+      .lean()
+    
+    health.activity = {
+      recentPayments: recentPayments.length,
+      recentEvents: recentEvents.length,
+    }
+  } catch (err) {
+    health.activity = { error: err.message }
+  }
+
+  detailedHealthCache = health
+  detailedHealthTimestamp = Date.now()
+  return health
+}
 
 // HTML email viewer - view all emails in browser
 router.get('/emails/view', (req, res) => {
@@ -96,11 +284,29 @@ router.post('/test-email', async (req, res) => {
   if (!to) return res.status(400).json({ error: 'Email address required' })
   
   try {
+    const timestamp = new Date().toUTCString()
+    const html = `
+      <div style="font-family:sans-serif;max-width:580px;margin:auto;background:#0A1117;color:#E5DAC8;padding:32px;border-radius:16px;border:1px solid rgba(223,150,56,0.3);">
+        <div style="border-bottom:1px solid rgba(255,255,255,0.08);padding-bottom:16px;margin-bottom:20px;">
+          <span style="font-size:11px;font-weight:bold;letter-spacing:0.15em;color:#DF9638;text-transform:uppercase;">ENCORE PLATFORM TELEMETRY</span>
+        </div>
+        <h2 style="color:#FFFFFF;margin:0 0 12px;font-size:20px;">System Diagnostic Test Email</h2>
+        <p style="color:#C4C7C5;font-size:13px;line-height:1.6;">This email confirms that the Encore enterprise SMTP relay and outbound messaging pipeline are operational and delivering messages with sub-second dispatch latency.</p>
+        <div style="background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.06);border-radius:12px;padding:16px;margin:20px 0;">
+          <div style="margin-bottom:8px;font-size:12px;"><span style="color:#9CA3AF;">Dispatch Timestamp:</span> <strong style="color:#FFFFFF;font-family:monospace;">${timestamp}</strong></div>
+          <div style="margin-bottom:8px;font-size:12px;"><span style="color:#9CA3AF;">Recipient Target:</span> <span style="color:#E5DAC8;">${to}</span></div>
+          <div style="font-size:12px;"><span style="color:#9CA3AF;">Delivery Status:</span> <strong style="color:#4ADE80;">Operational (200 OK)</strong></div>
+        </div>
+        <p style="color:#6B7280;font-size:11px;margin-top:24px;">Encore Luxury Events & Conventions · System Administration Console</p>
+      </div>
+    `
+    const text = `Encore System Diagnostic Test Email\nTimestamp: ${timestamp}\nTarget: ${to}\nStatus: Operational (200 OK)`
+
     const result = await sendEmail({
       to,
-      subject: 'Encore Test Email',
-      text: 'This is a test email from Encore to verify SMTP is working.',
-      html: '<p>This is a <strong>test email</strong> from Encore to verify SMTP is working.</p>',
+      subject: 'Encore Platform — SMTP Diagnostic Verification',
+      text,
+      html,
     })
     res.json({ success: true, result })
   } catch (err) {

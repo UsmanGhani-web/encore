@@ -11,16 +11,43 @@ import { CalendarClock, Plus, X, Users, Edit2, Check, AlertCircle, CheckCircle2,
 import { sanitizeNumericInput } from '@/lib/numericInput'
 import { motion, AnimatePresence } from 'framer-motion'
 import LuxuryCalendar from '@/components/common/LuxuryCalendar'
+import PremiumDateTimePicker from '@/components/common/PremiumDateTimePicker'
 
 const emptyForm = { title: '', description: '', speaker: '', speakerImage: '', room: '', startTime: '', endTime: '', capacity: '' }
+
+const FORM_STORAGE_KEY = 'schedule_draft_form'
+
+function loadDraftForm() {
+  try {
+    const saved = localStorage.getItem(FORM_STORAGE_KEY)
+    if (saved) return JSON.parse(saved)
+  } catch {}
+  return emptyForm
+}
+
+function saveDraftForm(form) {
+  try {
+    localStorage.setItem(FORM_STORAGE_KEY, JSON.stringify(form))
+  } catch {}
+}
+
+function clearDraftForm() {
+  try {
+    localStorage.removeItem(FORM_STORAGE_KEY)
+  } catch {}
+}
 
 // Validate datetime is not in the past (allows any time today or future)
 function isPastDate(dateString) {
   if (!dateString) return false
   const date = new Date(dateString)
+  if (isNaN(date.getTime())) return false
   const startOfToday = new Date()
   startOfToday.setHours(0, 0, 0, 0)
-  return date < startOfToday
+  const dateMidnight = new Date(date)
+  dateMidnight.setHours(0, 0, 0, 0)
+  // Only strictly previous days are considered past; any time on today is permitted
+  return dateMidnight.getTime() < startOfToday.getTime()
 }
 
 // Local ISO string for datetime-local min attribute (starts at 00:00 today)
@@ -43,7 +70,7 @@ export default function OrganizerSchedule() {
   const [sessions, setSessions] = useState(null)
   const [error, setError] = useState('')
   const [formError, setFormError] = useState('')
-  const [form, setForm] = useState(emptyForm)
+  const [form, setForm] = useState(() => loadDraftForm())
   const [showForm, setShowForm] = useState(false)
   const [saving, setSaving] = useState(false)
   const [busyId, setBusyId] = useState(null)
@@ -51,8 +78,47 @@ export default function OrganizerSchedule() {
   const [editForm, setEditForm] = useState(emptyForm)
   const [shakeField, setShakeField] = useState(null)
   const [success, setSuccess] = useState(false)
+  const [toast, setToast] = useState(null) // { type: 'success'|'error'|'info', text }
+  const [editErrors, setEditErrors] = useState({})
   const [touched, setTouched] = useState({})
   const [viewMode, setViewMode] = useState('list') // 'list' | 'calendar'
+  const [calendarDate, setCalendarDate] = useState(null)
+
+  const showToast = (type, text) => {
+    setToast({ type, text })
+    setTimeout(() => setToast(null), 3000)
+  }
+
+  // Validate edit form — returns { errors, firstError }
+  const validateEditForm = (data) => {
+    const errors = {}
+    if (!data.title.trim()) errors.title = 'Session title cannot be blank'
+    if (!data.room.trim()) errors.room = 'Room cannot be blank'
+    if (!data.startTime) errors.startTime = 'Start time is required'
+    if (!data.endTime) errors.endTime = 'End time is required'
+    if (data.startTime && data.endTime && new Date(data.endTime) <= new Date(data.startTime)) {
+      errors.endTime = 'End time must be after start time'
+    }
+    if (data.capacity !== '' && parseInt(data.capacity, 10) < 1) {
+      errors.capacity = 'Capacity must be at least 1'
+    }
+    return errors
+  }
+
+  // Detect whether any field actually changed vs the original session
+  const hasChanges = (session, data) => {
+    const norm = (v) => (v ?? '').toString().trim()
+    return (
+      norm(data.title) !== norm(session.title) ||
+      norm(data.speaker) !== norm(session.speaker) ||
+      norm(data.speakerImage) !== norm(session.speakerImage) ||
+      norm(data.description) !== norm(session.description) ||
+      norm(data.room) !== norm(session.room) ||
+      norm(data.capacity) !== norm(session.capacity) ||
+      (data.startTime && new Date(data.startTime).getTime() !== new Date(session.startTime).getTime()) ||
+      (data.endTime && new Date(data.endTime).getTime() !== new Date(session.endTime).getTime())
+    )
+  }
 
   useEffect(() => {
     if (events && events.length > 0 && !eventId) setEventId(events[0]._id)
@@ -107,7 +173,9 @@ export default function OrganizerSchedule() {
   }
 
   const handleFieldChange = (field, value) => {
-    setForm((f) => ({ ...f, [field]: value }))
+    const newForm = { ...form, [field]: value }
+    setForm(newForm)
+    saveDraftForm(newForm)
     if (errors[field]) {
       setErrors((prev) => ({ ...prev, [field]: '' }))
     }
@@ -117,6 +185,7 @@ export default function OrganizerSchedule() {
   }
 
   const [errors, setErrors] = useState({})
+  const [payloadError, setPayloadError] = useState(false)
 
   async function createSession(e) {
     e.preventDefault()
@@ -140,8 +209,13 @@ export default function OrganizerSchedule() {
     }
     
     try {
-      await api.post(`/events/${eventId}/sessions`, form)
+      const payload = {
+        ...form,
+        capacity: form.capacity !== '' && form.capacity !== undefined ? Number(form.capacity) : undefined
+      }
+      await api.post(`/events/${eventId}/sessions`, payload)
       setForm(emptyForm)
+      clearDraftForm()
       setShowForm(false)
       setErrors({})
       setTouched({})
@@ -149,7 +223,13 @@ export default function OrganizerSchedule() {
       setTimeout(() => setSuccess(false), 2000)
       await load()
     } catch (err) {
-      setFormError(err instanceof ApiError ? err.message : 'Could not create session')
+      if (err instanceof ApiError && err.status === 413) {
+        setPayloadError(true)
+        setFormError('Request payload too large — try reducing image sizes or text fields')
+        setTimeout(() => setPayloadError(false), 500)
+      } else {
+        setFormError(err instanceof ApiError ? err.message : 'Could not create session')
+      }
     } finally {
       setSaving(false)
     }
@@ -169,27 +249,62 @@ export default function OrganizerSchedule() {
 
   function startEdit(session) {
     setEditingId(session._id)
+    setEditErrors({})
+    const toLocalInput = (d) => {
+      const pad = (n) => String(n).padStart(2, '0')
+      return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`
+    }
     setEditForm({
       title: session.title || '',
       description: session.description || '',
       speaker: session.speaker || '',
       speakerImage: session.speakerImage || '',
       room: session.room || '',
-      startTime: session.startTime ? new Date(session.startTime).toISOString().slice(0, 16) : '',
-      endTime: session.endTime ? new Date(session.endTime).toISOString().slice(0, 16) : '',
+      startTime: session.startTime ? toLocalInput(new Date(session.startTime)) : '',
+      endTime: session.endTime ? toLocalInput(new Date(session.endTime)) : '',
       capacity: session.capacity?.toString() || '',
     })
   }
 
   async function updateSession(sessionId) {
-    setBusyId(sessionId)
-    try {
-      await api.patch(`/events/${eventId}/sessions/${sessionId}`, editForm)
+    const session = (sessions || []).find((s) => s._id === sessionId)
+
+    // 1) Validate — block blank/invalid fields with clear messages
+    const validationErrors = validateEditForm(editForm)
+    if (Object.keys(validationErrors).length > 0) {
+      setEditErrors(validationErrors)
+      const firstError = Object.keys(validationErrors)[0]
+      setShakeField(`edit-${firstError}`)
+      setTimeout(() => setShakeField(null), 500)
+      showToast('error', `Cannot save: ${validationErrors[firstError]}`)
+      return
+    }
+
+    // 2) No-change detection — don't hit the API or show fake success
+    if (session && !hasChanges(session, editForm)) {
+      showToast('info', 'No changes made — session is already up to date.')
       setEditingId(null)
       setEditForm(emptyForm)
+      setEditErrors({})
+      return
+    }
+
+    setBusyId(sessionId)
+    try {
+      const payload = {
+        ...editForm,
+        capacity: editForm.capacity !== '' && editForm.capacity !== undefined ? Number(editForm.capacity) : undefined
+      }
+      await api.patch(`/events/${eventId}/sessions/${sessionId}`, payload)
+      setEditingId(null)
+      setEditForm(emptyForm)
+      setEditErrors({})
+      showToast('success', 'Session updated successfully!')
       await load()
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : 'Could not update session')
+      const msg = err instanceof ApiError ? err.message : 'Could not update session'
+      setEditErrors({ form: msg })
+      showToast('error', msg)
     } finally {
       setBusyId(null)
     }
@@ -224,21 +339,57 @@ export default function OrganizerSchedule() {
               <CalendarIcon className="h-3.5 w-3.5" /> Calendar
             </button>
           </div>
-          {eventId && (
-            <Button onClick={() => setShowForm((v) => !v)} variant={showForm ? 'outline' : 'primary'}>
-              {showForm ? (
-                <>
-                  <X className="h-4 w-4" strokeWidth={2} /> Cancel
-                </>
-              ) : (
-                <>
-                  <Plus className="h-4 w-4" strokeWidth={2} /> Add session
-                </>
-              )}
-            </Button>
-          )}
         </div>
       </div>
+
+      {/* Add Session — aligned right under the List/Calendar tabs */}
+      {eventId && (
+        <div className="flex justify-end">
+          <Button onClick={() => {
+            if (calendarDate) {
+              const d = new Date(calendarDate)
+              d.setHours(9, 0, 0, 0)
+              const e = new Date(d)
+              e.setHours(10, 0, 0, 0)
+              const pad = (n) => String(n).padStart(2, '0')
+              const toInput = (dt) => `${dt.getFullYear()}-${pad(dt.getMonth() + 1)}-${pad(dt.getDate())}T${pad(dt.getHours())}:${pad(dt.getMinutes())}`
+              setForm((f) => ({ ...f, startTime: toInput(d), endTime: toInput(e) }))
+            }
+            setShowForm((v) => !v)
+          }} variant={showForm ? 'outline' : 'primary'} size="sm">
+            {showForm ? (
+              <>
+                <X className="h-4 w-4" strokeWidth={2} /> Cancel
+              </>
+            ) : (
+              <>
+                <Plus className="h-4 w-4" strokeWidth={2} /> Add session
+              </>
+            )}
+          </Button>
+        </div>
+      )}
+
+      {/* Toast notifications */}
+      <AnimatePresence>
+        {toast && (
+          <motion.div
+            initial={{ opacity: 0, y: -16, scale: 0.95 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: -16, scale: 0.95 }}
+            className={`fixed top-6 left-1/2 z-50 flex -translate-x-1/2 items-center gap-2 rounded-xl border px-4 py-3 text-sm font-semibold shadow-2xl backdrop-blur-xl ${
+              toast.type === 'success'
+                ? 'border-emerald-500/40 bg-emerald-500/15 text-emerald-300'
+                : toast.type === 'error'
+                ? 'border-rose-500/40 bg-rose-500/15 text-rose-300'
+                : 'border-sky-500/40 bg-sky-500/15 text-sky-300'
+            }`}
+          >
+            {toast.type === 'success' ? <CheckCircle2 className="h-4 w-4" /> : toast.type === 'error' ? <AlertCircle className="h-4 w-4" /> : <CalendarClock className="h-4 w-4" />}
+            {toast.text}
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       {/* Success Animation */}
       <AnimatePresence>
@@ -262,7 +413,7 @@ export default function OrganizerSchedule() {
 
       {showForm && (
         <motion.div
-          animate={shakeField ? { x: [-10, 10, -8, 8, -4, 4, 0] } : {}}
+          animate={shakeField ? { x: [-10, 10, -8, 8, -4, 4, 0] } : payloadError ? { x: [-5, 5, -3, 3, 0] } : {}}
           transition={{ duration: 0.4 }}
         >
           <Card>
@@ -286,7 +437,7 @@ export default function OrganizerSchedule() {
 
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <Field label="Speaker Photo (Image URL or Upload)" htmlFor="speakerImage">
-                  <div className="flex items-center gap-2">
+                  <div className={`flex items-center gap-2 ${payloadError ? 'border-2 border-rose-500 rounded-xl p-1' : ''}`}>
                     {form.speakerImage ? (
                       <div className="flex items-center gap-2 flex-1 rounded-xl border border-white/15 bg-white/5 p-1.5 min-w-0">
                         <img
@@ -309,9 +460,9 @@ export default function OrganizerSchedule() {
                       <Input
                         id="speakerImage"
                         placeholder="https://... or upload photo"
-                        value=""
+                        value={form.speakerImage || ''}
                         onChange={(e) => handleFieldChange('speakerImage', e.target.value)}
-                        className="flex-1 truncate"
+                        className="flex-1 truncate max-w-full overflow-hidden"
                       />
                     )}
                     <label className="flex h-10 px-3 items-center justify-center rounded-xl border border-white/20 bg-white/5 hover:bg-white/10 cursor-pointer text-xs font-semibold text-white shrink-0">
@@ -332,7 +483,7 @@ export default function OrganizerSchedule() {
                   </div>
                 </Field>
                 <Field label="Description" htmlFor="description">
-                  <Textarea id="description" rows={1} placeholder="Key session takeaways..." value={form.description} onChange={(e) => handleFieldChange('description', e.target.value)} />
+                  <Textarea id="description" rows={1} placeholder="Key session takeaways..." value={form.description} onChange={(e) => handleFieldChange('description', e.target.value)} className={payloadError ? 'border-rose-500' : ''} />
                 </Field>
               </div>
 
@@ -362,37 +513,31 @@ export default function OrganizerSchedule() {
                 </Field>
               </div>
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                <Field label="Start time" htmlFor="startTime">
-                  <Input 
-                    id="startTime" 
-                    type="datetime-local" 
-                    required 
-                    value={form.startTime} 
-                    onChange={(e) => handleFieldChange('startTime', e.target.value)}
-                    min={toLocalISOString()}
-                    className={errors.startTime ? 'border-rose-500' : ''}
-                  />
-                  {errors.startTime && <p className="mt-1 text-xs text-rose-400">{errors.startTime}</p>}
-                </Field>
-                <Field label="End time" htmlFor="endTime">
-                  <Input 
-                    id="endTime" 
-                    type="datetime-local" 
-                    required 
-                    value={form.endTime} 
-                    onChange={(e) => handleFieldChange('endTime', e.target.value)}
-                    min={form.startTime || toLocalISOString()}
-                    className={errors.endTime ? 'border-rose-500' : ''}
-                  />
-                  {errors.endTime && <p className="mt-1 text-xs text-rose-400">{errors.endTime}</p>}
-                </Field>
+                <PremiumDateTimePicker
+                  label="Start time"
+                  value={form.startTime}
+                  onChange={(v) => handleFieldChange('startTime', v)}
+                  minDate={new Date()}
+                  error={errors.startTime}
+                />
+                <PremiumDateTimePicker
+                  label="End time"
+                  value={form.endTime}
+                  onChange={(v) => handleFieldChange('endTime', v)}
+                  minDate={form.startTime ? new Date(form.startTime) : new Date()}
+                  error={errors.endTime}
+                />
               </div>
               {formError && <p className="text-sm font-medium text-[var(--color-status-rejected)]">{formError}</p>}
               <div className="flex items-center gap-3">
                 <Button type="submit" loading={saving}>
                   Create session
                 </Button>
-                <Button type="button" variant="outline" onClick={() => setShowForm(false)}>
+                <Button type="button" variant="outline" onClick={() => {
+                  setShowForm(false)
+                  clearDraftForm()
+                  setForm(emptyForm)
+                }}>
                   Cancel
                 </Button>
               </div>
@@ -421,7 +566,19 @@ export default function OrganizerSchedule() {
       {viewMode === 'calendar' ? (
         <LuxuryCalendar
           sessions={sessions || []}
-          onAddSession={() => setShowForm(true)}
+          onSelectDate={setCalendarDate}
+          onAddSession={() => {
+            if (calendarDate) {
+              const d = new Date(calendarDate)
+              d.setHours(9, 0, 0, 0)
+              const e = new Date(d)
+              e.setHours(10, 0, 0, 0)
+              const pad = (n) => String(n).padStart(2, '0')
+              const toInput = (dt) => `${dt.getFullYear()}-${pad(dt.getMonth() + 1)}-${pad(dt.getDate())}T${pad(dt.getHours())}:${pad(dt.getMinutes())}`
+              setForm((f) => ({ ...f, startTime: toInput(d), endTime: toInput(e) }))
+            }
+            setShowForm(true)
+          }}
         />
       ) : (
         <>
@@ -472,15 +629,26 @@ export default function OrganizerSchedule() {
               
               {/* Edit Form */}
               {editingId === s._id && (
-                <div className="mt-4 border-t border-white/10 pt-4">
+                <motion.div
+                  animate={shakeField?.startsWith(`edit-`) ? { x: [-8, 8, -6, 6, -3, 3, 0] } : {}}
+                  transition={{ duration: 0.4 }}
+                  className="mt-4 border-t border-white/10 pt-4"
+                >
                   <form onSubmit={(e) => { e.preventDefault(); updateSession(s._id) }} className="space-y-3">
+                    {editErrors.form && (
+                      <p className="flex items-center gap-2 rounded-lg border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-xs font-semibold text-rose-300">
+                        <AlertCircle className="h-4 w-4 shrink-0" /> {editErrors.form}
+                      </p>
+                    )}
                     <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                       <Field label="Title" htmlFor={`edit-title-${s._id}`}>
                         <Input 
                           id={`edit-title-${s._id}`}
                           value={editForm.title} 
                           onChange={(e) => setEditForm((f) => ({ ...f, title: e.target.value }))}
+                          className={editErrors.title ? 'border-rose-500' : ''}
                         />
+                        {editErrors.title && <p className="mt-1 text-xs text-rose-400">{editErrors.title}</p>}
                       </Field>
                       <Field label="Speaker" htmlFor={`edit-speaker-${s._id}`}>
                         <Input 
@@ -496,7 +664,9 @@ export default function OrganizerSchedule() {
                           id={`edit-room-${s._id}`}
                           value={editForm.room} 
                           onChange={(e) => setEditForm((f) => ({ ...f, room: e.target.value }))}
+                          className={editErrors.room ? 'border-rose-500' : ''}
                         />
+                        {editErrors.room && <p className="mt-1 text-xs text-rose-400">{editErrors.room}</p>}
                       </Field>
                       <Field label="Capacity" htmlFor={`edit-capacity-${s._id}`}>
                         <Input 
@@ -505,7 +675,9 @@ export default function OrganizerSchedule() {
                           inputMode="numeric"
                           value={editForm.capacity} 
                           onChange={(e) => setEditForm((f) => ({ ...f, capacity: sanitizeNumericInput(e.target.value, { allowDecimal: false }) }))}
+                          className={editErrors.capacity ? 'border-rose-500' : ''}
                         />
+                        {editErrors.capacity && <p className="mt-1 text-xs text-rose-400">{editErrors.capacity}</p>}
                       </Field>
                     </div>
                     <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -516,7 +688,9 @@ export default function OrganizerSchedule() {
                           value={editForm.startTime} 
                           onChange={(e) => setEditForm((f) => ({ ...f, startTime: e.target.value }))}
                           min={toLocalISOString()}
+                          className={editErrors.startTime ? 'border-rose-500' : ''}
                         />
+                        {editErrors.startTime && <p className="mt-1 text-xs text-rose-400">{editErrors.startTime}</p>}
                       </Field>
                       <Field label="End time" htmlFor={`edit-end-${s._id}`}>
                         <Input 
@@ -525,7 +699,9 @@ export default function OrganizerSchedule() {
                           value={editForm.endTime} 
                           onChange={(e) => setEditForm((f) => ({ ...f, endTime: e.target.value }))}
                           min={editForm.startTime || toLocalISOString()}
+                          className={editErrors.endTime ? 'border-rose-500' : ''}
                         />
+                        {editErrors.endTime && <p className="mt-1 text-xs text-rose-400">{editErrors.endTime}</p>}
                       </Field>
                     </div>
                     <div className="flex gap-2">
@@ -533,12 +709,12 @@ export default function OrganizerSchedule() {
                         <Check className="h-3.5 w-3.5" />
                         Save
                       </Button>
-                      <Button type="button" size="sm" variant="outline" onClick={() => setEditingId(null)}>
+                      <Button type="button" size="sm" variant="outline" onClick={() => { setEditingId(null); setEditErrors({}) }}>
                         Cancel
                       </Button>
                     </div>
                   </form>
-                </div>
+                </motion.div>
               )}
             </Card>
           ))}

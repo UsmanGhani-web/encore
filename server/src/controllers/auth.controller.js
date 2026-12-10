@@ -29,8 +29,6 @@ function signToken(user) {
       role: user.role,
       name: user.name,
       email: user.email,
-      avatar: user.avatar ?? null,
-      companyName: user.companyName ?? null,
       accountStatus: user.accountStatus,
       organizerStatus: user.organizerStatus,
     },
@@ -82,6 +80,14 @@ export const changePassword = asyncHandler(async (req, res) => {
 
 export const register = asyncHandler(async (req, res) => {
   const { name, email, password, role, companyName } = req.body
+
+  if (role === 'organizer') {
+    const { getLiveSettings } = await import('./settings.controller.js')
+    const settings = await getLiveSettings()
+    if (!settings.allowOrganizerRegistration) {
+      throw new HttpError(403, 'New organizer registrations are currently closed by platform administrators.')
+    }
+  }
 
   const existing = await User.findOne({ email })
   if (existing) throw new HttpError(409, 'An account with this email already exists')
@@ -201,7 +207,7 @@ export const verifyLoginOTP = asyncHandler(async (req, res) => {
   await checkAndReleaseLock(user)
   if (isAccountLocked(user)) {
     const until = new Date(user.accountLockedUntil).toLocaleTimeString()
-    throw new HttpError(403, `Your account is temporarily locked until ${until}. Please try again later.`)
+    throw new HttpError(403, `Your account is temporarily locked until ${until}. Please try again later. Too many failed attempts.`)
   }
 
   if (!user.otp || !user.otpExpires) {
@@ -219,22 +225,16 @@ export const verifyLoginOTP = asyncHandler(async (req, res) => {
   const isValid = user.otp === hashedInput || user.otp === String(otp).trim()
 
   if (!isValid) {
-    // Record failed attempt directly in single save
-    const newAttempts = (user.failedLoginAttempts || 0) + 1
-    const lockTriggered = newAttempts >= 3
-    const lockedUntil = lockTriggered ? new Date(Date.now() + 15 * 60 * 1000) : null
-
-    user.failedLoginAttempts = newAttempts
-    user.lastFailedLoginAt = new Date()
-    user.accountLockedUntil = lockedUntil
-    await user.save()
-
-    if (lockTriggered) {
-      const until = lockedUntil.toLocaleTimeString()
-      throw new HttpError(403, `Your account has been temporarily locked until ${until} due to too many failed attempts.`)
+    // Record failed attempt and check for lockout
+    const { locked, remainingAttempts } = await recordFailedLogin(user._id)
+    
+    if (locked) {
+      const lockedUser = await User.findById(user._id)
+      const until = new Date(lockedUser.accountLockedUntil).toLocaleTimeString()
+      throw new HttpError(403, `Too many failed attempts. Your account is temporarily locked until ${until}.`)
     }
 
-    throw new HttpError(401, 'Invalid verification code. Please check and try again.')
+    throw new HttpError(401, `Invalid verification code. ${remainingAttempts} attempts remaining.`)
   }
 
   // OTP passed — reset failed attempts, clear OTP in single save, and issue tokens
@@ -273,16 +273,22 @@ export const verifyLoginOTP = asyncHandler(async (req, res) => {
  * Resend login OTP
  */
 export const resendLoginOTP = asyncHandler(async (req, res) => {
-  const { userId } = req.body
-  if (!userId) throw new HttpError(400, 'userId is required')
+  const { email } = req.body
+  if (!email) throw new HttpError(400, 'Email is required')
 
-  const user = await User.findById(userId)
+  const user = await User.findOne({ email })
   if (!user) throw new HttpError(404, 'User not found')
 
+  // Check if account is locked (prevent OTP request if locked)
   await checkAndReleaseLock(user)
   if (isAccountLocked(user)) {
     const until = new Date(user.accountLockedUntil).toLocaleTimeString()
-    throw new HttpError(403, `Your account is temporarily locked until ${until}. Please try again later.`)
+    throw new HttpError(403, `Your account is temporarily locked until ${until}. Too many failed login attempts. Please try again later.`)
+  }
+
+  // Check suspension
+  if (user.accountStatus === 'suspended') {
+    throw new HttpError(403, 'This account has been suspended')
   }
 
   try {
@@ -393,11 +399,12 @@ export const forgotPassword = asyncHandler(async (req, res) => {
 export const resetPassword = asyncHandler(async (req, res) => {
   const { email, token, password } = req.body
   const hash = crypto.createHash('sha256').update(token).digest('hex')
-  const user = await User.findOne({
-    email,
-    resetPasswordToken: hash,
-    resetPasswordExpires: { $gt: new Date() },
-  })
+  
+  // Build query - if email provided, use it; otherwise find by token only
+  const query = email ? { email, resetPasswordToken: hash, resetPasswordExpires: { $gt: new Date() } } 
+                    : { resetPasswordToken: hash, resetPasswordExpires: { $gt: new Date() } }
+  
+  const user = await User.findOne(query)
   if (!user) throw new HttpError(400, 'Invalid or expired reset token')
 
   user.passwordHash = await hashPassword(password)
@@ -417,6 +424,10 @@ export const resetPassword = asyncHandler(async (req, res) => {
 export const destroyAccount = asyncHandler(async (req, res) => {
   const user = await User.findById(req.user._id)
   if (!user) throw new HttpError(404, 'User not found')
+
+  if (user.role === 'admin') {
+    throw new HttpError(403, 'Administrator accounts cannot be deleted to preserve platform integrity')
+  }
 
   await revokeAllForUser(user._id)
   clearRefreshCookie(res)
@@ -467,6 +478,12 @@ export const googleAuthCallback = asyncHandler(async (req, res) => {
   const { code, state } = req.query
   if (!code) {
     return res.redirect(`${env.clientUrl}/login?oauthError=cancelled`)
+  }
+
+  // Verify OAuth state against cookie if cookie is present
+  const cookieState = req.cookies?.google_oauth_state
+  if (cookieState && state && cookieState !== state) {
+    return res.redirect(`${env.clientUrl}/login?oauthError=state`)
   }
 
   let role = req.cookies?.google_oauth_role || 'attendee'

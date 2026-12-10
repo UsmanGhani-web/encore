@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect } from 'react'
-import { Menu, Bell, ChevronDown, LogOut, Settings, MoreVertical } from 'lucide-react'
+import { Menu, Bell, ChevronDown, LogOut, Settings, User } from 'lucide-react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useAuth } from '@/context/AuthContext'
 import { useNotifications } from '@/hooks/useNotifications'
@@ -29,6 +29,9 @@ export default function Topbar({ onMenuClick, menuButtonRef, title, role }) {
     navigate('/login', { replace: true })
   }
 
+  const profilePath = roleMeta[role]?.settingsPath || `/${role}/settings`
+  const notificationsPath = `${roleMeta[role]?.base}/notifications`
+
   return (
     <header className="sticky top-0 z-30 flex h-[var(--height-header-mobile)] min-w-0 items-center gap-2 border-b border-hairline bg-[var(--color-surface-base)]/90 px-3 backdrop-blur-md sm:gap-3 sm:px-6 lg:h-[var(--height-header-desktop)] lg:px-9">
       <button
@@ -48,7 +51,7 @@ export default function Topbar({ onMenuClick, menuButtonRef, title, role }) {
         <GlobalSearch />
 
         <Link
-          to={`${roleMeta[role].base}/notifications`}
+          to={notificationsPath}
           className="relative flex h-10 w-10 items-center justify-center rounded-xl border border-white/[0.08] bg-white/[0.04] text-white/70 transition-[color,background-color,border-color] hover:bg-white/[0.08] hover:text-white shadow-sm"
           aria-label={`Notifications${unreadCount > 0 ? ` (${unreadCount} unread)` : ''}`}
         >
@@ -93,6 +96,15 @@ export default function Topbar({ onMenuClick, menuButtonRef, title, role }) {
                   <p className="truncate text-xs font-bold text-white">{user?.name}</p>
                   <p className="truncate text-micro text-white/50">{user?.email}</p>
                 </div>
+                <Link
+                  to={profilePath}
+                  onClick={() => setMenuOpen(false)}
+                  role="menuitem"
+                  className="flex w-full items-center gap-2.5 px-4 py-2.5 text-left text-xs font-semibold text-white/80 transition-colors hover:bg-white/[0.06] hover:text-white"
+                >
+                  <User className="h-4 w-4 text-[#E5DAC8]" strokeWidth={1.75} />
+                  Profile & Settings
+                </Link>
                 <Link
                   to={roleMeta[role].settingsPath}
                   onClick={() => setMenuOpen(false)}

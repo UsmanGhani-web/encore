@@ -4,6 +4,7 @@ import ExhibitorApplication from '../models/ExhibitorApplication.js'
 import { asyncHandler } from '../utils/asyncHandler.js'
 import { HttpError } from '../utils/httpError.js'
 import { recordAudit } from '../services/auditService.js'
+import { releaseExpiredBoothHolds, boothHoldUntil } from '../services/boothHoldService.js'
 
 async function loadOwnedEvent(eventId, user) {
   const event = await Event.findById(eventId)
@@ -14,6 +15,8 @@ async function loadOwnedEvent(eventId, user) {
 }
 
 export const listBooths = asyncHandler(async (req, res) => {
+  // Lazily release expired payment holds so stale booths return to 'available'.
+  await releaseExpiredBoothHolds({ event: req.params.eventId }).catch(() => {})
   const event = await Event.findById(req.params.eventId).populate('organizer', 'organizerStatus accountStatus')
   if (!event) throw new HttpError(404, 'Event not found')
 
@@ -26,6 +29,7 @@ export const listBooths = asyncHandler(async (req, res) => {
 
   const booths = await Booth.find({ event: req.params.eventId })
     .populate('assignedExhibitor', 'name companyName accountStatus')
+    .populate('event', 'title venue startDate endDate startTime endTime currency boothPrice')
     .sort({ code: 1 })
 
   const transformed = booths.map((booth) => {
@@ -83,10 +87,18 @@ export const updateBooth = asyncHandler(async (req, res) => {
         event: booth.event,
         exhibitor: booth.assignedExhibitor,
         status: 'approved',
-      }).select('_id')
+      }).select('_id paymentStatus').lean()
       booth.assignedApplication = app?._id ?? null
+      if (app?._id && app.paymentStatus !== 'paid') {
+        const evt = await Event.findById(booth.event).select('boothPrice').lean()
+        const fee = booth.price > 0 ? booth.price : (evt?.boothPrice ?? 0)
+        booth.holdUntil = fee > 0 ? boothHoldUntil() : null
+        booth.assignedAt = new Date()
+      }
     } else {
       booth.assignedApplication = null
+      booth.holdUntil = null
+      booth.assignedAt = null
     }
   }
 

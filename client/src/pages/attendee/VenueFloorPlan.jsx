@@ -2,7 +2,8 @@ import { useEffect, useState, useCallback } from 'react'
 import { MapPinned, LayoutGrid, Map } from 'lucide-react'
 import { api, ApiError } from '@/lib/api'
 import EventPicker from '@/components/events/EventPicker'
-import VenueExplorer from '@/components/venue/VenueExplorer'
+import { lazy, Suspense } from 'react'
+const VenueExplorer = lazy(() => import('@/components/venue/VenueExplorer'))
 import FloorMap from '@/components/booths/FloorMap'
 import Card from '@/components/common/Card'
 import Badge from '@/components/common/Badge'
@@ -150,7 +151,11 @@ export default function AttendeeVenueFloorPlan() {
       {events === null && <LoadingState />}
       {error && <ErrorState message={error} />}
       {events && events.length === 0 && !error && <EmptyState icon={MapPinned} title="No published events right now" />}
-      {eventId && <VenueExplorer eventId={eventId} />}
+      {eventId && (
+        <Suspense fallback={<div className="h-96 flex items-center justify-center text-white/50">Loading venue floor plan…</div>}>
+          <VenueExplorer eventId={eventId} />
+        </Suspense>
+      )}
     </div>
   )
 }

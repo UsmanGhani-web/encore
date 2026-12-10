@@ -73,7 +73,10 @@ async function resolveTarget({ targetType, targetId, user }) {
         { assignedApplication: application._id },
         { _id: application.requestedBooth },
       ],
-    }).select('price').lean()
+    }).select('price holdUntil').lean()
+    if (booth?.holdUntil && new Date(booth.holdUntil) <= new Date()) {
+      throw new HttpError(409, 'Your booth hold has expired — please select the booth again')
+    }
     const boothPrice = booth?.price > 0 ? booth.price : null
     const amount = boothPrice ?? event?.boothPrice ?? 0
     if (amount <= 0) throw new HttpError(400, 'This event has no booth fee — no payment required')
@@ -252,6 +255,7 @@ export const payPayment = asyncHandler(async (req, res) => {
             status: 'assigned',
             assignedExhibitor: application.exhibitor,
             assignedApplication: application._id,
+            holdUntil: null,
           },
         },
       )

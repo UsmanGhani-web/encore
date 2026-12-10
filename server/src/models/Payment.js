@@ -51,6 +51,10 @@ const paymentSchema = new Schema(
 
 // One open (pending) payment per booking/application/registration target.
 paymentSchema.index({ booking: 1, status: 1 })
+paymentSchema.index({ registration: 1, status: 1 }) // For registration payment lookups
+paymentSchema.index({ application: 1, status: 1 }) // For application payment lookups
+paymentSchema.index({ createdAt: -1 })
+paymentSchema.index({ user: 1, createdAt: -1 })
 paymentSchema.index(
   { transactionId: 1 },
   { unique: true, partialFilterExpression: { transactionId: { $type: 'string' } } },

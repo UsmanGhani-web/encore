@@ -2,38 +2,51 @@ import { Building2, CreditCard, Check } from 'lucide-react'
 import { AnimatePresence, motion } from 'framer-motion'
 import clsx from 'clsx'
 
-export function EasypaisaLogo({ className = 'h-6 w-6' }) {
+export function EasypaisaLogo({ className = 'h-7 w-7' }) {
   return (
-    <svg className={className} viewBox="0 0 40 40" fill="none">
-      <rect width="40" height="40" rx="10" fill="#00A859" />
+    <svg className={className} viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <rect width="100" height="100" rx="22" fill="#FFFFFF" />
+      {/* Top Black Loop of Easypaisa 'e' */}
       <path
-        d="M12 25.5C12 21.36 15.36 18 19.5 18H28V22H19.5C17.57 22 16 23.57 16 25.5C16 27.43 17.57 29 19.5 29H28V33H19.5C15.36 33 12 29.64 12 25.5Z"
-        fill="white"
+        d="M50 18C33 18 20 31.5 20 49C20 54 21.5 58.5 24 62.5C28.5 54.5 37 49 48 49C64 49 75 58 76.5 66.5C81 60 83.5 52 83.5 44C83.5 30 70 18 50 18ZM48 29C55.5 29 62 33.5 63.5 39C56 39 39 38 34 42C35.5 34.5 40.5 29 48 29Z"
+        fill="#111111"
       />
-      <circle cx="20" cy="12" r="3.5" fill="#FFFFFF" />
-      <circle cx="28" cy="12" r="3.5" fill="#F7D000" />
+      {/* Bottom Easypaisa Green Swoosh */}
+      <path
+        d="M23 62C25.5 76 38 86 53 86C68.5 86 80 75.5 82.5 64.5C72.5 74.5 58 77 45.5 73C33 69 25.5 61 23 62Z"
+        fill="#00B551"
+      />
+      {/* Inner Accent Dot */}
+      <circle cx="73" cy="38" r="3.5" fill="#00B551" />
     </svg>
   )
 }
 
-export function JazzCashLogo({ className = 'h-6 w-6' }) {
+export function JazzCashLogo({ className = 'h-7 w-7' }) {
   return (
-    <svg className={className} viewBox="0 0 40 40" fill="none">
-      <rect width="40" height="40" rx="10" fill="#ED1C24" />
+    <svg className={className} viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <rect width="100" height="100" rx="22" fill="#FFFFFF" />
+      {/* JazzCash Yellow Flame / Crescent */}
       <path
-        d="M26 10H14V14H26V10ZM14 16H22V20H14V16ZM14 22H24C26.2 22 28 23.8 28 26C28 28.2 26.2 30 24 30H14V26H24C24 26 24 26 24 26C24 26 24 26 24 26H14V22Z"
-        fill="#FFD200"
+        d="M48 24C48 24 50 44 42 60C36 72 25 76 25 76C25 76 33 71 36 61C39 51 36 38 36 24H48Z"
+        fill="#FFBE00"
       />
-      <circle cx="11" cy="20" r="2.5" fill="#FFFFFF" />
+      {/* JazzCash Red Flame / Crescent */}
+      <path
+        d="M56 24C56 24 68 32 68 47C68 59 58 68 47 74C59 69 66 59 65 49C64 38 56 24 56 24Z"
+        fill="#E60000"
+      />
+      <circle cx="36" cy="24" r="4.5" fill="#FFBE00" />
+      <circle cx="67" cy="24" r="4.5" fill="#E60000" />
     </svg>
   )
 }
 
 export function CardBrands() {
   return (
-    <span className="inline-flex items-center gap-1.5" aria-label="Visa and Mastercard accepted">
-      <span className="rounded bg-white px-1.5 py-0.5 text-[9px] font-black italic tracking-tight text-[#183A76]">
-        VISA
+    <span className="inline-flex items-center gap-1.5 shrink-0" aria-label="Visa and Mastercard accepted">
+      <span className="flex h-4 w-7 items-center justify-center rounded bg-white px-1 shadow-sm">
+        <span className="text-[9px] font-black italic tracking-tighter text-[#1A1F71]">VISA</span>
       </span>
       <span className="flex items-center" aria-hidden="true">
         <span className="h-3 w-3 rounded-full bg-[#EB001B]" />
@@ -47,7 +60,7 @@ const methods = [
   {
     id: 'card',
     label: 'Credit / Debit',
-    detail: 'Visa · Mastercard',
+    detail: 'Visa & Mastercard',
     badge: 'Instant',
     icon: CreditCard,
     isCustomLogo: false,
@@ -55,7 +68,7 @@ const methods = [
   {
     id: 'easypaisa',
     label: 'Easypaisa',
-    detail: 'Mobile Account & Wallet',
+    detail: 'Mobile Account',
     badge: 'PK',
     logo: EasypaisaLogo,
     isCustomLogo: true,
@@ -63,14 +76,14 @@ const methods = [
   {
     id: 'jazzcash',
     label: 'JazzCash',
-    detail: 'Direct Mobile Payment',
+    detail: 'Direct Mobile',
     badge: 'PK',
     logo: JazzCashLogo,
     isCustomLogo: true,
   },
   {
     id: 'netbanking',
-    label: 'Bank Transfer / Raast',
+    label: 'Bank Wire',
     detail: 'Instant IBAN transfer',
     badge: 'Secure',
     icon: Building2,
@@ -113,7 +126,7 @@ export default function PaymentMethodSelector({ value, onChange, disabled = fals
               'group relative flex items-center border text-left backdrop-blur-xl transition-[background-color,border-color,box-shadow,transform] duration-200 disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer',
               generalPassStyle
                 ? 'min-h-[76px] gap-2 rounded-xl px-2.5 py-2.5 sm:gap-3 sm:px-3.5'
-                : 'min-h-[72px] gap-3.5 rounded-2xl px-4 py-3',
+                : 'min-h-[68px] gap-2.5 sm:gap-3 rounded-2xl px-3 py-2.5 sm:px-3.5 sm:py-3',
               'bg-white/[0.035] shadow-[inset_0_1px_0_rgba(255,255,255,0.06)] hover:bg-white/[0.07]',
               selected
                 ? 'border-[#DF9638] bg-[#DF9638]/[0.12] ring-1 ring-[#DF9638]/40 shadow-[0_0_20px_rgba(223,150,56,0.15)]'
@@ -123,7 +136,7 @@ export default function PaymentMethodSelector({ value, onChange, disabled = fals
             {/* Left Icon or Logo */}
             <span
               className={clsx(
-                clsx('flex shrink-0 items-center justify-center rounded-xl border transition-colors', generalPassStyle ? 'h-9 w-9 sm:h-10 sm:w-10' : 'h-11 w-11'),
+                clsx('flex shrink-0 items-center justify-center rounded-xl border transition-colors overflow-hidden', generalPassStyle ? 'h-9 w-9 sm:h-10 sm:w-10' : 'h-10 w-10 sm:h-11 sm:w-11'),
                 selected
                   ? 'border-[#DF9638]/50 bg-[#DF9638]/20 text-[#E5DAC8]'
                   : 'border-white/[0.08] bg-white/[0.05] text-white/70',
@@ -134,18 +147,18 @@ export default function PaymentMethodSelector({ value, onChange, disabled = fals
 
             {/* Label & Details */}
             <span className="min-w-0 flex-1">
-              <span className="flex min-w-0 items-center gap-2">
-                <span className={clsx('block min-w-0 truncate font-bold text-white', generalPassStyle ? 'flex-1 text-xs' : 'text-sm')}>{resolvedLabel}</span>
+              <span className="flex items-center gap-1.5 flex-wrap">
+                <span className={clsx('font-bold text-white', generalPassStyle ? 'text-xs' : 'text-xs sm:text-[13px]')}>{resolvedLabel}</span>
                 {badge && !generalPassStyle && (
-                  <span className="rounded-full bg-white/10 px-1.5 py-0.2 text-[8px] font-bold uppercase tracking-wider text-white/70">
+                  <span className="rounded bg-white/10 px-1.5 py-0.5 text-[8px] font-bold uppercase tracking-wider text-white/70">
                     {badge}
                   </span>
                 )}
               </span>
-              <span className={clsx('mt-0.5 block truncate text-white/50', generalPassStyle ? 'text-[10px]' : 'text-[11px]')}>{displayDetail}</span>
+              <span className={clsx('mt-0.5 block truncate text-white/50', generalPassStyle ? 'text-[10px]' : 'text-[10px] sm:text-[11px]')}>{displayDetail}</span>
             </span>
 
-            {/* Specific brand pills */}
+            {/* Specific brand pills for card */}
             {id === 'card' && !generalPassStyle && <CardBrands />}
 
             {/* Radio Circle */}

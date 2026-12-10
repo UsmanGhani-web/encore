@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { motion } from 'framer-motion'
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Cell } from 'recharts'
 import { useMyEvents } from '@/hooks/useMyEvents'
 import { api } from '@/lib/api'
@@ -6,7 +7,24 @@ import EventPicker from '@/components/events/EventPicker'
 import Card, { CardHeader } from '@/components/common/Card'
 import StatCard from '@/components/common/StatCard'
 import { LoadingState, EmptyState, ErrorState } from '@/components/common/AsyncState'
-import { Users2, ClipboardList, MapPinned, BarChart3 } from 'lucide-react'
+import { Users2, ClipboardList, MapPinned, BarChart3, RefreshCw } from 'lucide-react'
+
+const containerVariants = {
+  hidden: { opacity: 0 },
+  visible: {
+    opacity: 1,
+    transition: { staggerChildren: 0.08, delayChildren: 0.05 },
+  },
+}
+
+const itemVariants = {
+  hidden: { opacity: 0, y: 16 },
+  visible: {
+    opacity: 1,
+    y: 0,
+    transition: { duration: 0.45, ease: [0.23, 1, 0.32, 1] },
+  },
+}
 
 function StatusBarChart({ data }) {
   return (
@@ -20,7 +38,14 @@ function StatusBarChart({ data }) {
           contentStyle={{ backgroundColor: '#0E1A26', borderRadius: 12, border: '1px solid rgba(255, 255, 255, 0.1)', color: '#FFFFFF', fontSize: 13 }}
           itemStyle={{ color: '#FFFFFF' }}
         />
-        <Bar dataKey="value" radius={[6, 6, 0, 0]} maxBarSize={48}>
+        <Bar
+          dataKey="value"
+          radius={[6, 6, 0, 0]}
+          maxBarSize={48}
+          isAnimationActive={true}
+          animationDuration={1100}
+          animationEasing="ease-out"
+        >
           {data.map((d) => (
             <Cell key={d.label} fill={d.color} />
           ))}
@@ -53,14 +78,25 @@ export default function OrganizerAnalytics() {
   }, [eventId, reloadKey])
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+    <motion.div
+      variants={containerVariants}
+      initial="hidden"
+      animate="visible"
+      className="space-y-6"
+    >
+      <motion.div variants={itemVariants} className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <h2 className="font-display text-2xl font-semibold text-[var(--color-ink-charcoal)]">Analytics & reports</h2>
-          <p className="mt-1 text-sm text-[var(--color-ink-taupe)]">Live metrics for a single event.</p>
+          <div className="mt-1 flex items-center gap-2 text-sm text-[var(--color-ink-taupe)]">
+            <span className="relative flex h-2 w-2">
+              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
+              <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500" />
+            </span>
+            <span>Live metrics for a single event.</span>
+          </div>
         </div>
         {events && events.length > 0 && <EventPicker events={events} value={eventId} onChange={setEventId} />}
-      </div>
+      </motion.div>
 
       {!events && <LoadingState />}
       {events && events.length === 0 && <EmptyState icon={BarChart3} title="No events yet" />}
@@ -69,13 +105,13 @@ export default function OrganizerAnalytics() {
 
       {stats && (
         <>
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+          <motion.div variants={itemVariants} className="grid grid-cols-1 gap-4 sm:grid-cols-3">
             <StatCard label="Attendee registrations" value={stats.registrations} icon={Users2} />
             <StatCard label="Exhibitor applications" value={stats.applications.total} icon={ClipboardList} />
             <StatCard label="Booths" value={stats.booths.total} delta={`${stats.booths.byStatus.assigned} assigned`} deltaTone="neutral" icon={MapPinned} />
-          </div>
+          </motion.div>
 
-          <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
+          <motion.div variants={itemVariants} className="grid grid-cols-1 gap-6 sm:grid-cols-2">
             <Card>
               <CardHeader title="Applications by status" />
               <StatusBarChart
@@ -96,9 +132,9 @@ export default function OrganizerAnalytics() {
                 ]}
               />
             </Card>
-          </div>
+          </motion.div>
         </>
       )}
-    </div>
+    </motion.div>
   )
 }

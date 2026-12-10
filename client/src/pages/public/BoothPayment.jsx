@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react'
-import { useNavigate, useParams } from 'react-router-dom'
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { Store, CreditCard, AlertCircle, CheckCircle2 } from 'lucide-react'
 import { api, ApiError } from '@/lib/api'
 import { useAuth } from '@/context/AuthContext'
@@ -11,6 +11,8 @@ import PaymentModal from '@/components/PaymentModal'
 
 export default function PublicBoothPayment() {
   const { eventId } = useParams()
+  const [searchParams] = useSearchParams()
+  const boothParam = searchParams.get('booth')
   const { user } = useAuth()
   const navigate = useNavigate()
   const toast = useToast()
@@ -48,10 +50,12 @@ export default function PublicBoothPayment() {
         )
         setPayment(pendingPayment)
 
-        // Resolve the assigned booth for its organizer-set price
+        // Resolve the assigned booth — prefer the ?booth= param, then assignment/request match.
         const { booths } = await api.get(`/events/${eventId}/booths`).catch(() => ({ booths: [] }))
         const mine = (booths || []).find(
-          (b) => String(b.assignedApplication) === String(approvedApp._id) || String(b._id) === String(approvedApp.requestedBooth?._id ?? approvedApp.requestedBooth)
+          (b) => (boothParam && String(b._id) === String(boothParam)) ||
+            String(b.assignedApplication) === String(approvedApp._id) ||
+            String(b._id) === String(approvedApp.requestedBooth?._id ?? approvedApp.requestedBooth)
         )
         setBooth(mine || null)
       }
@@ -85,6 +89,7 @@ export default function PublicBoothPayment() {
   const boothPrice = booth && Number(booth.price) > 0 ? Number(booth.price) : (event.boothPrice ?? 0)
   const isPaid = application?.paymentStatus === 'paid'
   const hasPendingPayment = payment?.status === 'pending'
+  const holdExpired = booth?.holdUntil && new Date(booth.holdUntil) <= new Date()
 
   return (
     <div className="mx-auto max-w-2xl space-y-6 px-4 py-8">
@@ -179,7 +184,19 @@ export default function PublicBoothPayment() {
               </div>
             </div>
 
-            {hasPendingPayment ? (
+            {booth?.holdUntil && !isPaid && (
+              <div className={`rounded-xl border p-3 text-sm ${holdExpired ? 'border-red-500/30 bg-red-500/10 text-red-300' : 'border-amber-500/30 bg-amber-500/10 text-amber-200'}`}>
+                {holdExpired
+                  ? 'Your 10-minute booth hold has expired. The booth was released — please select a booth again.'
+                  : `Booth held exclusively — payment must be completed before ${new Date(booth.holdUntil).toLocaleTimeString()}.`}
+              </div>
+            )}
+
+            {holdExpired ? (
+              <Button className="w-full" onClick={() => navigate('/exhibitor/booths')}>
+                Select Booth Again
+              </Button>
+            ) : hasPendingPayment ? (
               <Button className="w-full" onClick={() => setCheckoutPayment(payment)}>
                 <CreditCard className="mr-2 h-4 w-4" />
                 Complete Payment

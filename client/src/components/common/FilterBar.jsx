@@ -1,6 +1,65 @@
-import { Search, X } from 'lucide-react'
+import { useState, useRef, useEffect } from 'react'
+import { Search, X, ChevronDown, Check } from 'lucide-react'
 import clsx from 'clsx'
-import { Select } from '@/components/common/Field'
+
+function LuxuryDropdown({ value, onChange, options, label, width }) {
+  const [open, setOpen] = useState(false)
+  const ref = useRef(null)
+
+  useEffect(() => {
+    function handleClickOutside(e) {
+      if (ref.current && !ref.current.contains(e.target)) {
+        setOpen(false)
+      }
+    }
+    document.addEventListener('mousedown', handleClickOutside)
+    return () => document.removeEventListener('mousedown', handleClickOutside)
+  }, [])
+
+  const selectedOption = options.find((o) => o.value === value) || options[0]
+
+  return (
+    <div ref={ref} className={clsx('relative', width ?? 'w-full sm:w-auto sm:min-w-[160px]')}>
+      <button
+        type="button"
+        onClick={() => setOpen((prev) => !prev)}
+        aria-label={label}
+        aria-expanded={open}
+        className="flex h-9 w-full items-center justify-between gap-2 rounded-lg border border-hairline bg-[var(--color-surface-raised)] px-3 text-sm text-[var(--color-ink-charcoal)] transition-all hover:border-[var(--color-bronze-500)]/60 focus:border-[var(--color-bronze-500)] focus:outline-none focus:ring-2 focus:ring-[var(--color-focus-ring)]/50"
+      >
+        <span className="truncate font-medium">{selectedOption?.label || label}</span>
+        <ChevronDown className={clsx('h-4 w-4 shrink-0 text-[var(--color-ink-muted)] transition-transform duration-200', open && 'rotate-180 text-[var(--color-bronze-500)]')} />
+      </button>
+
+      {open && (
+        <div className="absolute right-0 z-50 mt-1.5 max-h-64 w-full min-w-[160px] overflow-auto rounded-xl border border-white/10 bg-[#0E1A26] p-1.5 shadow-2xl shadow-black/80 backdrop-blur-xl">
+          {options.map((opt) => {
+            const isSelected = String(opt.value) === String(value)
+            return (
+              <button
+                key={opt.value}
+                type="button"
+                onClick={() => {
+                  onChange(opt.value)
+                  setOpen(false)
+                }}
+                className={clsx(
+                  'flex w-full items-center justify-between rounded-lg px-3 py-2.5 text-left text-xs font-medium transition-all',
+                  isSelected
+                    ? 'bg-[#DF9638]/20 text-[#DF9638] font-semibold'
+                    : 'text-[#E5DAC8] hover:bg-white/[0.08] hover:text-white',
+                )}
+              >
+                <span>{opt.label}</span>
+                {isSelected && <Check className="h-3.5 w-3.5 text-[#DF9638]" />}
+              </button>
+            )
+          })}
+        </div>
+      )}
+    </div>
+  )
+}
 
 /**
  * FilterBar — the standard search + filter toolbar for list/operational pages.
@@ -31,19 +90,14 @@ export default function FilterBar({ search, filters = [], children, activeCount 
       )}
 
       {filters.map((f, i) => (
-        <Select
+        <LuxuryDropdown
           key={i}
           value={f.value}
-          onChange={(e) => f.onChange(e.target.value)}
-          aria-label={f.label}
-          className={clsx('h-9 rounded-lg text-sm [&>option]:bg-[#0E1A26] [&>option]:text-[#E5DAC8] [&>option]:py-2', f.width ?? 'w-full sm:w-auto sm:min-w-[150px]')}
-        >
-          {f.options.map((o) => (
-            <option key={o.value} value={o.value} className="bg-[#0E1A26] text-[#E5DAC8]">
-              {o.label}
-            </option>
-          ))}
-        </Select>
+          onChange={(val) => f.onChange(val)}
+          options={f.options}
+          label={f.label}
+          width={f.width}
+        />
       ))}
 
       {children}

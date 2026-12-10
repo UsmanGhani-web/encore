@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Plus, CalendarDays, AlertTriangle, Pencil } from 'lucide-react'
+import { Plus, CalendarDays, AlertTriangle, Pencil, ListOrdered } from 'lucide-react'
 import { useMyEvents } from '@/hooks/useMyEvents'
 import { api, ApiError } from '@/lib/api'
 import { formatDateRange } from '@/lib/format'
@@ -10,6 +10,7 @@ import Button from '@/components/common/Button'
 import Badge from '@/components/common/Badge'
 import { LoadingState, ErrorState, EmptyState } from '@/components/common/AsyncState'
 import EventEditDialog from '@/components/organizer/EventEditDialog'
+import WaitlistManager from '@/components/organizer/WaitlistManager'
 
 const statusTone = { draft: 'neutral', published: 'approved', cancelled: 'rejected', completed: 'info' }
 
@@ -20,6 +21,7 @@ export default function OrganizerMyEvents() {
   const [actionError, setActionError] = useState('')
   const [confirmCancelEvent, setConfirmCancelEvent] = useState(null)
   const [editingEvent, setEditingEvent] = useState(null)
+  const [waitlistEvent, setWaitlistEvent] = useState(null)
 
   async function setStatus(id, status) {
     setBusyId(id)
@@ -98,6 +100,16 @@ export default function OrganizerMyEvents() {
                 >
                   <Pencil className="h-4 w-4" strokeWidth={2} /> Edit
                 </Button>
+                {(event.isInviteOnly || (event.waitlistEntries?.length > 0)) && (
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={() => setWaitlistEvent(event)}
+                  >
+                    <ListOrdered className="h-4 w-4" strokeWidth={2} />
+                    Waitlist{event.waitlistEntries?.length > 0 ? ` (${event.waitlistEntries.length})` : ''}
+                  </Button>
+                )}
                 {event.status !== 'cancelled' && event.status !== 'completed' && (
                   <Button
                     size="sm"
@@ -165,6 +177,11 @@ export default function OrganizerMyEvents() {
             </div>
           </div>
         </div>
+      )}
+
+      {/* Waitlist approve/decline manager */}
+      {waitlistEvent && (
+        <WaitlistManager event={waitlistEvent} onClose={() => setWaitlistEvent(null)} />
       )}
 
       {/* Event Edit Dialog */}

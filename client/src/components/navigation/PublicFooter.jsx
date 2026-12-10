@@ -221,7 +221,9 @@ export default function PublicFooter() {
           {/* Brand column */}
           <div className="lg:col-span-2">
             <Link to="/" className="inline-block">
-              <LogoFull tone="light" className="h-8 w-auto" />
+              <div style={{ height: 'clamp(28px, 4.5vw, 40px)' }} className="flex items-center">
+                <LogoFull tone="light" className="h-full w-auto" />
+              </div>
             </Link>
             <p className="mt-3.5 max-w-sm text-xs leading-relaxed text-white/55">
               The premier platform for global summits, exhibitions, and immersive conventions. 

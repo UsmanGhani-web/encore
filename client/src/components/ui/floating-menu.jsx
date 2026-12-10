@@ -1,13 +1,13 @@
 import { useState, useEffect } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { Plus, X, Home, User, Search, CalendarDays, Settings } from 'lucide-react'
-import { Link, useLocation } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '@/context/AuthContext'
 
 const MENU_ITEMS = [
   { icon: Home, label: 'Home', to: '/' },
   { icon: User, label: 'Profile', to: '/attendee' },
-  { icon: Search, label: 'Search', to: '/search' },
+  { icon: Search, label: 'Search', to: '/events', state: { focusSearch: true } },
   { icon: CalendarDays, label: 'Calendar', to: '/attendee/browse-schedule' },
   { icon: Settings, label: 'Settings', to: '/attendee/settings' },
 ]
@@ -21,6 +21,7 @@ export function FloatingMenu() {
   const [isModalOpen, setIsModalOpen] = useState(false)
   const { user } = useAuth()
   const location = useLocation()
+  const navigate = useNavigate()
 
   const isAuthPage = ['/login', '/register', '/forgot-password', '/reset-password', '/auth'].some((path) => location.pathname.startsWith(path))
 
@@ -80,14 +81,40 @@ export function FloatingMenu() {
                     className="pointer-events-auto absolute flex items-center justify-center"
                     style={{ left: '50%', top: '50%', transform: 'translate(-50%, -50%)' }}
                   >
-                    <Link
-                      to={item.to}
-                      onClick={() => setOpen(false)}
-                      aria-label={item.label}
-                      className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-[#DF9638]/50 bg-[#1E1E24] text-[#DF9638] transition-all duration-200 hover:scale-110 hover:border-[#DF9638] hover:bg-[#DF9638]/20 hover:text-white active:scale-95 shadow-lg"
-                    >
-                      <Icon className="h-5 w-5" />
-                    </Link>
+                    {item.to === '/' ? (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setOpen(false)
+                          window.location.href = '/'
+                        }}
+                        aria-label={item.label}
+                        className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-[#DF9638]/50 bg-[#1E1E24] text-[#DF9638] transition-all duration-200 hover:scale-110 hover:border-[#DF9638] hover:bg-[#DF9638]/20 hover:text-white active:scale-95 shadow-lg cursor-pointer"
+                      >
+                        <Icon className="h-5 w-5" />
+                      </button>
+                    ) : item.state ? (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setOpen(false)
+                          navigate(item.to, { state: item.state })
+                        }}
+                        aria-label={item.label}
+                        className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-[#DF9638]/50 bg-[#1E1E24] text-[#DF9638] transition-all duration-200 hover:scale-110 hover:border-[#DF9638] hover:bg-[#DF9638]/20 hover:text-white active:scale-95 shadow-lg cursor-pointer"
+                      >
+                        <Icon className="h-5 w-5" />
+                      </button>
+                    ) : (
+                      <Link
+                        to={item.to}
+                        onClick={() => setOpen(false)}
+                        aria-label={item.label}
+                        className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-[#DF9638]/50 bg-[#1E1E24] text-[#DF9638] transition-all duration-200 hover:scale-110 hover:border-[#DF9638] hover:bg-[#DF9638]/20 hover:text-white active:scale-95 shadow-lg"
+                      >
+                        <Icon className="h-5 w-5" />
+                      </Link>
+                    )}
                   </motion.div>
                 )
               })}

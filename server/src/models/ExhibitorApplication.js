@@ -28,5 +28,6 @@ const exhibitorApplicationSchema = new Schema(
 )
 
 exhibitorApplicationSchema.index({ event: 1, exhibitor: 1 }, { unique: true })
+exhibitorApplicationSchema.index({ status: 1, event: 1 }) // For status-based queries per event
 
 export default mongoose.model('ExhibitorApplication', exhibitorApplicationSchema)

@@ -43,6 +43,10 @@ export function timeAgo(date) {
   return formatDate(date)
 }
 
+export function money(val, currency = 'USD') {
+  return new Intl.NumberFormat('en-US', { style: 'currency', currency }).format(val || 0)
+}
+
 export function resolveImageUrl(img) {
   if (!img) return ''
   if (img.startsWith('http://') || img.startsWith('https://') || img.startsWith('blob:') || img.startsWith('data:')) {

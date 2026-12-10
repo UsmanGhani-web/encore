@@ -23,6 +23,7 @@ export default function OTPScreen({ userId, email, onVerify, onBack, error, onCl
   const [resendCooldown, setResendCooldown] = useState(60)
   const [resending, setResending] = useState(false)
   const [resendMsg, setResendMsg] = useState('')
+  const [expiresIn, setExpiresIn] = useState(300) // 5 minutes validity
   const inputRefs = useRef([])
   const verifyingRef = useRef(false)
 
@@ -37,6 +38,13 @@ export default function OTPScreen({ userId, email, onVerify, onBack, error, onCl
     const id = setTimeout(() => setResendCooldown((c) => c - 1), 1000)
     return () => clearTimeout(id)
   }, [resendCooldown])
+
+  // Expiry countdown timer (5 minutes)
+  useEffect(() => {
+    if (expiresIn <= 0) return
+    const id = setTimeout(() => setExpiresIn((t) => Math.max(0, t - 1)), 1000)
+    return () => clearTimeout(id)
+  }, [expiresIn])
 
   // Trigger fast shake animation when error prop changes
   useEffect(() => {
@@ -129,8 +137,9 @@ export default function OTPScreen({ userId, email, onVerify, onBack, error, onCl
     setResendMsg('')
     try {
       await api.post('/auth/resend-otp', { userId })
-      setResendMsg('A new verification code was sent.')
+      setResendMsg('A new verification code was sent. Previous code revoked.')
       setResendCooldown(60)
+      setExpiresIn(300) // Reset 5-minute validity window on new code
     } catch (err) {
       setResendMsg(err?.message ?? 'Failed to resend code.')
     } finally {

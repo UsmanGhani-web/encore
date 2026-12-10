@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
+import { Eye, EyeOff } from 'lucide-react'
 import { api, ApiError } from '@/lib/api'
 import AuthLayout from '@/layouts/AuthLayout'
 import Field, { Input } from '@/components/common/Field'
@@ -10,6 +11,7 @@ export default function ForgotPassword() {
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
   const [sent, setSent] = useState(false)
+  const [showEmail, setShowEmail] = useState(false)
 
   async function handleSubmit(e) {
     e.preventDefault()
@@ -42,7 +44,28 @@ export default function ForgotPassword() {
       ) : (
         <form onSubmit={handleSubmit} className="space-y-4">
           <Field label="Email" htmlFor="email">
-            <Input id="email" type="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
+            <div className="relative">
+              <Input
+                id="email"
+                type={showEmail ? 'text' : 'email'}
+                required
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                className="pr-10"
+              />
+              <button
+                type="button"
+                onClick={() => setShowEmail(!showEmail)}
+                aria-label={showEmail ? 'Hide email' : 'Show email'}
+                className="absolute inset-y-0 right-0 flex items-center pr-3.5 text-[var(--color-ink-muted)] hover:text-[var(--color-ink-charcoal)] focus:outline-none"
+              >
+                {showEmail ? (
+                  <EyeOff className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+                ) : (
+                  <Eye className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+                )}
+              </button>
+            </div>
           </Field>
           {error && <p className="text-sm font-medium text-[var(--color-status-rejected)]">{error}</p>}
           <Button type="submit" className="w-full" loading={loading}>

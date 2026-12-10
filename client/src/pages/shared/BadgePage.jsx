@@ -25,6 +25,7 @@ import { useAuth } from '@/context/AuthContext'
 import { api } from '@/lib/api'
 import { useToast } from '@/components/common/Toaster'
 import { formatDateRange } from '@/lib/format'
+import { ShareSheet } from '@/components/ui/share-sheet'
 
 // WhatsApp and LinkedIn SVG Icons
 const LinkedInIcon = ({ className = 'h-4 w-4' }) => (
@@ -123,7 +124,7 @@ export default function BadgePage() {
       }
     }
 
-    if (id) loadData()
+    if (id && id !== 'guest') loadData()
     else setEvent(FALLBACK_BADGE_EVENT)
 
     return () => {
@@ -132,18 +133,30 @@ export default function BadgePage() {
   }, [id])
 
   const currentEvent = event || FALLBACK_BADGE_EVENT
-  // Pre-fill badge details from registration.badgeInfo, user profile, or registration data
+  // Pre-fill badge details from registration.badgeInfo — explicitly overwrite on registration load
   useEffect(() => {
-    const badgeInfo = registration?.badgeInfo || {}
-    const attendee = registration?.attendee || {}
-    setBadgeName((v) => v || badgeInfo.fullName || attendee.name || user?.name || registration?.name || '')
-    setBadgeCompany((v) => v || badgeInfo.company || attendee.companyName || user?.companyName || '')
-    setJobTitle((v) => v || badgeInfo.jobTitle || attendee.jobTitle || user?.jobTitle || user?.title || 'Delegate')
-    setBadgeEmail((v) => v || badgeInfo.email || attendee.email || user?.email || '')
-    setBadgePhone((v) => v || badgeInfo.phone || attendee.phone || user?.phone || '')
-    
-    // Auto-detect country code from timezone if not already set by registration/user
-    if (!badgeInfo.countryCode && !user?.countryCode) {
+    if (!registration) return // Don't run until registration data is actually loaded
+
+    const bi = registration.badgeInfo || {}
+    const att = registration.attendee || {}
+
+    // Explicitly set from badgeInfo first, then attendee, then user — do NOT use (v) => v || ...
+    // because that keeps stale initial values from user profile and never applies fetched badgeInfo
+    setBadgeName(bi.fullName || att.name || user?.name || registration?.name || '')
+    setBadgeCompany(bi.company || att.companyName || user?.companyName || '')
+    setJobTitle(bi.jobTitle || att.jobTitle || user?.jobTitle || user?.title || 'Delegate')
+    setBadgeEmail(bi.email || att.email || user?.email || '')
+
+    // Handle phone with country code detection
+    const rawPhone = bi.phone || att.phone || user?.phone || ''
+    if (rawPhone) {
+      handlePhoneChange(rawPhone)
+    }
+
+    // Country code
+    if (bi.countryCode) {
+      setBadgeCountryCode(bi.countryCode)
+    } else if (!user?.countryCode) {
       try {
         const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ''
         if (tz.includes('Karachi') || tz.includes('Pakistan')) setBadgeCountryCode('+92')
@@ -160,10 +173,10 @@ export default function BadgePage() {
         setBadgeCountryCode('+1')
       }
     } else {
-      setBadgeCountryCode((v) => v || badgeInfo.countryCode || '+1')
+      setBadgeCountryCode(user?.countryCode || '+1')
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [registration, user])
+  }, [registration])
 
   function handlePhoneChange(val) {
     let clean = val
@@ -263,13 +276,41 @@ export default function BadgePage() {
     toast?.success?.('Photo removed.')
   }
 
-  // Print Badge
+  const isEmailValid = Boolean(badgeEmail && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(badgeEmail.trim()))
+  const isNameValid = Boolean(badgeName && badgeName.trim().length >= 2)
+  const isJobTitleValid = Boolean(jobTitle && jobTitle.trim().length >= 2)
+  const isCompanyValid = Boolean(badgeCompany && badgeCompany.trim().length >= 2)
+
+  const isBadgeFormValid =
+    isNameValid && isJobTitleValid && isCompanyValid && isEmailValid && isPhoneValid
+
+  const badgeValidationErrors = useMemo(() => {
+    const errors = {}
+    if (!isNameValid) errors.name = 'Full name is required (min 2 characters)'
+    if (!isJobTitleValid) errors.jobTitle = 'Job title is required'
+    if (!isCompanyValid) errors.company = 'Company is required'
+    if (!isEmailValid) errors.email = badgeEmail ? 'Enter a valid email address' : 'Email is required'
+    if (!isPhoneValid) errors.phone = 'Enter a valid 7–15 digit phone number'
+    return errors
+  }, [isNameValid, isJobTitleValid, isCompanyValid, isEmailValid, isPhoneValid, badgeEmail])
+
+  // Print Badge — requires every badge field to be valid
   function handlePrint() {
+    if (!isBadgeFormValid) {
+      const missing = Object.values(badgeValidationErrors).join(' ')
+      toast?.error?.(missing || 'Please fill in all required fields before printing.')
+      return
+    }
     window.print()
   }
 
   // Download Badge PDF (opens clean browser print dialog with formatted PDF target)
   function handleDownloadPDF() {
+    if (!isBadgeFormValid) {
+      const missing = Object.values(badgeValidationErrors).join(' ')
+      toast?.error?.(missing || 'Please fill in all required fields before downloading.')
+      return
+    }
     window.print()
   }
 
@@ -324,9 +365,8 @@ export default function BadgePage() {
           text: caption,
           url: window.location.href,
         })
-        toast?.success?.('Shared successfully!')
       } catch {
-        handleCopyLink()
+        // user cancelled or dismissed share dialog
       }
     } else {
       handleCopyLink()
@@ -401,7 +441,13 @@ export default function BadgePage() {
             <button
               type="button"
               onClick={handlePrint}
-              className="inline-flex h-10 items-center gap-2 rounded-xl border border-white/15 bg-white/[0.04] px-4 text-xs font-semibold text-white transition hover:border-white/30 hover:bg-white/[0.08] active:scale-95"
+              disabled={!isBadgeFormValid}
+              title={!isBadgeFormValid ? 'Fill required fields to print' : 'Print Badge'}
+              className={`inline-flex h-10 items-center gap-2 rounded-xl border px-4 text-xs font-semibold transition ${
+                !isBadgeFormValid
+                  ? 'border-white/10 bg-white/[0.02] text-white/40 cursor-not-allowed opacity-60'
+                  : 'border-white/15 bg-white/[0.04] text-white hover:border-white/30 hover:bg-white/[0.08] active:scale-95 cursor-pointer'
+              }`}
             >
               <Printer className="h-4 w-4" />
               <span>Print</span>
@@ -409,7 +455,13 @@ export default function BadgePage() {
             <button
               type="button"
               onClick={handleDownloadPDF}
-              className="inline-flex h-10 items-center gap-2 rounded-xl bg-[#0E4B5E] px-4 text-xs font-semibold text-white shadow-lg transition hover:bg-[#125D74] active:scale-95"
+              disabled={!isBadgeFormValid}
+              title={!isBadgeFormValid ? 'Fill required fields to download' : 'Download PDF'}
+              className={`inline-flex h-10 items-center gap-2 rounded-xl px-4 text-xs font-semibold transition shadow-lg ${
+                !isBadgeFormValid
+                  ? 'bg-[#0E4B5E]/40 text-white/40 cursor-not-allowed opacity-60'
+                  : 'bg-[#0E4B5E] text-white hover:bg-[#125D74] active:scale-95 cursor-pointer'
+              }`}
             >
               <Download className="h-4 w-4" />
               <span>Download PDF</span>
@@ -436,7 +488,7 @@ export default function BadgePage() {
                       {currentEvent.title}
                     </h2>
                     <p className="mt-1 text-[11px] font-medium tracking-wide text-white/80">
-                      FLAGSHIP SUMMIT & CYBER EXPO · 2026 EDITION
+                      {currentEvent.category ? currentEvent.category.toUpperCase() : 'CONFERENCE'} · {currentEvent.startDate ? new Date(currentEvent.startDate).getFullYear() : new Date().getFullYear()} EDITION
                     </p>
                   </div>
                   <div className="text-right shrink-0">
@@ -566,48 +618,68 @@ export default function BadgePage() {
               {/* Badge details form — pre-filled from your profile, editable before print */}
               <div className="no-print mt-5 space-y-3.5 w-full">
                 <label className="block">
-                  <span className="text-[10px] font-bold uppercase tracking-wider text-white/45">Full name</span>
+                  <span className="text-[10px] font-bold uppercase tracking-wider text-white/45">Full name *</span>
                   <input
                     type="text"
                     value={badgeName}
                     onChange={(e) => setBadgeName(e.target.value)}
                     placeholder="Your full name"
-                    className="mt-1 w-full rounded-xl border border-white/10 bg-white/[0.04] px-3.5 py-2.5 text-sm text-white outline-none transition focus:border-[#DF9638]/50 placeholder:text-white/25"
+                    className={`mt-1 w-full rounded-xl border bg-white/[0.04] px-3.5 py-2.5 text-sm text-white outline-none transition placeholder:text-white/25 ${
+                      badgeValidationErrors.name ? 'border-rose-500/60 ring-1 ring-rose-500/30' : 'border-white/10 focus:border-[#DF9638]/50'
+                    }`}
                   />
+                  {badgeValidationErrors.name && (
+                    <p className="mt-1 text-[10px] text-rose-400">{badgeValidationErrors.name}</p>
+                  )}
                 </label>
 
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                   <label className="block">
-                    <span className="text-[10px] font-bold uppercase tracking-wider text-white/45">Job title</span>
+                    <span className="text-[10px] font-bold uppercase tracking-wider text-white/45">Job title *</span>
                     <input
                       type="text"
                       value={jobTitle}
                       onChange={(e) => setJobTitle(e.target.value)}
                       placeholder="e.g. Product Manager"
-                      className="mt-1 w-full rounded-xl border border-white/10 bg-white/[0.04] px-3 py-2 text-sm text-white outline-none transition focus:border-[#DF9638]/50 placeholder:text-white/25"
+                      className={`mt-1 w-full rounded-xl border bg-white/[0.04] px-3 py-2 text-sm text-white outline-none transition placeholder:text-white/25 ${
+                        badgeValidationErrors.jobTitle ? 'border-rose-500/60 ring-1 ring-rose-500/30' : 'border-white/10 focus:border-[#DF9638]/50'
+                      }`}
                     />
+                    {badgeValidationErrors.jobTitle && (
+                      <p className="mt-1 text-[10px] text-rose-400">{badgeValidationErrors.jobTitle}</p>
+                    )}
                   </label>
                   <label className="block">
-                    <span className="text-[10px] font-bold uppercase tracking-wider text-white/45">Company</span>
+                    <span className="text-[10px] font-bold uppercase tracking-wider text-white/45">Company *</span>
                     <input
                       type="text"
                       value={badgeCompany}
                       onChange={(e) => setBadgeCompany(e.target.value)}
                       placeholder="e.g. Acme Inc."
-                      className="mt-1 w-full rounded-xl border border-white/10 bg-white/[0.04] px-3 py-2 text-sm text-white outline-none transition focus:border-[#DF9638]/50 placeholder:text-white/25"
+                      className={`mt-1 w-full rounded-xl border bg-white/[0.04] px-3 py-2 text-sm text-white outline-none transition placeholder:text-white/25 ${
+                        badgeValidationErrors.company ? 'border-rose-500/60 ring-1 ring-rose-500/30' : 'border-white/10 focus:border-[#DF9638]/50'
+                      }`}
                     />
+                    {badgeValidationErrors.company && (
+                      <p className="mt-1 text-[10px] text-rose-400">{badgeValidationErrors.company}</p>
+                    )}
                   </label>
                 </div>
 
                 <label className="block">
-                  <span className="text-[10px] font-bold uppercase tracking-wider text-white/45">Email</span>
+                  <span className="text-[10px] font-bold uppercase tracking-wider text-white/45">Email *</span>
                   <input
                     type="email"
                     value={badgeEmail}
                     onChange={(e) => setBadgeEmail(e.target.value)}
                     placeholder="your@email.com"
-                    className="mt-1 w-full rounded-xl border border-white/10 bg-white/[0.04] px-3.5 py-2.5 text-sm text-white outline-none transition focus:border-[#DF9638]/50 placeholder:text-white/25"
+                    className={`mt-1 w-full rounded-xl border bg-white/[0.04] px-3.5 py-2.5 text-sm text-white outline-none transition placeholder:text-white/25 ${
+                      badgeValidationErrors.email ? 'border-rose-500/60 ring-1 ring-rose-500/30' : 'border-white/10 focus:border-[#DF9638]/50'
+                    }`}
                   />
+                  {badgeValidationErrors.email && (
+                    <p className="mt-1 text-[10px] text-rose-400">{badgeValidationErrors.email}</p>
+                  )}
                 </label>
 
                 <label className="block">
@@ -663,7 +735,17 @@ export default function BadgePage() {
                     <input
                       type="tel"
                       value={badgePhone}
-                      onChange={(e) => handlePhoneChange(e.target.value)}
+                      onKeyDown={(e) => {
+                        const allowed = ['Backspace', 'Delete', 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Tab', 'Enter']
+                        if (allowed.includes(e.key) || e.ctrlKey || e.metaKey) return
+                        if (!/^[0-9+\-\s()]$/.test(e.key)) {
+                          e.preventDefault()
+                        }
+                      }}
+                      onChange={(e) => {
+                        const cleanVal = e.target.value.replace(/[^0-9+\-\s()]/g, '')
+                        handlePhoneChange(cleanVal)
+                      }}
                       placeholder="555 123 4567"
                       className={`min-w-0 flex-1 rounded-xl border bg-white/[0.04] px-3.5 py-2.5 text-sm text-white outline-none transition placeholder:text-white/25 ${
                         !isPhoneValid ? 'border-rose-500 bg-rose-500/10 ring-1 ring-rose-500/40 text-white' : 'border-white/10 focus:border-[#DF9638]/50'
@@ -776,60 +858,44 @@ export default function BadgePage() {
 
               {/* Social actions & caption — hidden on print */}
               <div className="no-print">
-                {/* Primary Action: Post to LinkedIn Button */}
-                <div className="mt-6">
-                  <button
-                    type="button"
-                    onClick={handleLinkedInShare}
-                    className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#0077B5] py-3 text-xs font-bold text-white shadow-lg transition hover:bg-[#006097] active:scale-95"
-                  >
-                    <LinkedInIcon className="h-4 w-4" />
-                    <span>Post to LinkedIn</span>
-                  </button>
-                </div>
+                {/* Official ShareSheet Modal (Matching Event Details Page) */}
+                <div className="mt-6 flex flex-col gap-3">
+                  <div className="relative flex justify-center">
+                    <ShareSheet
+                      url={window.location.href}
+                      title={`${attendeeName}'s Official Pass - ${currentEvent?.title || 'Encore'}`}
+                      theme="dark"
+                    />
+                  </div>
 
-                {/* Social Share Buttons Row */}
-                <div className="mt-3 flex items-center justify-between gap-2">
-                  <button
-                    type="button"
-                    onClick={handleNativeShare}
-                    className="flex flex-1 items-center justify-center gap-1 rounded-xl border border-white/10 bg-white/[0.04] py-2.5 text-xs font-medium text-white/80 transition hover:bg-white/10"
-                    title="Share"
-                  >
-                    <Share2 className="h-4 w-4" />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={handleWhatsAppShare}
-                    className="flex flex-1 items-center justify-center gap-1 rounded-xl border border-white/10 bg-[#25D366]/20 py-2.5 text-xs font-medium text-[#25D366] transition hover:bg-[#25D366]/30"
-                    title="Share on WhatsApp"
-                  >
-                    <WhatsAppIcon className="h-4 w-4" />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={handleFacebookShare}
-                    className="flex flex-1 items-center justify-center gap-1 rounded-xl border border-white/10 bg-[#1877F2]/20 py-2.5 text-xs font-medium text-[#1877F2] transition hover:bg-[#1877F2]/30"
-                    title="Share on Facebook"
-                  >
-                    <FacebookIcon className="h-4 w-4" />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={handlePrint}
-                    className="flex flex-1 items-center justify-center gap-1 rounded-xl border border-white/10 bg-white/[0.04] py-2.5 text-xs font-medium text-white/80 transition hover:bg-white/10"
-                    title="Download / Print"
-                  >
-                    <Download className="h-4 w-4" />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={handleCopyLink}
-                    className="flex flex-1 items-center justify-center gap-1 rounded-xl border border-white/10 bg-white/[0.04] py-2.5 text-xs font-medium text-white/80 transition hover:bg-white/10"
-                    title="Copy link"
-                  >
-                    {copied ? <Check className="h-4 w-4 text-emerald-400" /> : <Copy className="h-4 w-4" />}
-                  </button>
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={handlePrint}
+                      disabled={!isBadgeFormValid}
+                      className={`flex flex-1 items-center justify-center gap-2 rounded-xl border py-2.5 text-xs font-semibold transition ${
+                        !isBadgeFormValid
+                          ? 'border-white/10 bg-white/[0.02] text-white/30 cursor-not-allowed'
+                          : 'border-white/15 bg-white/[0.04] text-white hover:border-white/30 hover:bg-white/[0.08] active:scale-95 cursor-pointer'
+                      }`}
+                    >
+                      <Printer className="h-3.5 w-3.5" />
+                      <span>Print Pass</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleDownloadPDF}
+                      disabled={!isBadgeFormValid}
+                      className={`flex flex-1 items-center justify-center gap-2 rounded-xl py-2.5 text-xs font-semibold transition shadow-sm ${
+                        !isBadgeFormValid
+                          ? 'bg-[#0E4B5E]/30 text-white/30 cursor-not-allowed'
+                          : 'bg-[#0E4B5E] text-white hover:bg-[#125D74] active:scale-95 cursor-pointer'
+                      }`}
+                    >
+                      <Download className="h-3.5 w-3.5" />
+                      <span>Download PDF</span>
+                    </button>
+                  </div>
                 </div>
 
                 {/* Explanatory Guide Notice */}

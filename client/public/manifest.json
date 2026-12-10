@@ -1,0 +1,17 @@
+{
+  "short_name": "Encore",
+  "name": "Encore — Event Management & Exhibition Platform",
+  "description": "Enterprise event management system for global summits, 3D floor plans, booth selection, and digital attendee passes.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#070D14",
+  "theme_color": "#070D14",
+  "orientation": "portrait-primary",
+  "icons": [
+    {
+      "src": "/favicon.png",
+      "type": "image/png",
+      "sizes": "192x192 512x512"
+    }
+  ]
+}

@@ -1,4 +1,4 @@
-import { useEffect, useState, useCallback } from 'react'
+import { useEffect, useState, useCallback, useRef } from 'react'
 import { useMyEvents } from '@/hooks/useMyEvents'
 import { api, ApiError } from '@/lib/api'
 import { formatDate } from '@/lib/format'
@@ -18,25 +18,35 @@ export default function OrganizerApplications() {
   const [notesDraft, setNotesDraft] = useState({})
   const [busyId, setBusyId] = useState(null)
 
-  useEffect(() => {
-    if (events && events.length > 0 && !eventId) setEventId(events[0]._id)
-  }, [events, eventId])
-
-  const load = useCallback(async () => {
-    if (!eventId) return
+  const load = useCallback(async (initial = false) => {
+    if (!events || events.length === 0) return
     setError('')
-    setApplications(null)
+    // Only show the loading state on first load — polling refreshes keep
+    // the existing list visible instead of flashing a spinner every 30s.
+    if (initial) setApplications(null)
     try {
-      const { applications: data } = await api.get(`/events/${eventId}/applications`)
-      setApplications(data)
+      // Load applications for ALL organizer events, then filter client-side.
+      const results = await Promise.all(
+        events.map((e) =>
+          api.get(`/events/${e._id}/applications`).then((r) => r.applications || []).catch(() => [])
+        )
+      )
+      const merged = results.flat().sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt))
+      setApplications(merged)
     } catch (err) {
       setError(err instanceof ApiError ? err.message : 'Could not load applications')
     }
-  }, [eventId])
+  }, [events])
 
+  const didInit = useRef(false)
   useEffect(() => {
-    load()
+    load(!didInit.current)
+    didInit.current = true
   }, [load])
+
+  const visibleApplications = eventId
+    ? (applications || []).filter((a) => String(a.event?._id ?? a.event) === String(eventId))
+    : (applications || [])
 
   async function review(id, status) {
     setBusyId(id)
@@ -57,7 +67,18 @@ export default function OrganizerApplications() {
           <h2 className="font-display text-2xl font-semibold text-[var(--color-ink-charcoal)]">Exhibitor applications</h2>
           <p className="mt-1 text-sm text-[var(--color-ink-taupe)]">Review and respond to exhibitors applying to your events.</p>
         </div>
-        {events && events.length > 0 && <EventPicker events={events} value={eventId} onChange={setEventId} />}
+        <div className="flex flex-wrap items-center gap-2">
+          {events && events.length > 0 && (
+            <>
+              <EventPicker events={events} value={eventId} onChange={setEventId} />
+              {eventId && (
+                <Button size="sm" variant="outline" onClick={() => setEventId('')}>
+                  All events
+                </Button>
+              )}
+            </>
+          )}
+        </div>
       </div>
 
       {!events && <LoadingState />}
@@ -65,15 +86,19 @@ export default function OrganizerApplications() {
         <EmptyState icon={ClipboardList} title="No events yet" description="Create an event first — applications will show up here once exhibitors apply." />
       )}
 
-      {eventId && applications === null && !error && <LoadingState />}
+      {applications === null && !error && events && events.length > 0 && <LoadingState />}
       {error && <ErrorState message={error} onRetry={load} />}
       {applications && applications.length === 0 && (
-        <EmptyState icon={ClipboardList} title="No applications yet" description="Exhibitors who apply to this event will appear here for review." />
+        <EmptyState icon={ClipboardList} title="No applications yet" description="Exhibitors who apply to your events will appear here for review." />
       )}
 
-      {applications && applications.length > 0 && (
+      {applications && applications.length > 0 && visibleApplications.length === 0 && (
+        <EmptyState icon={ClipboardList} title="No applications for this event" description="Pick another event or view all events." />
+      )}
+
+      {applications && visibleApplications.length > 0 && (
         <div className="space-y-4">
-          {applications.map((app) => (
+          {visibleApplications.map((app) => (
             <Card key={app._id}>
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div>

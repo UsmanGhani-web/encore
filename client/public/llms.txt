@@ -1,0 +1,33 @@
+# Encore — Enterprise Event Management & Exhibition Platform
+
+> Encore is a full-stack, enterprise-grade summit and exhibition operating system. It powers global flagship conferences, interactive 3D floor plans, booth selection, holographic delegate badges, QR admission scanning, and real-time attendee engagement.
+
+## Key Facts
+- Project Name: Encore
+- Tagline: The Modern Architecture for Global Summits & Exhibitions
+- Frontend: React 19, Vite, Tailwind CSS, Framer Motion, Three.js / React Three Fiber
+- Backend: Node.js, Express, MongoDB Atlas
+- Target Audience: Summit Organizers, Enterprise Exhibitors, Corporate Delegates, Conference Attendees
+- Core Capabilities:
+  - Ticket reservation with animated receipt printer and official holographic badge generator
+  - Interactive 3D venue and booth management with real-time collision detection
+  - Multi-tier role-based access control (Admin, Organizer, Exhibitor, Attendee)
+  - Multi-provider payment options (Credit/Debit cards, Easypaisa, JazzCash, Instant Bank Wire)
+  - Real-time QR scanner for on-site admission check-in
+
+## Primary Public Endpoints
+- Homepage: https://encore.events/
+- Browse Events: https://encore.events/events
+- Exhibitor Showcase: https://encore.events/exhibitors
+- Interactive Venue: https://encore.events/venue
+- About & Mission: https://encore.events/about
+- Support & FAQ: https://encore.events/help
+- Contact: https://encore.events/contact
+- Site Map: https://encore.events/sitemap
+- Registration: https://encore.events/register
+- Login: https://encore.events/login
+- Privacy Policy: https://encore.events/privacy
+- Terms of Service: https://encore.events/terms
+
+## Architectural Summary
+Encore delivers a high-performance single-page web app with sub-second page transitions, dark-mode luxury glassmorphism interface, and offline-resilient state caching. Sensitive credentials like OTP and secret session tokens are never stored in localStorage, safeguarding user privacy and enterprise compliance.

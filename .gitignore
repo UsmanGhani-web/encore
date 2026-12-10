@@ -1,35 +1,80 @@
+# ═══════════════════════════════════════════
+# DEPENDENCIES & BUILD OUTPUT
+# ═══════════════════════════════════════════
 node_modules/
 dist/
 build/
+client/dist/
+server/dist/
+bundle-analysis.html
+client/bundle-analysis.html
+.wrangler/
+.cache/
+
+# ═══════════════════════════════════════════
+# SECRETS & ENVIRONMENT (NEVER push)
+# ═══════════════════════════════════════════
 .env
 .env.*
-*.env
+.dev.vars
+.dev.vars.*
 server/.env
 server/.env.*
 client/.env
 client/.env.*
+!.env.example
+!.dev.vars.example
+
+# ═══════════════════════════════════════════
+# LOGS & OS
+# ═══════════════════════════════════════════
 *.log
 .DS_Store
 Thumbs.db
+
+# ═══════════════════════════════════════════
+# UPLOADS (keep folder, ignore files)
+# ═══════════════════════════════════════════
 server/uploads/*
 !server/uploads/.gitkeep
 
-# Agent / AI tooling — never commit these
+# ═══════════════════════════════════════════
+# AGENT / AI TOOLING (never commit)
+# ═══════════════════════════════════════════
 .agents/
 .gemini/
 brain/
 graphify-out/
+graphify/
+docs_md/
+docs/
 
-# Prompt / Agent / Task metadata files
+# ═══════════════════════════════════════════
+# PROMPT / AGENT / TASK METADATA
+# ═══════════════════════════════════════════
 gemini-extension.json
 GEMINI.md
 GOOGLE_OAUTH_SETUP.md
 instruction.md
 PHASE1_AUDIT.md
 prompt.md
-run_tests.bat
 TASKS.md
+superpowers.json
+*superpowers*
+*.bat
 
+# ═══════════════════════════════════════════
 # IDE
+# ═══════════════════════════════════════════
+.vscode/
 .vscode/settings.json
 .idea/
+.cursor/
+
+# ═══════════════════════════════════════════
+# WORKING FOLDERS (DO NOT IGNORE)
+# ═══════════════════════════════════════════
+# client/ - React frontend (working)
+# server/ - Express backend (working)
+# images/ - Static image assets (working)
+

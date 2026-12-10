@@ -52,7 +52,7 @@ export default function Button({
       disabled={disabled || loading}
       aria-busy={loading || undefined}
       className={clsx(
-        'inline-flex select-none items-center justify-center font-semibold transition-all duration-[120ms]',
+        'inline-flex select-none items-center justify-center font-semibold transition-all duration-[120ms] whitespace-nowrap',
         'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus-ring)]',
         'disabled:pointer-events-none disabled:opacity-45',
         'active:translate-y-[0.5px]',
