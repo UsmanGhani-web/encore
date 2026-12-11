@@ -1,0 +1,41 @@
+# Cloudflare Pages Configuration for Encore Frontend
+# Note: This only deploys the React frontend (client/)
+# The Express backend (server/) needs to be deployed separately (e.g., Render, Railway)
+
+name = "encore"
+compatibility_date = "2024-01-01"
+
+[env.production]
+routes = [
+  { pattern = "/*", zone_name = "encore.workers.dev" }
+]
+
+[env.preview]
+routes = [
+  { pattern = "/*", zone_name = "encore.pages.dev" }
+]
+
+# Build configuration for Vite + React
+[build]
+command = "cd client && npm install && npm run build"
+cwd = "."
+watch_dirs = ["client"]
+
+# Output directory (Vite default)
+[build.upload]
+format = "directory"
+dir = "client/dist"
+
+# Environment variables for production
+[vars]
+NODE_ENV = "production"
+VITE_API_URL = "https://your-backend-url.com"
+
+# Secrets (set via: wrangler secret put VARIABLE_NAME)
+# MONGO_URI
+# JWT_SECRET
+# SMTP_HOST
+# SMTP_PORT
+# SMTP_USER
+# SMTP_PASS
+# GOOGLE_CLIENT_ID
