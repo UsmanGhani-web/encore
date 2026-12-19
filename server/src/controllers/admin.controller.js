@@ -246,3 +246,45 @@ export const platformStats = asyncHandler(async (req, res) => {
 
   res.json(stats)
 })
+
+// Database backup - exports all collections as JSON for admin download
+export const backupDatabase = asyncHandler(async (req, res) => {
+  const { reqUser } = req
+  if (!reqUser || reqUser.role !== 'admin') {
+    throw new HttpError(403, 'Only administrators can download database backups')
+  }
+
+  // Get all collection names from models
+  const collections = {
+    users: User,
+    events: Event,
+    exhibitorApplications: ExhibitorApplication,
+    booths: Booth,
+    sessions: Session,
+    auditLogs: AuditLog,
+  }
+
+  const backup = {
+    timestamp: new Date().toISOString(),
+    exportedBy: reqUser.email,
+    version: '1.0.0',
+    data: {},
+  }
+
+  // Export each collection
+  for (const [name, Model] of Object.entries(collections)) {
+    try {
+      const docs = await Model.find().lean()
+      backup.data[name] = docs
+    } catch (err) {
+      backup.data[name] = { error: err.message }
+    }
+  }
+
+  // Generate filename with timestamp
+  const filename = `encore-backup-${new Date().toISOString().replace(/[:.]/g, '-')}.json`
+
+  res.setHeader('Content-Type', 'application/json')
+  res.setHeader('Content-Disposition', `attachment; filename="${filename}"`)
+  res.json(backup)
+})

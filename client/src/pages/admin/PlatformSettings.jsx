@@ -10,6 +10,7 @@ export default function AdminPlatformSettings() {
   const [error, setError] = useState('')
   const [saving, setSaving] = useState(false)
   const [saved, setSaved] = useState(false)
+  const [backingUp, setBackingUp] = useState(false)
 
   async function load() {
     setError('')
@@ -45,6 +46,36 @@ export default function AdminPlatformSettings() {
       setError(err instanceof ApiError ? err.message : 'Could not save settings')
     } finally {
       setSaving(false)
+    }
+  }
+
+  async function handleBackup() {
+    setBackingUp(true)
+    setError('')
+    try {
+      const response = await fetch(`${import.meta.env.VITE_API_URL || 'http://localhost:4000'}/api/admin/backup`, {
+        headers: {
+          Authorization: `Bearer ${localStorage.getItem('accessToken')}`,
+        },
+      })
+
+      if (!response.ok) {
+        throw new Error('Failed to download backup')
+      }
+
+      const blob = await response.blob()
+      const url = window.URL.createObjectURL(blob)
+      const a = document.createElement('a')
+      a.href = url
+      a.download = `encore-backup-${new Date().toISOString().replace(/[:.]/g, '-')}.json`
+      document.body.appendChild(a)
+      a.click()
+      window.URL.revokeObjectURL(url)
+      document.body.removeChild(a)
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : 'Could not download backup')
+    } finally {
+      setBackingUp(false)
     }
   }
 
@@ -149,6 +180,39 @@ export default function AdminPlatformSettings() {
                 </div>
               )}
             </div>
+          </Card>
+
+          {/* Card 3: Database Backup */}
+          <Card className="space-y-5">
+            <div>
+              <h3 className="font-display text-base font-semibold text-white">Database Backup</h3>
+              <p className="mt-1 text-xs text-white/60">Export all platform data as JSON for safekeeping.</p>
+            </div>
+
+            <div className="rounded-2xl border border-emerald-500/30 bg-emerald-500/10 p-4 space-y-2">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-bold uppercase tracking-wider text-emerald-400">
+                  Full Database Export
+                </span>
+                <span className="rounded-full bg-emerald-500/20 px-2 py-0.5 text-[10px] font-semibold text-emerald-300">
+                  JSON Format
+                </span>
+              </div>
+              <p className="text-[11px] text-white/70">
+                Downloads all collections (users, events, booths, applications, sessions, audit logs) as a single JSON file.
+                Use this for periodic backups or before major changes.
+              </p>
+            </div>
+
+            <Button
+              type="button"
+              onClick={handleBackup}
+              loading={backingUp}
+              size="md"
+              variant="outline"
+            >
+              {backingUp ? 'Downloading...' : 'Download Backup'}
+            </Button>
           </Card>
         </div>
 

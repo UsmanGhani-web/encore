@@ -13,6 +13,16 @@ import AuditLog from '../models/AuditLog.js'
 
 const router = Router()
 
+// Lightweight ping endpoint for Render health checks - keeps backend awake
+// Does not hit database, returns instantly (<1ms)
+router.get('/ping', (req, res) => {
+  res.json({
+    status: 'ok',
+    timestamp: new Date().toISOString(),
+    uptime: process.uptime(),
+  })
+})
+
 // Detailed health cache (15s TTL) to prevent DB stampede during frequent polling
 let detailedHealthCache = null
 let detailedHealthTimestamp = 0

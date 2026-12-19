@@ -14,6 +14,7 @@ import {
   listAuditLogs,
   listPendingOrganizers,
   platformStats,
+  backupDatabase,
 } from '../controllers/admin.controller.js'
 import { listInquiries, resolveInquiry } from '../controllers/inquiry.controller.js'
 import { readSettings, updateSettings } from '../controllers/settings.controller.js'
@@ -45,6 +46,9 @@ router.get('/logs', listAuditLogs)
 router.get('/pending-organizers', listPendingOrganizers)
 router.get('/settings', readSettings)
 router.patch('/settings', validateBody(settingsSchema), updateSettings)
+
+// Database backup endpoint - admin only
+router.get('/backup', backupDatabase)
 
 // SMTP verification endpoint
 router.get('/smtp-status', async (req, res) => {
