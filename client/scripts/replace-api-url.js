@@ -12,11 +12,15 @@ console.log(`[Build] Replacing API URL with: ${apiUrl}`)
 const apiFilePath = path.join(__dirname, '..', 'src', 'lib', 'api.js')
 let apiContent = fs.readFileSync(apiFilePath, 'utf-8')
 
-// Replace the environment variable line with the actual URL
-apiContent = apiContent.replace(
-  /const configuredApiUrl = \(import\.meta\.env\.VITE_API_URL \?\? 'http:\/\/localhost:4000\/api'\)\.replace\(\/\-\//g, ''\)/,
-  `const configuredApiUrl = ('${apiUrl}').replace(/\\/+$/, '')`
-)
+// Replace the environment variable line with the actual URL (string replacement, not regex)
+const oldLine = "const configuredApiUrl = (import.meta.env.VITE_API_URL ?? 'http://localhost:4000/api').replace(/\\/+$/, '')"
+const newLine = `const configuredApiUrl = ('${apiUrl}').replace(/\\/+$/, '')`
+
+if (apiContent.includes(oldLine)) {
+  apiContent = apiContent.replace(oldLine, newLine)
+  console.log('[Build] API URL replaced successfully')
+} else {
+  console.warn('[Build] Warning: Could not find the expected line in api.js. URL replacement skipped.')
+}
 
 fs.writeFileSync(apiFilePath, apiContent, 'utf-8')
-console.log('[Build] API URL replaced successfully')
