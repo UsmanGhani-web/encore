@@ -1,4 +1,4 @@
-const configuredApiUrl = ('https://encore-backend-production-3d6bc21e.up.railway.app/api').replace(/\/+$/, '')
+const configuredApiUrl = ('https://encore-backend-production-3d6bc2te.up.railway.app/api').replace(/\/+$/, '')
 export const BASE_URL = configuredApiUrl.endsWith('/api') ? configuredApiUrl : `${configuredApiUrl}/api`
 export const AUTH_EXPIRED_EVENT = 'encore:auth-expired'
 
