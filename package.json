@@ -3,10 +3,6 @@
   "version": "1.0.0",
   "private": true,
   "description": "Encore — Full-Stack Global Event & Exhibition Management Platform",
-  "engines": {
-    "node": "20.x",
-    "npm": ">=10.0.0"
-  },
   "workspaces": [
     "client",
     "server"
