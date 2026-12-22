@@ -5,26 +5,16 @@
 name = "encore"
 compatibility_date = "2024-01-01"
 
+# Static assets directory for React frontend
+[assets]
+directory = "./client/dist"
+binding = "ASSETS"
+
 # Build configuration for Vite + React
 [build]
-command = "npm install --legacy-peer- deps && npm run build"
+command = "npm run build"
 cwd = "client"
-
-# Output directory (Vite default)
-[build.upload]
-format = "directory"
-dir = "dist"
 
 # Environment variables for production
 [vars]
 NODE_ENV = "production"
-VITE_API_URL = "https://your-backend-url.com"
-
-# Secrets (set via: wrangler secret put VARIABLE_NAME)
-# MONGO_URI
-# JWT_SECRET
-# SMTP_HOST
-# SMTP_PORT
-# SMTP_USER
-# SMTP_PASS
-# GOOGLE_CLIENT_ID
