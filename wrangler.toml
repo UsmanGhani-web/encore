@@ -10,11 +10,6 @@ compatibility_date = "2024-01-01"
 directory = "./client/dist"
 binding = "ASSETS"
 
-# Build configuration for Vite + React
-[build]
-command = "npm run build"
-cwd = "client"
-
 # Environment variables for production
 [vars]
 NODE_ENV = "production"
