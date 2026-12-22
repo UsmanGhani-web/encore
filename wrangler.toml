@@ -3,11 +3,13 @@
 # The Express backend (server/) needs to be deployed separately (e.g., Render, Railway)
 
 name = "encore"
+main = "worker.js"
 compatibility_date = "2024-01-01"
 
 # Static assets directory for React frontend
 [assets]
 directory = "./client/dist"
+binding = "ASSETS"
 
 # Environment variables for production
 [vars]
