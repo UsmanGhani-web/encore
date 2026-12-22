@@ -8,7 +8,6 @@ compatibility_date = "2024-01-01"
 # Static assets directory for React frontend
 [assets]
 directory = "./client/dist"
-binding = "ASSETS"
 
 # Environment variables for production
 [vars]
