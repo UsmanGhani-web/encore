@@ -30,6 +30,10 @@ export default class ErrorBoundary extends Component {
 
   componentDidCatch(error, errorInfo) {
     this.setState({ errorInfo })
+
+    // Log full error details for admin/debugging
+    console.error('[ErrorBoundary]', error, errorInfo?.componentStack)
+
     const isChunkLoadError =
       error?.name === 'ChunkLoadError' ||
       /Failed to fetch dynamically imported module|error loading dynamically imported module|Loading chunk/i.test(error?.message || '')
@@ -41,10 +45,6 @@ export default class ErrorBoundary extends Component {
         window.location.reload()
         return
       }
-    }
-    if (import.meta.env.DEV) {
-      // eslint-disable-next-line no-console
-      console.error('[ErrorBoundary]', error, errorInfo?.componentStack)
     }
   }
 

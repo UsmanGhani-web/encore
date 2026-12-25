@@ -141,7 +141,12 @@ async function request(path, { method = 'GET', body, auth = true, retried = fals
   }
 
   if (!res.ok) {
-    throw new ApiError(res.status, data?.message || data?.error?.message || data?.error || 'Something went wrong', data?.error?.details || data)
+    // Log full error details for admin/debugging
+    console.error('[API Error]', res.status, data)
+
+    // Show only generic message to users for security/UX
+    const userMessage = res.status >= 500 ? 'Service temporarily unavailable' : 'Request failed'
+    throw new ApiError(res.status, userMessage, data?.error?.details || data)
   }
 
   return data
@@ -172,7 +177,12 @@ async function upload(path, file) {
   const data = isJson ? await res.json() : null
 
   if (!res.ok) {
-    throw new ApiError(res.status, data?.error?.message ?? 'Upload failed', data?.error?.details)
+    // Log full error details for admin/debugging
+    console.error('[API Upload Error]', res.status, data)
+
+    // Show only generic message to users for security/UX
+    const userMessage = res.status >= 500 ? 'Upload service temporarily unavailable' : 'Upload failed'
+    throw new ApiError(res.status, userMessage, data?.error?.details)
   }
 
   return data

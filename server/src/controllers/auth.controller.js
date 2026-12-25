@@ -459,9 +459,11 @@ export const googleAuth = asyncHandler(async (req, res) => {
   }
   const state = Buffer.from(JSON.stringify(stateData)).toString('base64url')
 
-  res.cookie('google_oauth_state', state, { httpOnly: true, maxAge: 10 * 60 * 1000, sameSite: 'lax', path: '/' })
-  res.cookie('google_oauth_role', role, { httpOnly: true, maxAge: 10 * 60 * 1000, sameSite: 'lax', path: '/' })
-  res.cookie('google_oauth_return', returnTo, { httpOnly: true, maxAge: 10 * 60 * 1000, sameSite: 'lax', path: '/' })
+  const sameSite = env.isProduction ? 'none' : 'lax'
+  const secure = env.isProduction
+  res.cookie('google_oauth_state', state, { httpOnly: true, maxAge: 10 * 60 * 1000, sameSite, secure, path: '/' })
+  res.cookie('google_oauth_role', role, { httpOnly: true, maxAge: 10 * 60 * 1000, sameSite, secure, path: '/' })
+  res.cookie('google_oauth_return', returnTo, { httpOnly: true, maxAge: 10 * 60 * 1000, sameSite, secure, path: '/' })
 
   const url = `https://accounts.google.com/o/oauth2/v2/auth?client_id=${encodeURIComponent(env.google.clientId)}&redirect_uri=${encodeURIComponent(redirectUri)}&response_type=code&scope=openid%20email%20profile&prompt=select_account&state=${state}`
   res.redirect(url)
@@ -500,9 +502,11 @@ export const googleAuthCallback = asyncHandler(async (req, res) => {
     }
   }
 
-  res.clearCookie('google_oauth_state', { path: '/' })
-  res.clearCookie('google_oauth_role', { path: '/' })
-  res.clearCookie('google_oauth_return', { path: '/' })
+  const sameSite = env.isProduction ? 'none' : 'lax'
+  const secure = env.isProduction
+  res.clearCookie('google_oauth_state', { path: '/', sameSite, secure })
+  res.clearCookie('google_oauth_role', { path: '/', sameSite, secure })
+  res.clearCookie('google_oauth_return', { path: '/', sameSite, secure })
 
   const redirectUri = `${env.apiUrl}/api/auth/google/callback`
 

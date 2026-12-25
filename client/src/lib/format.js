@@ -47,12 +47,14 @@ export function money(val, currency = 'USD') {
   return new Intl.NumberFormat('en-US', { style: 'currency', currency }).format(val || 0)
 }
 
+import { BASE_URL } from './api.js'
+
 export function resolveImageUrl(img) {
   if (!img) return ''
   if (img.startsWith('http://') || img.startsWith('https://') || img.startsWith('blob:') || img.startsWith('data:')) {
     return img
   }
   const clean = img.replace(/^\/+/, '')
-  const base = (import.meta.env.VITE_API_URL || 'http://localhost:4000').replace(/\/api\/?$/, '')
+  const base = BASE_URL.replace(/\/api\/?$/, '')
   return `${base}/${clean}`
 }
