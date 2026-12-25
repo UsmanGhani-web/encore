@@ -59,9 +59,10 @@ const contentSecurityPolicy = {
 app.use(helmet({ crossOriginResourcePolicy: { policy: 'cross-origin' }, contentSecurityPolicy }))
 
 // Force HTTPS in production (redirect HTTP to HTTPS)
+// Skip healthcheck endpoint to allow Railway healthchecks to work
 if (env.nodeEnv === 'production') {
   app.use((req, res, next) => {
-    if (req.protocol === 'http' && req.headers['x-forwarded-proto'] !== 'https') {
+    if (req.protocol === 'http' && req.headers['x-forwarded-proto'] !== 'https' && !req.path.startsWith('/api/health')) {
       return res.redirect(301, `https://${req.headers.host}${req.originalUrl}`)
     }
     next()
