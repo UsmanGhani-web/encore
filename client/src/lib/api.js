@@ -1,4 +1,10 @@
-const configuredApiUrl = (import.meta.env.VITE_API_URL ?? 'https://encore-backend-production-3d6bc2te.up.railway.app/api').replace(/\/+$/, '')
+const PROD_API_URL = 'https://encore-backend-production-3d6bc2te.up.railway.app/api'
+const rawEnvApi = (import.meta.env.VITE_API_URL ?? '').trim()
+const configuredApiUrl = (
+  !rawEnvApi || (import.meta.env.PROD && rawEnvApi.startsWith('/'))
+    ? PROD_API_URL
+    : rawEnvApi
+).replace(/\/+$/, '')
 export const BASE_URL = configuredApiUrl.endsWith('/api') ? configuredApiUrl : `${configuredApiUrl}/api`
 export const AUTH_EXPIRED_EVENT = 'encore:auth-expired'
 
