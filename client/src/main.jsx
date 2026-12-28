@@ -15,6 +15,21 @@ if (typeof window !== 'undefined') {
       sessionStorage.removeItem('encore_token')
     }
   } catch {}
+
+  // Recover gracefully when a new deploy replaces lazy-loaded chunk hashes mid-session.
+  window.addEventListener('vite:preloadError', (event) => {
+    event.preventDefault()
+    try {
+      const lastReload = Number(sessionStorage.getItem('chunk_reload_time') || 0)
+      const now = Date.now()
+      if (!lastReload || now - lastReload > 8000) {
+        sessionStorage.setItem('chunk_reload_time', String(now))
+        window.location.reload()
+      }
+    } catch {
+      window.location.reload()
+    }
+  })
 }
 
 createRoot(document.getElementById('root')).render(
