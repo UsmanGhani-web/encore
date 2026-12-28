@@ -4,6 +4,75 @@ import { env } from '../config/env.js'
 let transporter = null
 
 const resendApiKey = (process.env.RESEND_API_KEY || '').trim()
+const gmailRefreshToken = (process.env.GMAIL_REFRESH_TOKEN || '').trim()
+const gmailClientId = (process.env.GMAIL_CLIENT_ID || env.google?.clientId || '').trim()
+const gmailClientSecret = (process.env.GMAIL_CLIENT_SECRET || env.google?.clientSecret || '').trim()
+const gmailApiEnabled = Boolean(gmailRefreshToken && gmailClientId && gmailClientSecret)
+
+let gmailAccessTokenCache = { token: null, expiresAt: 0 }
+
+async function getGmailAccessToken() {
+  const now = Date.now()
+  if (gmailAccessTokenCache.token && gmailAccessTokenCache.expiresAt > now + 60_000) {
+    return gmailAccessTokenCache.token
+  }
+  const tokenRes = await fetch('https://oauth2.googleapis.com/token', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: new URLSearchParams({
+      client_id: gmailClientId,
+      client_secret: gmailClientSecret,
+      refresh_token: gmailRefreshToken,
+      grant_type: 'refresh_token',
+    }),
+  })
+  const data = await tokenRes.json().catch(() => ({}))
+  if (!tokenRes.ok || !data.access_token) {
+    throw new Error(data.error_description || data.error || `OAuth token HTTP ${tokenRes.status}`)
+  }
+  gmailAccessTokenCache = {
+    token: data.access_token,
+    expiresAt: now + (Number(data.expires_in) || 3600) * 1000,
+  }
+  return data.access_token
+}
+
+function buildMimeMessage({ from, to, subject, text, html, replyTo }) {
+  const recipients = Array.isArray(to) ? to.join(', ') : to
+  const encodedSubject = `=?UTF-8?B?${Buffer.from(String(subject || ''), 'utf8').toString('base64')}?=`
+  const headers = [
+    `From: ${from}`,
+    `To: ${recipients}`,
+    `Subject: ${encodedSubject}`,
+    'MIME-Version: 1.0',
+  ]
+  if (replyTo) headers.push(`Reply-To: ${replyTo}`)
+
+  if (html && text) {
+    const boundary = `encore_${Date.now().toString(36)}`
+    headers.push(`Content-Type: multipart/alternative; boundary="${boundary}"`)
+    return [
+      ...headers,
+      '',
+      `--${boundary}`,
+      'Content-Type: text/plain; charset="UTF-8"',
+      'Content-Transfer-Encoding: base64',
+      '',
+      Buffer.from(text, 'utf8').toString('base64'),
+      `--${boundary}`,
+      'Content-Type: text/html; charset="UTF-8"',
+      'Content-Transfer-Encoding: base64',
+      '',
+      Buffer.from(html, 'utf8').toString('base64'),
+      `--${boundary}--`,
+    ].join('\r\n')
+  }
+
+  const isHtml = Boolean(html)
+  headers.push(`Content-Type: ${isHtml ? 'text/html' : 'text/plain'}; charset="UTF-8"`)
+  headers.push('Content-Transfer-Encoding: base64')
+  return [...headers, '', Buffer.from(html || text || '', 'utf8').toString('base64')].join('\r\n')
+}
 
 if (env.smtp.host) {
   transporter = nodemailer.createTransport({
@@ -23,6 +92,14 @@ const SMTP_CACHE_TTL_MS = 300000 // 5 minutes
 
 /** Verify current SMTP configuration with stale-while-revalidate background refresh. */
 export async function verifySmtp(force = false) {
+  if (gmailApiEnabled) {
+    try {
+      await getGmailAccessToken()
+      return { ok: true, provider: 'gmail_api' }
+    } catch (err) {
+      return { ok: false, provider: 'gmail_api', error: err.message }
+    }
+  }
   if (resendApiKey) return { ok: true, provider: 'resend' }
   if (!transporter) return { ok: false, reason: 'SMTP host is not configured' }
   const now = Date.now()
@@ -75,6 +152,40 @@ export async function sendEmail({ to, subject, text, html, replyTo }) {
     replyTo,
     sentAt: new Date(),
     status: 'pending',
+  }
+
+  if (gmailApiEnabled) {
+    try {
+      const accessToken = await getGmailAccessToken()
+      const from = process.env.GMAIL_FROM || env.smtp.from || 'Encore <noreply@gmail.com>'
+      const raw = Buffer.from(buildMimeMessage({ from, to, subject, text, html, replyTo }), 'utf8')
+        .toString('base64url')
+      const gmailRes = await fetch('https://gmail.googleapis.com/gmail/v1/users/me/messages/send', {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${accessToken}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ raw }),
+      })
+      const gmailData = await gmailRes.json().catch(() => ({}))
+      if (!gmailRes.ok) {
+        throw new Error(gmailData?.error?.message || `Gmail API HTTP ${gmailRes.status}`)
+      }
+      console.log(`[email:gmail_api] ✅ Sent to ${to}: ${gmailData.id || 'ok'}`)
+      emailRecord.status = 'delivered'
+      emailRecord.messageId = gmailData.id
+      emailOutbox.push(emailRecord)
+      return { sent: true, provider: 'gmail_api', messageId: gmailData.id }
+    } catch (err) {
+      console.error(`[email:gmail_api] ❌ Failed for ${to}:`, err.message)
+      if (!resendApiKey && !transporter) {
+        emailRecord.status = 'fallback_simulated'
+        emailRecord.error = err.message
+        emailOutbox.push(emailRecord)
+        return { sent: true, fallback: true, messageId: emailRecord.id, error: err.message }
+      }
+    }
   }
 
   if (resendApiKey) {
