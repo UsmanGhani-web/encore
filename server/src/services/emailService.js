@@ -3,11 +3,16 @@ import { env } from '../config/env.js'
 
 let transporter = null
 
+const resendApiKey = (process.env.RESEND_API_KEY || '').trim()
+
 if (env.smtp.host) {
   transporter = nodemailer.createTransport({
     host: env.smtp.host,
     port: env.smtp.port,
     secure: env.smtp.port === 465,
+    connectionTimeout: 4000,
+    greetingTimeout: 4000,
+    socketTimeout: 6000,
     auth: env.smtp.user ? { user: env.smtp.user, pass: env.smtp.pass } : undefined,
   })
 }
@@ -18,6 +23,7 @@ const SMTP_CACHE_TTL_MS = 300000 // 5 minutes
 
 /** Verify current SMTP configuration with stale-while-revalidate background refresh. */
 export async function verifySmtp(force = false) {
+  if (resendApiKey) return { ok: true, provider: 'resend' }
   if (!transporter) return { ok: false, reason: 'SMTP host is not configured' }
   const now = Date.now()
   if (!force && smtpCache && now - smtpCacheTime < SMTP_CACHE_TTL_MS) {
@@ -69,6 +75,43 @@ export async function sendEmail({ to, subject, text, html, replyTo }) {
     replyTo,
     sentAt: new Date(),
     status: 'pending',
+  }
+
+  if (resendApiKey) {
+    try {
+      const resendRes = await fetch('https://api.resend.com/emails', {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${resendApiKey}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          from: process.env.RESEND_FROM || env.smtp.from || 'Encore <onboarding@resend.dev>',
+          to: Array.isArray(to) ? to : [to],
+          subject,
+          html: html || undefined,
+          text: text || undefined,
+          reply_to: replyTo || undefined,
+        }),
+      })
+      const resendData = await resendRes.json().catch(() => ({}))
+      if (!resendRes.ok) {
+        throw new Error(resendData?.message || `Resend HTTP ${resendRes.status}`)
+      }
+      console.log(`[email:resend] ✅ Sent to ${to}: ${resendData.id || 'ok'}`)
+      emailRecord.status = 'delivered'
+      emailRecord.messageId = resendData.id
+      emailOutbox.push(emailRecord)
+      return { sent: true, provider: 'resend', messageId: resendData.id }
+    } catch (err) {
+      console.error(`[email:resend] ❌ Failed for ${to}:`, err.message)
+      if (!transporter) {
+        emailRecord.status = 'fallback_simulated'
+        emailRecord.error = err.message
+        emailOutbox.push(emailRecord)
+        return { sent: true, fallback: true, messageId: emailRecord.id, error: err.message }
+      }
+    }
   }
 
   if (!transporter) {

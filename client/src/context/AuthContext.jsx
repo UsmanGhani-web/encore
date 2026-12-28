@@ -8,10 +8,25 @@ export function AuthProvider({ children }) {
   const [user, setUser] = useState(null)
   const [loading, setLoading] = useState(true)
 
-  // On first load the in-memory access token is empty. If the browser still
-  // holds a valid httpOnly refresh cookie, silently exchange it for a session.
+  // On first load, validate any preserved access token first (critical for cross-domain
+  // deployments where third-party refresh cookies may be blocked), then fall back to
+  // the httpOnly refresh cookie when no token is present or the token expired.
   const loadMe = useCallback(async () => {
     try {
+      const existingToken = getToken()
+      if (existingToken) {
+        try {
+          const { user: me } = await api.get('/auth/me')
+          if (me) {
+            setUser(me)
+            setLoading(false)
+            return
+          }
+        } catch {
+          // Token expired or invalid — fall through to silent refreshSession()
+        }
+      }
+
       const session = await refreshSession()
       if (session?.user) {
         setUser(session.user)
@@ -19,16 +34,8 @@ export function AuthProvider({ children }) {
         return
       }
 
-      // If no session and no in-memory access token, visitor is simply unauthenticated.
-      if (!getToken()) {
-        setUser(null)
-        setLoading(false)
-        return
-      }
-
-      // Only attempt /auth/me if an access token was preserved in memory
-      const { user: me } = await api.get('/auth/me')
-      setUser(me)
+      setToken(null)
+      setUser(null)
     } catch {
       setToken(null)
       setUser(null)

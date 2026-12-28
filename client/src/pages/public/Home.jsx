@@ -41,9 +41,10 @@ function fmtShortDate(start, end) {
     : `${day(s)} ${mon(s)} – ${day(e)} ${mon(e)}`
 }
 
+const FALLBACK_EVENT_IMAGE = "https://images.unsplash.com/photo-1540575467063-178a50c2df87?w=800&q=80"
+
 function coverUrl(img) {
   if (!img) return null
-  if (img.startsWith("http")) return img
   return resolveImageUrl(img)
 }
 
@@ -197,6 +198,10 @@ function RecommendedForYou({ events }) {
                     <img
                       src={coverUrl(ev.coverImage)}
                       alt=""
+                      onError={(e) => {
+                        e.currentTarget.onerror = null
+                        e.currentTarget.src = FALLBACK_EVENT_IMAGE
+                      }}
                       className="h-full w-full object-cover"
                       loading="lazy"
                     />

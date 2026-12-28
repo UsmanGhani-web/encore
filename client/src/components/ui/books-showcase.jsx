@@ -99,6 +99,10 @@ export const BooksShowcase = memo(function BooksShowcase({ items = [], className
                   src={item.image}
                   alt={item.title}
                   loading="lazy"
+                  onError={(e) => {
+                    e.currentTarget.onerror = null
+                    e.currentTarget.src = 'https://images.unsplash.com/photo-1540575467063-178a50c2df87?w=800&q=80'
+                  }}
                   className="h-full w-full object-cover brightness-90 transition-all duration-500 group-hover:brightness-100"
                 />
 
@@ -174,6 +178,10 @@ export const BooksShowcase = memo(function BooksShowcase({ items = [], className
                   <img
                     src={selectedBook.image}
                     alt={selectedBook.title}
+                    onError={(e) => {
+                      e.currentTarget.onerror = null
+                      e.currentTarget.src = 'https://images.unsplash.com/photo-1540575467063-178a50c2df87?w=800&q=80'
+                    }}
                     className="h-full w-full object-cover"
                   />
                   <div className="absolute inset-0 bg-gradient-to-t from-[#0A1117] via-transparent to-transparent" />

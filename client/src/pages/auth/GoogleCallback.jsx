@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { setToken, BASE_URL } from '@/lib/api'
 import { useAuth } from '@/context/AuthContext'
@@ -128,19 +128,21 @@ export default function GoogleCallback() {
   const { user, token, destPath, error, suspendedEmail } = initialData
   const [confirming, setConfirming] = useState(false)
 
+  useEffect(() => {
+    // Strip ?token=... from address bar and browser history once parsed into state.
+    if (typeof window !== 'undefined' && window.location.search) {
+      window.history.replaceState({}, document.title, window.location.pathname)
+    }
+  }, [])
+
   function handleContinue() {
     if (!user || !token || confirming) return
     setConfirming(true)
-    console.log('[GoogleCallback] Setting token and session for user:', user.email)
     setToken(token)
     setSession(user)
-    if (typeof window !== 'undefined') {
-      window.dispatchEvent(new Event('encore:session-established'))
-    }
     setTimeout(() => {
-      console.log('[GoogleCallback] Redirecting to:', destPath)
-      window.location.replace(destPath)
-    }, 600)
+      navigate(destPath, { replace: true })
+    }, 350)
   }
 
   function handleSwitchAccount() {

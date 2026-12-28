@@ -372,11 +372,18 @@ export default function EventDetailPublic() {
               style={{
                 y: heroY,
                 scale: 1.15,
-                backgroundImage: `url(${resolveImageUrl(event.coverImage) || 'https://images.unsplash.com/photo-1540959733332-eab4deabeeaf?w=1600&h=900&fit=crop'})`,
-                backgroundSize: 'cover',
-                backgroundPosition: 'center',
               }}
-            />
+            >
+              <img
+                src={resolveImageUrl(event.coverImage) || 'https://images.unsplash.com/photo-1540959733332-eab4deabeeaf?w=1600&h=900&fit=crop'}
+                alt={event.title}
+                onError={(e) => {
+                  e.currentTarget.onerror = null
+                  e.currentTarget.src = 'https://images.unsplash.com/photo-1540959733332-eab4deabeeaf?w=1600&h=900&fit=crop'
+                }}
+                className="h-full w-full object-cover"
+              />
+            </motion.div>
             <div className="absolute inset-0 bg-gradient-to-t from-[#070D14] via-[#070D14]/40 to-transparent" />
 
             {/* Status + actions */}

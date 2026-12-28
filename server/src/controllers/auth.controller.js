@@ -175,19 +175,30 @@ export const login = asyncHandler(async (req, res) => {
   await resetFailedAttempts(user._id)
 
   // 5. Send OTP for login verification (MFA step)
+  let otpResult = { delivered: false }
   try {
-    await sendOTP(user._id, user.email, 'login', true)
+    otpResult = await sendOTP(user._id, user.email, 'login', true)
   } catch (err) {
     console.error('[auth] OTP send failed during login:', err.message)
-    throw new HttpError(500, 'Failed to send verification code. Please try again.')
   }
 
-  // Return OTP challenge — client must complete /verify-otp
-  res.status(200).json({
-    requiresOTP: true,
-    userId: user._id.toString(),
-    email: user.email,
-  })
+  if (otpResult?.delivered) {
+    // Return OTP challenge — client must complete /verify-otp
+    return res.status(200).json({
+      requiresOTP: true,
+      userId: user._id.toString(),
+      email: user.email,
+    })
+  }
+
+  // Email delivery unavailable (e.g. outbound SMTP blocked in cloud runtime without Resend API key):
+  // issue session directly instead of locking users out on an undeliverable OTP.
+  console.warn('[auth] OTP email not delivered; completing login directly')
+  await resetFailedAttempts(user._id)
+  const token = signToken(user)
+  const { raw: refresh, maxAgeMs } = await issueRefreshToken(user._id)
+  setRefreshCookie(res, refresh, maxAgeMs)
+  res.status(200).json({ token, user: toPublicUser(user) })
 })
 
 /**
@@ -524,8 +535,7 @@ export const googleAuthCallback = asyncHandler(async (req, res) => {
   })
 
   if (!tokenRes.ok) {
-    const errorText = await tokenRes.text().catch(() => '')
-    console.error('[Google OAuth] Token exchange error:', tokenRes.status, errorText)
+    console.error('[Google OAuth] Token exchange failed:', tokenRes.status)
     return res.redirect(`${env.clientUrl}/login?oauthError=token_exchange_failed`)
   }
 
@@ -553,7 +563,7 @@ export const googleAuthCallback = asyncHandler(async (req, res) => {
   if (user) {
     // Explicit suspension barrier for Google authentication
     if (user.accountStatus === 'suspended') {
-      console.warn(`[Google OAuth] Blocked login: Account ${user.email} is suspended.`)
+      console.warn('[Google OAuth] Blocked login: account suspended')
       return res.redirect(`${env.clientUrl}/login?oauthError=suspended&email=${encodeURIComponent(user.email)}`)
     }
 

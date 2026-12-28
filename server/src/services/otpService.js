@@ -164,12 +164,14 @@ export async function sendOTP(userId, email, purpose = 'login verification', ign
   `
   const text = `Your Encore verification code is ${rawOtp}. Valid for 5 minutes. Requesting a new code revokes previous codes.`
 
-  // Fire-and-forget: OTP is already persisted above, so the HTTP response must
-  // not wait on SMTP latency (sendMail can take several seconds).
-  sendEmail({ to: email, subject, html, text }).catch((err) => {
+  try {
+    const result = await sendEmail({ to: email, subject, html, text })
+    const delivered = Boolean(result?.sent && !result?.fallback && !result?.simulated)
+    return { code: rawOtp, delivered }
+  } catch (err) {
     console.error('[otp] email send failed:', err.message)
-  })
-  return rawOtp
+    return { code: rawOtp, delivered: false }
+  }
 }
 
 /**

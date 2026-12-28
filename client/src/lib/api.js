@@ -66,29 +66,19 @@ export async function refreshSession() {
   if (!refreshPromise) {
     refreshPromise = (async () => {
       try {
-        console.log('[refreshSession] Attempting to refresh session from:', `${BASE_URL}/auth/refresh`)
         const res = await fetch(`${BASE_URL}/auth/refresh`, {
           method: 'POST',
           credentials: 'include', // send the httpOnly refresh cookie
           headers: { 'Content-Type': 'application/json' },
         })
-        console.log('[refreshSession] Response status:', res.status)
-        if (res.status === 204) {
-          console.log('[refreshSession] No session (204)')
-          accessToken = null
-          return null
-        }
-        if (!res.ok) {
-          console.log('[refreshSession] Response not OK:', res.status)
+        if (res.status === 204 || !res.ok) {
           accessToken = null
           return null
         }
         const data = await res.json()
-        console.log('[refreshSession] Session refreshed successfully for user:', data.user?.email)
         accessToken = data.token
         return data // { token, user }
-      } catch (err) {
-        console.error('[refreshSession] Error:', err)
+      } catch {
         // Network failure (backend down / offline) — treat as "no session"
         // instead of surfacing an uncaught rejection that breaks app load.
         accessToken = null
@@ -147,8 +137,9 @@ async function request(path, { method = 'GET', body, auth = true, retried = fals
   }
 
   if (!res.ok) {
-    // Log full error details for admin/debugging
-    console.error('[API Error]', res.status, data)
+    if (import.meta.env.DEV) {
+      console.error('[API Error]', res.status, data)
+    }
 
     // Show only generic message to users for security/UX
     const userMessage = res.status >= 500 ? 'Service temporarily unavailable' : 'Request failed'
@@ -183,8 +174,9 @@ async function upload(path, file) {
   const data = isJson ? await res.json() : null
 
   if (!res.ok) {
-    // Log full error details for admin/debugging
-    console.error('[API Upload Error]', res.status, data)
+    if (import.meta.env.DEV) {
+      console.error('[API Upload Error]', res.status, data)
+    }
 
     // Show only generic message to users for security/UX
     const userMessage = res.status >= 500 ? 'Upload service temporarily unavailable' : 'Upload failed'

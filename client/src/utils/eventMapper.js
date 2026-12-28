@@ -1,8 +1,7 @@
-﻿import { resolveImageUrl } from '@/lib/format'
+import { resolveImageUrl } from '@/lib/format'
 
 function coverUrl(img) {
   if (!img) return null
-  if (img.startsWith("http")) return img
   return resolveImageUrl(img)
 }
 
