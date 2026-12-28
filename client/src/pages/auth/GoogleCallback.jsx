@@ -131,12 +131,14 @@ export default function GoogleCallback() {
   function handleContinue() {
     if (!user || !token || confirming) return
     setConfirming(true)
+    console.log('[GoogleCallback] Setting token and session for user:', user.email)
     setToken(token)
     setSession(user)
     if (typeof window !== 'undefined') {
       window.dispatchEvent(new Event('encore:session-established'))
     }
     setTimeout(() => {
+      console.log('[GoogleCallback] Redirecting to:', destPath)
       window.location.replace(destPath)
     }, 600)
   }

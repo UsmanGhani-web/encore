@@ -465,7 +465,7 @@ export const googleAuth = asyncHandler(async (req, res) => {
   res.cookie('google_oauth_role', role, { httpOnly: true, maxAge: 10 * 60 * 1000, sameSite, secure, path: '/' })
   res.cookie('google_oauth_return', returnTo, { httpOnly: true, maxAge: 10 * 60 * 1000, sameSite, secure, path: '/' })
 
-  const url = `https://accounts.google.com/o/oauth2/v2/auth?client_id=${encodeURIComponent(env.google.clientId)}&redirect_uri=${encodeURIComponent(redirectUri)}&response_type=code&scope=openid%20email%20profile&prompt=select_account&state=${state}`
+  const url = `https://accounts.google.com/o/oauth2/v2/auth?client_id=${encodeURIComponent(env.google.clientId)}&redirect_uri=${encodeURIComponent(redirectUri)}&response_type=code&scope=openid%20email%20profile&state=${state}`
   res.redirect(url)
 })
 

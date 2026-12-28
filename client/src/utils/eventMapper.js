@@ -1,7 +1,9 @@
-﻿function coverUrl(img) {
+﻿import { resolveImageUrl } from '@/lib/format'
+
+function coverUrl(img) {
   if (!img) return null
   if (img.startsWith("http")) return img
-  return "/encore/" + img
+  return resolveImageUrl(img)
 }
 
 function fmtShortDate(start, end) {

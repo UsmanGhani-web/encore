@@ -25,6 +25,7 @@ import {
 import { useAuth } from "@/context/AuthContext"
 import { roleMeta } from "@/config/navigation"
 import { api } from "@/lib/api"
+import { resolveImageUrl } from "@/lib/format"
 import PublicHeader from "@/components/navigation/PublicHeader"
 import PublicFooter from "@/components/navigation/PublicFooter"
 
@@ -43,7 +44,7 @@ function fmtShortDate(start, end) {
 function coverUrl(img) {
   if (!img) return null
   if (img.startsWith("http")) return img
-  return "/encore/" + img
+  return resolveImageUrl(img)
 }
 
 /* ═══════════════════════════════════════════════════════════
@@ -280,7 +281,7 @@ function ArchitecturalVenuesSpotlight() {
         </Link>
       </div>
 
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
         {venues.slice(0, 3).map((v) => (
           <div
             key={v.name}
