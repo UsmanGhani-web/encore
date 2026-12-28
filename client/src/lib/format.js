@@ -51,10 +51,14 @@ import { BASE_URL } from './api.js'
 
 export function resolveImageUrl(img) {
   if (!img) return ''
+  const base = BASE_URL.replace(/\/api\/?$/, '')
+  const localhostMatch = img.match(/^https?:\/\/(?:localhost|127\.0\.0\.1)(?::\d+)?\/(.+)$/i)
+  if (localhostMatch) {
+    return `${base}/${localhostMatch[1]}`
+  }
   if (img.startsWith('http://') || img.startsWith('https://') || img.startsWith('blob:') || img.startsWith('data:')) {
     return img
   }
   const clean = img.replace(/^\/+/, '')
-  const base = BASE_URL.replace(/\/api\/?$/, '')
   return `${base}/${clean}`
 }
