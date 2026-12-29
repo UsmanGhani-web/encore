@@ -1,15 +1,16 @@
 import { useEffect, useState } from 'react'
-import { api, ApiError } from '@/lib/api'
+import { api, ApiError, BASE_URL, getToken } from '@/lib/api'
 import Card from '@/components/common/Card'
 import Field, { Input } from '@/components/common/Field'
 import Button from '@/components/common/Button'
 import { LoadingState, ErrorState } from '@/components/common/AsyncState'
+import { useToast } from '@/components/common/Toaster'
 
 export default function AdminPlatformSettings() {
+  const toast = useToast()
   const [settings, setSettings] = useState(null)
   const [error, setError] = useState('')
   const [saving, setSaving] = useState(false)
-  const [saved, setSaved] = useState(false)
   const [backingUp, setBackingUp] = useState(false)
 
   async function load() {
@@ -29,7 +30,6 @@ export default function AdminPlatformSettings() {
   async function handleSubmit(e) {
     e.preventDefault()
     setSaving(true)
-    setSaved(false)
     setError('')
     try {
       const { settings: updated } = await api.patch('/admin/settings', {
@@ -40,10 +40,12 @@ export default function AdminPlatformSettings() {
         maintenanceMessage: settings.maintenanceMessage,
       })
       setSettings(updated)
-      setSaved(`Settings saved successfully. Organizer registration is ${updated.allowOrganizerRegistration ? 'active & open' : 'paused'}.`)
-      setTimeout(() => setSaved(''), 4000)
+      toast.success(`Settings saved. Organizer registration is ${updated.allowOrganizerRegistration ? 'open' : 'paused'}.`, {
+        title: 'Settings Updated',
+      })
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : 'Could not save settings')
+      const msg = err instanceof ApiError ? err.message : 'Could not save settings'
+      toast.error(msg, { title: 'Save Failed' })
     } finally {
       setSaving(false)
     }
@@ -51,12 +53,11 @@ export default function AdminPlatformSettings() {
 
   async function handleBackup() {
     setBackingUp(true)
-    setError('')
     try {
-      const response = await fetch(`${import.meta.env.VITE_API_URL || 'http://localhost:4000'}/api/admin/backup`, {
-        headers: {
-          Authorization: `Bearer ${localStorage.getItem('accessToken')}`,
-        },
+      const token = getToken()
+      const response = await fetch(`${BASE_URL}/admin/backup`, {
+        credentials: 'include',
+        headers: token ? { Authorization: `Bearer ${token}` } : undefined,
       })
 
       if (!response.ok) {
@@ -72,8 +73,10 @@ export default function AdminPlatformSettings() {
       a.click()
       window.URL.revokeObjectURL(url)
       document.body.removeChild(a)
+      toast.success('Database backup downloaded.', { title: 'Backup Ready' })
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : 'Could not download backup')
+      const msg = err instanceof ApiError ? err.message : err?.message || 'Could not download backup'
+      toast.error(msg, { title: 'Backup Failed' })
     } finally {
       setBackingUp(false)
     }
@@ -216,12 +219,9 @@ export default function AdminPlatformSettings() {
           </Card>
         </div>
 
-        {error && <p className="text-sm font-medium text-rose-400">{error}</p>}
-        {saved && <p className="text-sm font-medium text-emerald-400">Settings saved successfully.</p>}
-
         <div>
           <Button type="submit" loading={saving} size="md">
-            Save settings
+            {saving ? 'Saving settings...' : 'Save settings'}
           </Button>
         </div>
       </form>

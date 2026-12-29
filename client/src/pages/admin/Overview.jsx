@@ -11,7 +11,8 @@ import StatCard from '@/components/common/StatCard'
 import Avatar from '@/components/common/Avatar'
 import Badge from '@/components/common/Badge'
 import Button from '@/components/common/Button'
-import { LoadingState, EmptyState } from '@/components/common/AsyncState'
+import { LoadingState, EmptyState, InlineSpinner } from '@/components/common/AsyncState'
+import { useToast } from '@/components/common/Toaster'
 
 const containerVariants = {
   hidden: { opacity: 0 },
@@ -32,15 +33,17 @@ const itemVariants = {
 
 export default function AdminOverview() {
   const { user } = useAuth()
+  const toast = useToast()
   const [stats, setStats] = useState(null)
   const [logs, setLogs] = useState(null)
   const [pendingOrganizers, setPendingOrganizers] = useState(null)
   const [allOrganizers, setAllOrganizers] = useState([])
   const [updatingOrgId, setUpdatingOrgId] = useState(null)
-  const [actionSuccess, setActionSuccess] = useState('')
+  const [isRefreshing, setIsRefreshing] = useState(false)
   const [orgTab, setOrgTab] = useState('pending') // 'pending' | 'active'
 
-  const loadOverview = useCallback(async () => {
+  const loadOverview = useCallback(async ({ silent = false } = {}) => {
+    if (silent) setIsRefreshing(true)
     try {
       const [statsRes, logsRes, pendingRes, allOrgsRes] = await Promise.all([
         api.get('/admin/stats').catch(() => ({})),
@@ -53,24 +56,28 @@ export default function AdminOverview() {
       setPendingOrganizers(pendingRes.organizers || [])
       setAllOrganizers(allOrgsRes.users || [])
     } catch (err) {
-      console.error('Failed to load admin overview:', err)
+      toast.error(err?.message || 'Failed to refresh overview data', { title: 'Sync Error' })
+    } finally {
+      if (silent) setIsRefreshing(false)
     }
-  }, [])
+  }, [toast])
 
   useEffect(() => {
     loadOverview()
-  }, [loadOverview])
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
 
   const handleOrganizerStatus = async (id, status, orgName = 'Organizer') => {
     setUpdatingOrgId(id)
-    setActionSuccess('')
     try {
       await api.patch(`/admin/users/${id}/organizer-status`, { organizerStatus: status })
-      setActionSuccess(`${orgName} ${status === 'approved' ? 'approved' : 'rejected'} successfully!`)
-      // Refresh pending, audit logs, and stats so dashboard reflects real-time change
-      await loadOverview()
+      toast.success(`${orgName} ${status === 'approved' ? 'approved' : 'rejected'} successfully.`, {
+        title: status === 'approved' ? 'Organizer Approved' : 'Organizer Rejected',
+      })
+      // Refresh in background keeping existing data mounted (no skeleton flash)
+      await loadOverview({ silent: true })
     } catch (err) {
-      alert(err?.message || 'Failed to update organizer status')
+      toast.error(err?.message || 'Failed to update organizer status', { title: 'Update Failed' })
     } finally {
       setUpdatingOrgId(null)
     }
@@ -102,24 +109,20 @@ export default function AdminOverview() {
           title="Platform overview"
           subtitle="System-wide status across users, organizers and events."
           actions={
-            <Link to="/admin/users">
-              <Button variant="primary">Manage users</Button>
-            </Link>
+            <div className="flex items-center gap-3">
+              {isRefreshing && (
+                <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[#E5DAC8]/70">
+                  <span className="h-3.5 w-3.5 shrink-0 animate-spin rounded-full border-2 border-[#DF9638]/30 border-t-[#DF9638]" aria-hidden="true" />
+                  Syncing
+                </span>
+              )}
+              <Link to="/admin/users">
+                <Button variant="primary">Manage users</Button>
+              </Link>
+            </div>
           }
         />
       </motion.div>
-
-      {actionSuccess && (
-        <div className="flex items-center justify-between rounded-xl border border-emerald-500/20 bg-emerald-500/10 px-4 py-2.5 text-xs font-semibold text-emerald-400">
-          <div className="flex items-center gap-2">
-            <CheckCircle2 className="h-4 w-4" />
-            <span>{actionSuccess}</span>
-          </div>
-          <button type="button" onClick={() => setActionSuccess('')} className="text-emerald-400/60 hover:text-emerald-400">
-            <X className="h-4 w-4" />
-          </button>
-        </div>
-      )}
 
       {!stats ? (
         <LoadingState />
@@ -160,7 +163,7 @@ export default function AdminOverview() {
             }
           />
           {logs === null ? (
-            <LoadingState />
+            <InlineSpinner label="Loading activity..." />
           ) : logs.length === 0 ? (
             <EmptyState icon={ScrollText} title="No activity yet" />
           ) : (
@@ -232,7 +235,7 @@ export default function AdminOverview() {
 
           {orgTab === 'pending' ? (
             pendingOrganizers === null ? (
-              <LoadingState />
+              <InlineSpinner label="Loading approvals..." />
             ) : pendingOrganizers.length === 0 ? (
               <div className="space-y-3">
                 <EmptyState title="No pending approvals" description="All organizer accounts have been reviewed." />

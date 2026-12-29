@@ -100,11 +100,6 @@ const BoothPassPage = lazy(() => import('@/pages/public/BoothPass'))
 const WishlistPage = lazy(() => import('@/pages/public/WishlistPage'))
 const SitemapPage = lazy(() => import('@/pages/public/SitemapPage'))
 
-// Toast provider component
-const ToastProvider = ({ children }) => {
-  return children
-}
-
 // Skeleton components with shimmer animations (Facebook-style loading)
 const SkeletonCard = () => {
   return (
@@ -330,10 +325,9 @@ const router = createBrowserRouter([
 
 export default function App() {
   const [preloaded, setPreloaded] = useState(false)
-  const { user, loading } = useAuth()
+  const { loading } = useAuth()
 
-  // Show premium preloader on initial load, while auth is loading,
-  // and after auth transitions until preloader completes.
+  // Show premium preloader on initial load while auth resolves.
   if (loading || !preloaded) {
     return (
       <PremiumPreloader
@@ -344,25 +338,10 @@ export default function App() {
     )
   }
 
-  // If the user is already authenticated and loaded, show the app directly.
-  if (user) {
-    return (
-      <ErrorBoundary>
-        <CartProvider>
-          <ToastProvider>
-            <RouterProvider router={router} />
-          </ToastProvider>
-        </CartProvider>
-      </ErrorBoundary>
-    )
-  }
-
   return (
     <ErrorBoundary>
       <CartProvider>
-        <ToastProvider>
-          <RouterProvider router={router} />
-        </ToastProvider>
+        <RouterProvider router={router} />
       </CartProvider>
     </ErrorBoundary>
   )

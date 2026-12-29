@@ -1,6 +1,27 @@
 import clsx from 'clsx'
 import { AlertCircle, Inbox, CheckCircle2 } from 'lucide-react'
 
+/** InlineSpinner — smooth bronze rotating spinner for in-panel updates without flashing skeletons. */
+export function InlineSpinner({ label = 'Updating...', size = 'md', className }) {
+  const ringClass = size === 'sm' ? 'h-4 w-4 border-2' : 'h-6 w-6 border-2'
+  return (
+    <div
+      role="status"
+      aria-live="polite"
+      className={clsx('flex items-center justify-center gap-2.5 py-6 text-xs font-medium text-white/60', className)}
+    >
+      <span
+        className={clsx(
+          'shrink-0 animate-spin rounded-full border-[#DF9638]/25 border-t-[#DF9638]',
+          ringClass,
+        )}
+        aria-hidden="true"
+      />
+      {label && <span>{label}</span>}
+    </div>
+  )
+}
+
 export function Shimmer({ className }) {
   return (
     <div

@@ -6,10 +6,12 @@ import Card from '@/components/common/Card'
 import Badge from '@/components/common/Badge'
 import Button from '@/components/common/Button'
 import { LoadingState, ErrorState, EmptyState } from '@/components/common/AsyncState'
+import { useToast } from '@/components/common/Toaster'
 
 const statusTone = { pending: 'pending', approved: 'approved', suspended: 'rejected' }
 
 export default function AdminOrganizers() {
+  const toast = useToast()
   const [organizers, setOrganizers] = useState(null)
   const [error, setError] = useState('')
   const [busyId, setBusyId] = useState(null)
@@ -32,9 +34,13 @@ export default function AdminOrganizers() {
     setBusyId(id)
     try {
       await api.patch(`/admin/users/${id}/organizer-status`, { organizerStatus })
+      toast.success(`Organizer ${organizerStatus} successfully.`, {
+        title: organizerStatus === 'approved' ? 'Organizer Approved' : 'Organizer Updated',
+      })
       await load()
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : 'Could not update organizer')
+      const msg = err instanceof ApiError ? err.message : 'Could not update organizer'
+      toast.error(msg, { title: 'Update Failed' })
     } finally {
       setBusyId(null)
     }

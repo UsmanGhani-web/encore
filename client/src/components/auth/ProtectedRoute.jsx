@@ -20,7 +20,7 @@ export default function ProtectedRoute({ role, children }) {
 
   const hasRoleAccess = user.role === role || (role === 'attendee' && user.role === 'user')
   if (!hasRoleAccess) {
-    return <Navigate to={roleMeta[user.role].base} replace />
+    return <Navigate to={roleMeta[user.role]?.base ?? '/'} replace />
   }
 
   return children

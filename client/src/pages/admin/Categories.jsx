@@ -6,8 +6,10 @@ import Badge from '@/components/common/Badge'
 import Button from '@/components/common/Button'
 import { Input } from '@/components/common/Field'
 import { LoadingState, ErrorState, EmptyState } from '@/components/common/AsyncState'
+import { useToast } from '@/components/common/Toaster'
 
 export default function AdminCategories() {
+  const toast = useToast()
   const [categories, setCategories] = useState(null)
   const [name, setName] = useState('')
   const [error, setError] = useState('')
@@ -33,11 +35,14 @@ export default function AdminCategories() {
     setSaving(true)
     setError('')
     try {
-      await api.post('/categories', { name })
+      const createdName = name.trim()
+      await api.post('/categories', { name: createdName })
       setName('')
+      toast.success(`Category "${createdName}" added.`, { title: 'Category Created' })
       await load()
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : 'Could not create category')
+      const msg = err instanceof ApiError ? err.message : 'Could not create category'
+      toast.error(msg, { title: 'Create Failed' })
     } finally {
       setSaving(false)
     }
@@ -47,9 +52,11 @@ export default function AdminCategories() {
     setBusyId(id)
     try {
       await api.delete(`/categories/${id}`)
+      toast.success('Category deleted.', { title: 'Category Removed' })
       await load()
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : 'Could not delete category')
+      const msg = err instanceof ApiError ? err.message : 'Could not delete category'
+      toast.error(msg, { title: 'Delete Failed' })
     } finally {
       setBusyId(null)
     }

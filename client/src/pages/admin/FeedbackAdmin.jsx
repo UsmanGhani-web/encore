@@ -7,10 +7,12 @@ import Badge from '@/components/common/Badge'
 import Button from '@/components/common/Button'
 import { Select, Textarea, Input } from '@/components/common/Field'
 import { LoadingState, ErrorState, EmptyState } from '@/components/common/AsyncState'
+import { useToast } from '@/components/common/Toaster'
 
 const statusTone = { open: 'pending', in_progress: 'info', resolved: 'approved' }
 
 export default function AdminFeedback() {
+  const toast = useToast()
   const [items, setItems] = useState(null)
   const [error, setError] = useState('')
   const [drafts, setDrafts] = useState({})
@@ -18,7 +20,6 @@ export default function AdminFeedback() {
   const [statusFilter, setStatusFilter] = useState('all')
   const [categoryFilter, setCategoryFilter] = useState('all')
   const [search, setSearch] = useState('')
-  const [successToast, setSuccessToast] = useState('')
 
   async function load() {
     setError('')
@@ -39,11 +40,11 @@ export default function AdminFeedback() {
     try {
       const draft = drafts[id] ?? {}
       await api.patch(`/feedback/${id}`, { status: draft.status ?? 'in_progress', response: draft.response ?? '' })
-      setSuccessToast('Response saved and user notified successfully')
-      setTimeout(() => setSuccessToast(''), 2000)
+      toast.success('Response saved and user notified.', { title: 'Feedback Updated' })
       await load()
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : 'Could not update request')
+      const msg = err instanceof ApiError ? err.message : 'Could not update request'
+      toast.error(msg, { title: 'Update Failed' })
     } finally {
       setBusyId(null)
     }
@@ -55,10 +56,10 @@ export default function AdminFeedback() {
     try {
       await api.delete(`/feedback/${id}`)
       setItems((prev) => prev.filter((item) => item._id !== id))
-      setSuccessToast('Feedback inquiry removed')
-      setTimeout(() => setSuccessToast(''), 2000)
+      toast.success('Feedback inquiry removed.', { title: 'Inquiry Deleted' })
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : 'Could not delete request')
+      const msg = err instanceof ApiError ? err.message : 'Could not delete request'
+      toast.error(msg, { title: 'Delete Failed' })
     } finally {
       setBusyId(null)
     }
@@ -89,13 +90,6 @@ export default function AdminFeedback() {
           <p className="mt-1 text-sm text-[var(--color-ink-taupe)]">Inquiries submitted across attendees, exhibitors, and organizers.</p>
         </div>
       </div>
-
-      {successToast && (
-        <div className="flex items-center gap-2 rounded-xl bg-emerald-500/10 border border-emerald-500/20 px-4 py-3 text-sm text-emerald-400">
-          <CheckCircle2 className="h-4 w-4 shrink-0" />
-          <span>{successToast}</span>
-        </div>
-      )}
 
       {/* Overview Stat Badges */}
       {items && (
