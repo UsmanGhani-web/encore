@@ -1,5 +1,6 @@
 import { Router } from 'express'
 import rateLimit from 'express-rate-limit'
+import NewsletterSubscriber from '../models/NewsletterSubscriber.js'
 import { validateBody } from '../middleware/validate.js'
 import { newsletterSubscribeSchema } from '../validators/newsletterValidators.js'
 import { subscribeToNewsletter } from '../controllers/newsletter.controller.js'
@@ -67,7 +68,7 @@ const subscribeLimiter = rateLimit({ windowMs: 15 * 60 * 1000, limit: 5 })
 router.post('/', subscribeLimiter, validateBody(newsletterSubscribeSchema), subscribeToNewsletter)
 
 // RFC 8058 one-click unsubscribe endpoint (invoked by Gmail / mail clients via POST)
-router.post('/unsubscribe', (req, res) => {
+router.post('/unsubscribe', async (req, res) => {
   const email = String(req.query.email || req.body?.email || '').trim().toLowerCase()
   const sig = String(req.query.sig || req.body?.sig || '').trim()
 
@@ -75,12 +76,16 @@ router.post('/unsubscribe', (req, res) => {
     return res.status(403).json({ ok: false, error: 'Invalid or missing unsubscribe signature' })
   }
 
+  await NewsletterSubscriber.updateOne(
+    { email },
+    { $set: { status: 'unsubscribed', unsubscribedAt: new Date() } },
+  ).catch(() => {})
   console.log(`[newsletter] One-click unsubscribe processed for ${email}`)
   return res.status(200).json({ ok: true, unsubscribed: true })
 })
 
 // Browser confirmation page for unsubscribe links
-router.get('/unsubscribe', (req, res) => {
+router.get('/unsubscribe', async (req, res) => {
   const email = String(req.query.email || '').trim().toLowerCase()
   const sig = String(req.query.sig || '').trim()
 
@@ -96,6 +101,10 @@ router.get('/unsubscribe', (req, res) => {
     )
   }
 
+  await NewsletterSubscriber.updateOne(
+    { email },
+    { $set: { status: 'unsubscribed', unsubscribedAt: new Date() } },
+  ).catch(() => {})
   console.log(`[newsletter] Unsubscribe confirmed via link for ${email}`)
   return res.status(200).type('html').send(
     renderUnsubscribePage({

@@ -93,15 +93,34 @@ async function resolveTarget({ targetType, targetId, user }) {
   throw new HttpError(400, 'targetType must be booking, registration, or application')
 }
 
+const SUPPORTED_METHODS = ['mock', 'card', 'upi', 'netbanking', 'wallet', 'easypaisa', 'jazzcash']
+
+function normalizePaymentMethod(raw) {
+  if (raw == null || raw === '') return ''
+  const key = String(raw).trim().toLowerCase().replace(/[\s-]+/g, '_')
+  const aliases = {
+    bank: 'netbanking',
+    bank_transfer: 'netbanking',
+    bank_wire: 'netbanking',
+    wire: 'netbanking',
+    raast: 'netbanking',
+    easy_paisa: 'easypaisa',
+    jazz_cash: 'jazzcash',
+    credit_card: 'card',
+    debit_card: 'card',
+  }
+  return aliases[key] || key
+}
+
 /**
  * POST /api/payments/intent
  * Body: { targetType, targetId }
  * Creates (or returns the existing) pending payment for the target.
  */
 export const createPaymentIntent = asyncHandler(async (req, res) => {
-  const { targetType, targetId, method } = req.body ?? {}
-  const supportedMethods = ['mock', 'card', 'upi', 'netbanking', 'wallet', 'easypaisa', 'jazzcash']
-  if (method && !supportedMethods.includes(method)) throw new HttpError(400, 'Unsupported payment method')
+  const { targetType, targetId, method: rawMethod } = req.body ?? {}
+  const method = normalizePaymentMethod(rawMethod)
+  if (method && !SUPPORTED_METHODS.includes(method)) throw new HttpError(400, 'Unsupported payment method')
   const resolved = await resolveTarget({ targetType, targetId, user: req.user })
 
   const linkField = targetType === 'booking' ? 'booking' : targetType
@@ -208,9 +227,8 @@ export const payPayment = asyncHandler(async (req, res) => {
     throw new HttpError(409, 'Event is cancelled. This payment cannot be completed.')
   }
 
-  const supportedMethods = ['mock', 'card', 'upi', 'netbanking', 'wallet', 'easypaisa', 'jazzcash']
-  const method = req.body?.method || payment.method || 'mock'
-  if (!supportedMethods.includes(method)) throw new HttpError(400, 'Unsupported payment method')
+  const method = normalizePaymentMethod(req.body?.method) || payment.method || 'mock'
+  if (!SUPPORTED_METHODS.includes(method)) throw new HttpError(400, 'Unsupported payment method')
 
   if (req.body?.simulate === 'fail') {
     const failedPayment = await Payment.findOneAndUpdate(

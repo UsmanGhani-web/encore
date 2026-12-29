@@ -13,10 +13,12 @@ export default function PaymentModal({
   tier,
   onSuccess,
   onCompletePayment,
+  initialMethod = 'card',
+  initialMobileAccount = '',
 }) {
   const [modalState, setModalState] = useState('idle') // idle | processing | completing | success
   const [showActions, setShowActions] = useState(false) // Show action buttons after receipt animation
-  const [method, setMethod] = useState('card')
+  const [method, setMethod] = useState(initialMethod || 'card')
   const [isCvvFocused, setIsCvvFocused] = useState(false)
   const [progressPercent, setProgressPercent] = useState(0)
 
@@ -25,7 +27,7 @@ export default function PaymentModal({
   const [cardNumber, setCardNumber] = useState('')
   const [expiry, setExpiry] = useState('')
   const [cvv, setCvv] = useState('')
-  const [mobileAccount, setMobileAccount] = useState('')
+  const [mobileAccount, setMobileAccount] = useState(initialMobileAccount || '')
   const [validationError, setValidationError] = useState('')
 
   const amount = tier?.price || (event?.ticketPrice ? `$${event.ticketPrice}` : '$299.00')
@@ -36,11 +38,13 @@ export default function PaymentModal({
   useEffect(() => {
     if (open) {
       setModalState('idle')
+      setMethod(initialMethod || 'card')
+      if (initialMobileAccount) setMobileAccount(initialMobileAccount)
       setProgressPercent(0)
       setValidationError('')
       setShowActions(false)
     }
-  }, [open])
+  }, [open, initialMethod, initialMobileAccount])
 
   // Handle processing percentage counter and state transition
   useEffect(() => {

@@ -27,6 +27,7 @@ import ReceiptPrinter from '@/components/ReceiptPrinter'
 import { downloadPaymentReceipt } from '@/lib/paymentReceipt'
 import { useCart } from '@/context/CartContext'
 import { useAuth } from '@/context/AuthContext'
+import { useToast } from '@/components/common/Toaster'
 import { api, ApiError } from '@/lib/api'
 
 function money(amount, currency = 'USD') {
@@ -35,6 +36,7 @@ function money(amount, currency = 'USD') {
 
 export default function CartPage() {
   const { user } = useAuth()
+  const toast = useToast()
   const navigate = useNavigate()
   const { items, count, setQuantity, removeFromCart, clearCart } = useCart()
   const [method, setMethod] = useState('card')
@@ -76,12 +78,19 @@ export default function CartPage() {
     if (method === 'card') {
       setPaymentModalOpen(true)
     } else {
-      await processPayment(info)
+      try {
+        await processPayment(info, method)
+      } catch {
+        // Error banner & toast already displayed by processPayment
+      }
     }
   }
 
-  async function processPayment(submittedBadgeInfo) {
+  async function processPayment(submittedBadgeInfo, selectedMethod = method) {
     const finalBadgeInfo = submittedBadgeInfo || badgeInfo || {}
+    const itemsSnapshot = [...items]
+    const totalSnapshot = displayTotal
+    const activeMethod = selectedMethod || method || 'card'
     setCheckingOut(true)
     setError('')
     setSuccess('')
@@ -89,41 +98,46 @@ export default function CartPage() {
     let lastRegId = null
     let lastPayment = null
     try {
-      for (const item of items) {
+      for (const item of itemsSnapshot) {
         const { registration, payment } = await api.post(`/events/${item.eventId}/register`, {
           ticketTier: item.tierId,
           quantity: item.quantity,
           badgeInfo: finalBadgeInfo,
         })
         if (registration?._id) lastRegId = registration._id
-        if (payment) {
-          const payRes = await api.post(`/payments/${payment._id}/pay`, {
-            method,
-            mobileAccount: ['easypaisa', 'jazzcash'].includes(method) ? walletNumber : undefined,
-          })
+        if (payment?._id) {
+          const payload = { method: activeMethod }
+          if (['easypaisa', 'jazzcash'].includes(activeMethod) && walletNumber) {
+            payload.mobileAccount = walletNumber
+          }
+          const payRes = await api.post(`/payments/${payment._id}/pay`, payload)
           lastPayment = payRes?.payment || payment
         }
         removeFromCart(item.eventId)
         completed += 1
       }
       setConfirmedRegId(lastRegId)
-      setRegistrationsCount(completed) // Track actual registrations made
+      setRegistrationsCount(completed)
       // Set receipt data BEFORE clearing cart to avoid state update conflicts
       setReceiptPayment({
         _id: lastPayment?._id || `TXN-${Date.now().toString(36).toUpperCase()}`,
         transactionId: lastPayment?.transactionId || lastPayment?._id || `TXN-${Date.now().toString(36).toUpperCase()}`,
-        amount: displayTotal,
+        amount: totalSnapshot,
         currency,
-        event: items[0] ? { title: items[0].eventTitle } : { title: 'Encore Event Pass' },
+        event: itemsSnapshot[0] ? { title: itemsSnapshot[0].eventTitle } : { title: 'Encore Event Pass' },
         paidAt: new Date().toISOString(),
-        method,
-        registration: { ticketTier: items[0]?.tierName || 'Attendee Pass' },
+        method: activeMethod,
+        registration: { ticketTier: itemsSnapshot[0]?.tierName || 'Attendee Pass' },
       })
       setShowReceiptModal(true)
       clearCart()
       setSuccess('Your passes are confirmed! Official admission receipt printed below.')
+      toast.success('Payment confirmed! Your official pass is ready.', { title: 'Order Confirmed' })
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : 'Checkout failed. Your remaining cart items are saved.')
+      const msg = err instanceof ApiError ? err.message : (err?.message || 'Checkout failed. Your remaining cart items are saved.')
+      setError(msg)
+      toast.error(msg, { title: 'Payment Failed' })
+      throw err
     } finally {
       setCheckingOut(false)
     }
@@ -377,10 +391,12 @@ export default function CartPage() {
         </div>
       )}
 
-      {/* Unified PaymentModal for Card checkout with Animated Receipt */}
+      {/* Unified PaymentModal for checkout with Animated Receipt */}
       {items[0] && (
         <PaymentModal
           open={paymentModalOpen}
+          initialMethod={method}
+          initialMobileAccount={walletNumber}
           event={{
             _id: items[0].eventId,
             title: items.length > 1 ? `${items[0].eventTitle} + ${items.length - 1} more` : items[0].eventTitle,
@@ -393,64 +409,9 @@ export default function CartPage() {
           }}
           onClose={() => {
             setPaymentModalOpen(false)
-            if (confirmedRegId) {
-              setShowReceiptModal(true)
-              setReceiptPayment({
-                _id: `TXN-${Date.now().toString(36).toUpperCase()}`,
-                transactionId: `TXN-${Date.now().toString(36).toUpperCase()}`,
-                amount: displayTotal,
-                currency,
-                event: items[0] ? { title: items[0].eventTitle } : { title: 'Encore Event Pass' },
-                paidAt: new Date().toISOString(),
-                method: 'card',
-                registration: { ticketTier: items[0]?.tierName || 'Attendee Pass' },
-              })
-            }
           }}
           onCompletePayment={async (payMethod) => {
-            setCheckingOut(true)
-            setError('')
-            let lastRegId = null
-            let lastPayment = null
-            let completed = 0
-            try {
-              for (const item of items) {
-                const { registration, payment } = await api.post(`/events/${item.eventId}/register`, {
-                  ticketTier: item.tierId,
-                  quantity: item.quantity,
-                  badgeInfo: badgeInfo,
-                })
-                if (registration?._id) lastRegId = registration._id
-                if (payment) {
-                  const payRes = await api.post(`/payments/${payment._id}/pay`, { method: payMethod || 'card' })
-                  lastPayment = payRes?.payment || payment
-                }
-                removeFromCart(item.eventId)
-                completed += 1
-              }
-              setConfirmedRegId(lastRegId)
-              setRegistrationsCount(completed) // Track actual registrations made
-              // Set receipt data BEFORE clearing cart to avoid state update conflicts
-              setReceiptPayment({
-                _id: lastPayment?._id || `TXN-${Date.now().toString(36).toUpperCase()}`,
-                transactionId: lastPayment?.transactionId || lastPayment?._id || `TXN-${Date.now().toString(36).toUpperCase()}`,
-                amount: displayTotal,
-                currency,
-                event: items[0] ? { title: items[0].eventTitle } : { title: 'Encore Event Pass' },
-                paidAt: new Date().toISOString(),
-                method: payMethod || 'card',
-                registration: { ticketTier: items[0]?.tierName || 'Attendee Pass' },
-              })
-              setShowReceiptModal(true)
-              clearCart()
-              setSuccess('Your passes are confirmed! Official admission receipt printed below.')
-            } catch (err) {
-              const errorMsg = err instanceof ApiError ? err.message : 'Checkout failed.'
-              setError(errorMsg)
-              throw new Error(errorMsg)
-            } finally {
-              setCheckingOut(false)
-            }
+            await processPayment(badgeInfo, payMethod || method || 'card')
           }}
           onSuccess={() => {}}
         />

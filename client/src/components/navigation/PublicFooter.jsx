@@ -102,23 +102,30 @@ function NewsletterSignup() {
     setOrbiting(true)
 
     try {
-      await api.post('/newsletter', { email })
-    } catch {
-      // Best-effort send
-    }
-
-    // Complete the circular orbital flight (1.1s)
-    setTimeout(() => {
+      const res = await api.post('/newsletter', { email })
       setOrbiting(false)
+      if (res?.alreadySubscribed) {
+        const msg = res?.message || 'This email is already registered in the newsletter.'
+        setError(msg)
+        toast?.info?.(msg, { title: 'Already Subscribed' })
+        return
+      }
       setSubscribed(true)
       setEmail('')
-      toast?.success?.('Subscribed! Welcome to Encore Dispatch.')
-      
-      // Auto-reset back to clean input state after 4.5 seconds
+      toast?.success?.(res?.message || 'Subscribed! Welcome to Encore Dispatch.')
       setTimeout(() => {
         setSubscribed(false)
       }, 4500)
-    }, 1100)
+    } catch (err) {
+      setOrbiting(false)
+      const msg = err?.message || 'Could not subscribe right now. Please try again.'
+      setError(msg)
+      if (err?.status === 409) {
+        toast?.info?.(msg, { title: 'Already Subscribed' })
+      } else {
+        toast?.error?.(msg, { title: 'Subscription Failed' })
+      }
+    }
   }
 
   return (

@@ -26,6 +26,7 @@ import { api } from '@/lib/api'
 import { useToast } from '@/components/common/Toaster'
 import { formatDateRange } from '@/lib/format'
 import { ShareSheet } from '@/components/ui/share-sheet'
+import { COUNTRY_CODES, getCountrySpecs, validatePhoneForCountry } from '@/components/BadgeInfoForm'
 
 // WhatsApp and LinkedIn SVG Icons
 const LinkedInIcon = ({ className = 'h-4 w-4' }) => (
@@ -179,19 +180,26 @@ export default function BadgePage() {
   }, [registration])
 
   function handlePhoneChange(val) {
-    let clean = val
-    const knownCodes = ['+971', '+966', '+92', '+91', '+44', '+49', '+33', '+81', '+86', '+65', '+1']
-    for (const code of knownCodes) {
+    let clean = String(val || '')
+    let activeCode = badgeCountryCode
+    const sortedCodes = [...COUNTRY_CODES].sort((a, b) => b.code.length - a.code.length)
+    for (const { code } of sortedCodes) {
       if (clean.startsWith(code)) {
+        activeCode = code
         setBadgeCountryCode(code)
         clean = clean.slice(code.length).trim()
         break
       }
     }
-    setBadgePhone(clean)
+    const specs = getCountrySpecs(activeCode)
+    setBadgePhone(clean.replace(/\D/g, '').slice(0, specs.max))
   }
 
-  const isPhoneValid = !badgePhone || /^[\d\s\-()]{7,15}$/.test(badgePhone.trim())
+  const badgePhoneSpecs = getCountrySpecs(badgeCountryCode)
+  const badgePhoneCheck = badgePhone.trim()
+    ? validatePhoneForCountry(badgeCountryCode, badgePhone)
+    : { valid: true, error: '' }
+  const isPhoneValid = badgePhoneCheck.valid
 
   const attendeeName =
     badgeName ||
@@ -290,9 +298,9 @@ export default function BadgePage() {
     if (!isJobTitleValid) errors.jobTitle = 'Job title is required'
     if (!isCompanyValid) errors.company = 'Company is required'
     if (!isEmailValid) errors.email = badgeEmail ? 'Enter a valid email address' : 'Email is required'
-    if (!isPhoneValid) errors.phone = 'Enter a valid 7–15 digit phone number'
+    if (!isPhoneValid) errors.phone = badgePhoneCheck.error || `Enter a valid phone number for ${badgeCountryCode}`
     return errors
-  }, [isNameValid, isJobTitleValid, isCompanyValid, isEmailValid, isPhoneValid, badgeEmail])
+  }, [isNameValid, isJobTitleValid, isCompanyValid, isEmailValid, isPhoneValid, badgeEmail, badgePhoneCheck.error, badgeCountryCode])
 
   // Print Badge — requires every badge field to be valid
   function handlePrint() {
@@ -686,74 +694,47 @@ export default function BadgePage() {
                   <span className="text-[10px] font-bold uppercase tracking-wider text-white/45">Phone</span>
                   <div className="mt-1 flex items-center gap-2">
                     <select
+                      aria-label="Country dial code"
                       value={badgeCountryCode}
-                      onChange={(e) => setBadgeCountryCode(e.target.value)}
+                      onChange={(e) => {
+                        const nextCode = e.target.value
+                        const nextSpecs = getCountrySpecs(nextCode)
+                        setBadgeCountryCode(nextCode)
+                        setBadgePhone((prev) => prev.replace(/\D/g, '').slice(0, nextSpecs.max))
+                      }}
                       style={{ colorScheme: 'dark', backgroundColor: '#0A131F', color: '#E5DAC8' }}
-                      className="w-28 shrink-0 rounded-xl border border-white/10 bg-[#0A131F] px-2.5 py-2.5 text-xs text-[#E5DAC8] outline-none transition focus:border-[#DF9638]/50"
+                      className="w-32 shrink-0 rounded-xl border border-white/10 bg-[#0A131F] px-2.5 py-2.5 text-xs text-[#E5DAC8] outline-none transition focus:border-[#DF9638]/50"
                     >
-                      <option value="+1">🇺🇸 +1</option>
-                      <option value="+44">🇬🇧 +44</option>
-                      <option value="+91">🇮🇳 +91</option>
-                      <option value="+971">🇦🇪 +971</option>
-                      <option value="+966">🇸🇦 +966</option>
-                      <option value="+92">🇵🇰 +92</option>
-                      <option value="+61">🇦🇺 +61</option>
-                      <option value="+49">🇩🇪 +49</option>
-                      <option value="+33">🇫🇷 +33</option>
-                      <option value="+81">🇯🇵 +81</option>
-                      <option value="+86">🇨🇳 +86</option>
-                      <option value="+65">🇸🇬 +65</option>
-                      <option value="+852">🇭🇰 +852</option>
-                      <option value="+60">🇲🇾 +60</option>
-                      <option value="+63">🇵🇭 +63</option>
-                      <option value="+62">🇮🇩 +62</option>
-                      <option value="+84">🇻🇳 +84</option>
-                      <option value="+66">🇹🇭 +66</option>
-                      <option value="+82">🇰🇷 +82</option>
-                      <option value="+55">🇧🇷 +55</option>
-                      <option value="+52">🇲🇽 +52</option>
-                      <option value="+27">🇿🇦 +27</option>
-                      <option value="+234">🇳🇬 +234</option>
-                      <option value="+254">🇰🇪 +254</option>
-                      <option value="+20">🇪🇬 +20</option>
-                      <option value="+90">🇹🇷 +90</option>
-                      <option value="+7">🇷🇺 +7</option>
-                      <option value="+39">🇮🇹 +39</option>
-                      <option value="+34">🇪🇸 +34</option>
-                      <option value="+31">🇳🇱 +31</option>
-                      <option value="+41">🇨🇭 +41</option>
-                      <option value="+46">🇸🇪 +46</option>
-                      <option value="+47">🇳🇴 +47</option>
-                      <option value="+45">🇩🇰 +45</option>
-                      <option value="+358">🇫🇮 +358</option>
-                      <option value="+48">🇵🇱 +48</option>
-                      <option value="+420">🇨🇿 +420</option>
-                      <option value="+36">🇭🇺 +36</option>
-                      <option value="+40">🇷🇴 +40</option>
-                      <option value="+380">🇺🇦 +380</option>
+                      {COUNTRY_CODES.map(({ code, country, flag }) => (
+                        <option key={code} value={code}>
+                          {flag} {code} ({country})
+                        </option>
+                      ))}
                     </select>
                     <input
                       type="tel"
+                      inputMode="numeric"
                       value={badgePhone}
+                      maxLength={badgePhoneSpecs.max}
                       onKeyDown={(e) => {
                         const allowed = ['Backspace', 'Delete', 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Tab', 'Enter']
                         if (allowed.includes(e.key) || e.ctrlKey || e.metaKey) return
-                        if (!/^[0-9+\-\s()]$/.test(e.key)) {
+                        if (!/^[0-9]$/.test(e.key)) {
                           e.preventDefault()
                         }
                       }}
                       onChange={(e) => {
-                        const cleanVal = e.target.value.replace(/[^0-9+\-\s()]/g, '')
-                        handlePhoneChange(cleanVal)
+                        const digitsOnly = e.target.value.replace(/\D/g, '').slice(0, badgePhoneSpecs.max)
+                        setBadgePhone(digitsOnly)
                       }}
-                      placeholder="555 123 4567"
-                      className={`min-w-0 flex-1 rounded-xl border bg-white/[0.04] px-3.5 py-2.5 text-sm text-white outline-none transition placeholder:text-white/25 ${
+                      placeholder={badgePhoneSpecs.placeholder}
+                      className={`min-w-0 flex-1 rounded-xl border bg-white/[0.04] px-3.5 py-2.5 text-sm text-white outline-none transition placeholder:text-white/25 tabular-nums ${
                         !isPhoneValid ? 'border-rose-500 bg-rose-500/10 ring-1 ring-rose-500/40 text-white' : 'border-white/10 focus:border-[#DF9638]/50'
                       }`}
                     />
                   </div>
                   {!isPhoneValid && (
-                    <p className="mt-1 text-[11px] text-rose-400 font-medium">Please enter a valid 7–15 digit phone number.</p>
+                    <p className="mt-1 text-[11px] text-rose-400 font-medium">{badgePhoneCheck.error}</p>
                   )}
                 </label>
               </div>
