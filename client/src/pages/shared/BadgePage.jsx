@@ -26,7 +26,7 @@ import { api } from '@/lib/api'
 import { useToast } from '@/components/common/Toaster'
 import { formatDateRange } from '@/lib/format'
 import { ShareSheet } from '@/components/ui/share-sheet'
-import { COUNTRY_CODES, getCountrySpecs, validatePhoneForCountry } from '@/components/BadgeInfoForm'
+import { COUNTRY_CODES, formatPhoneForCountry, getCountrySpecs, validatePhoneForCountry } from '@/components/BadgeInfoForm'
 
 // WhatsApp and LinkedIn SVG Icons
 const LinkedInIcon = ({ className = 'h-4 w-4' }) => (
@@ -714,9 +714,13 @@ export default function BadgePage() {
                     <input
                       type="tel"
                       inputMode="numeric"
-                      value={badgePhone}
-                      maxLength={badgePhoneSpecs.max}
+                      value={formatPhoneForCountry(badgeCountryCode, badgePhone)}
                       onKeyDown={(e) => {
+                        if (e.key === 'Backspace' && e.currentTarget.selectionStart === e.currentTarget.value.length && /\D$/.test(e.currentTarget.value)) {
+                          e.preventDefault()
+                          setBadgePhone((prev) => prev.slice(0, -1))
+                          return
+                        }
                         const allowed = ['Backspace', 'Delete', 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Tab', 'Enter']
                         if (allowed.includes(e.key) || e.ctrlKey || e.metaKey) return
                         if (!/^[0-9]$/.test(e.key)) {

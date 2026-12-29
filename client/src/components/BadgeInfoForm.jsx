@@ -4,46 +4,46 @@ import { User, Building2, Briefcase, Mail, Phone, Check, AlertCircle, ArrowRight
 
 // Country codes with flags, dial codes, lengths, and national-number patterns
 export const COUNTRY_CODES = [
-  { code: '+92', country: 'Pakistan', flag: '🇵🇰', min: 10, max: 11, placeholder: '3001234567', pattern: /^(?:03\d{9}|3\d{9})$/, hint: '10-11 digits starting with 3 or 03 (e.g. 3001234567)' },
-  { code: '+1', country: 'US/CA', flag: '🇺🇸', min: 10, max: 10, placeholder: '5551234567', pattern: /^[2-9]\d{9}$/, hint: '10 digits not starting with 0 or 1' },
-  { code: '+44', country: 'UK', flag: '🇬🇧', min: 10, max: 11, placeholder: '7911123456', pattern: /^(?:0?7\d{9}|0?[1-9]\d{8,9})$/, hint: '10-11 digits (e.g. 7911123456)' },
-  { code: '+91', country: 'India', flag: '🇮🇳', min: 10, max: 10, placeholder: '9876543210', pattern: /^[6-9]\d{9}$/, hint: '10 digits starting with 6-9' },
-  { code: '+971', country: 'UAE', flag: '🇦🇪', min: 9, max: 9, placeholder: '501234567', pattern: /^5\d{8}$/, hint: '9 digits starting with 5' },
-  { code: '+966', country: 'Saudi Arabia', flag: '🇸🇦', min: 9, max: 9, placeholder: '501234567', pattern: /^5\d{8}$/, hint: '9 digits starting with 5' },
-  { code: '+61', country: 'Australia', flag: '🇦🇺', min: 9, max: 10, placeholder: '412345678', pattern: /^(?:0?4\d{8}|[2378]\d{8})$/, hint: '9-10 digits (e.g. 412345678)' },
-  { code: '+49', country: 'Germany', flag: '🇩🇪', min: 10, max: 11, placeholder: '15123456789', pattern: /^1[567]\d{8,9}$/ },
-  { code: '+33', country: 'France', flag: '🇫🇷', min: 9, max: 9, placeholder: '612345678', pattern: /^[1-9]\d{8}$/ },
-  { code: '+81', country: 'Japan', flag: '🇯🇵', min: 10, max: 10, placeholder: '9012345678', pattern: /^[1-9]\d{9}$/ },
-  { code: '+86', country: 'China', flag: '🇨🇳', min: 11, max: 11, placeholder: '13812345678', pattern: /^1[3-9]\d{9}$/ },
-  { code: '+65', country: 'Singapore', flag: '🇸🇬', min: 8, max: 8, placeholder: '81234567', pattern: /^[689]\d{7}$/ },
-  { code: '+852', country: 'Hong Kong', flag: '🇭🇰', min: 8, max: 8, placeholder: '91234567', pattern: /^[2-9]\d{7}$/ },
-  { code: '+60', country: 'Malaysia', flag: '🇲🇾', min: 9, max: 10, placeholder: '123456789', pattern: /^1\d{8,9}$/ },
-  { code: '+63', country: 'Philippines', flag: '🇵🇭', min: 10, max: 10, placeholder: '9171234567', pattern: /^9\d{9}$/ },
-  { code: '+62', country: 'Indonesia', flag: '🇮🇩', min: 9, max: 12, placeholder: '8123456789', pattern: /^8\d{8,11}$/ },
-  { code: '+84', country: 'Vietnam', flag: '🇻🇳', min: 9, max: 10, placeholder: '901234567', pattern: /^(?:0?[35789]\d{8})$/ },
-  { code: '+66', country: 'Thailand', flag: '🇹🇭', min: 9, max: 9, placeholder: '812345678', pattern: /^[689]\d{8}$/ },
-  { code: '+82', country: 'South Korea', flag: '🇰🇷', min: 9, max: 10, placeholder: '1012345678', pattern: /^1[0-9]\d{7,8}$/ },
-  { code: '+55', country: 'Brazil', flag: '🇧🇷', min: 10, max: 11, placeholder: '11987654321', pattern: /^[1-9]{2}9?\d{8}$/ },
-  { code: '+52', country: 'Mexico', flag: '🇲🇽', min: 10, max: 10, placeholder: '5512345678', pattern: /^[1-9]\d{9}$/ },
-  { code: '+27', country: 'South Africa', flag: '🇿🇦', min: 9, max: 9, placeholder: '821234567', pattern: /^[1-9]\d{8}$/ },
-  { code: '+234', country: 'Nigeria', flag: '🇳🇬', min: 10, max: 10, placeholder: '8031234567', pattern: /^[789][01]\d{8}$/ },
-  { code: '+254', country: 'Kenya', flag: '🇰🇪', min: 9, max: 9, placeholder: '712345678', pattern: /^[17]\d{8}$/ },
-  { code: '+20', country: 'Egypt', flag: '🇪🇬', min: 10, max: 10, placeholder: '1001234567', pattern: /^1[0125]\d{8}$/ },
-  { code: '+90', country: 'Turkey', flag: '🇹🇷', min: 10, max: 10, placeholder: '5321234567', pattern: /^5\d{9}$/ },
-  { code: '+7', country: 'Russia', flag: '🇷🇺', min: 10, max: 10, placeholder: '9123456789', pattern: /^[3489]\d{9}$/ },
-  { code: '+39', country: 'Italy', flag: '🇮🇹', min: 9, max: 10, placeholder: '3201234567', pattern: /^3\d{8,9}$/ },
-  { code: '+34', country: 'Spain', flag: '🇪🇸', min: 9, max: 9, placeholder: '612345678', pattern: /^[6789]\d{8}$/ },
-  { code: '+31', country: 'Netherlands', flag: '🇳🇱', min: 9, max: 9, placeholder: '612345678', pattern: /^6\d{8}$/ },
-  { code: '+41', country: 'Switzerland', flag: '🇨🇭', min: 9, max: 9, placeholder: '791234567', pattern: /^7[5-9]\d{7}$/ },
-  { code: '+46', country: 'Sweden', flag: '🇸🇪', min: 9, max: 9, placeholder: '701234567', pattern: /^7[02369]\d{7}$/ },
-  { code: '+47', country: 'Norway', flag: '🇳🇴', min: 8, max: 8, placeholder: '41234567', pattern: /^[49]\d{7}$/ },
-  { code: '+45', country: 'Denmark', flag: '🇩🇰', min: 8, max: 8, placeholder: '20123456', pattern: /^[2-9]\d{7}$/ },
-  { code: '+358', country: 'Finland', flag: '🇫🇮', min: 9, max: 10, placeholder: '401234567', pattern: /^4\d{8,9}$/ },
-  { code: '+48', country: 'Poland', flag: '🇵🇱', min: 9, max: 9, placeholder: '512345678', pattern: /^[4-8]\d{8}$/ },
-  { code: '+420', country: 'Czech Republic', flag: '🇨🇿', min: 9, max: 9, placeholder: '601123456', pattern: /^[67]\d{8}$/ },
-  { code: '+36', country: 'Hungary', flag: '🇭🇺', min: 9, max: 9, placeholder: '201234567', pattern: /^[2357]\d{8}$/ },
-  { code: '+40', country: 'Romania', flag: '🇷🇴', min: 9, max: 9, placeholder: '712345678', pattern: /^7\d{8}$/ },
-  { code: '+380', country: 'Ukraine', flag: '🇺🇦', min: 9, max: 9, placeholder: '501234567', pattern: /^[3-9]\d{8}$/ },
+  { code: '+92', country: 'Pakistan', flag: '🇵🇰', min: 10, max: 11, placeholder: '300 1234567', pattern: /^(?:03\d{9}|3\d{9})$/, hint: '10-11 digits starting with 3 or 03 (e.g. 300 1234567)' },
+  { code: '+1', country: 'US/CA', flag: '🇺🇸', min: 10, max: 10, placeholder: '(555) 234-5678', pattern: /^[2-9]\d{2}[2-9]\d{6}$/, hint: '10 digits (area & exchange codes start with 2-9)' },
+  { code: '+44', country: 'UK', flag: '🇬🇧', min: 10, max: 11, placeholder: '7911 123456', pattern: /^(?:0?7[1-9]\d{8}|0?[12358]\d{8,9})$/, hint: '10-11 digits (e.g. 7911 123456)' },
+  { code: '+91', country: 'India', flag: '🇮🇳', min: 10, max: 10, placeholder: '98765 43210', pattern: /^[6-9]\d{9}$/, hint: '10 digits starting with 6-9' },
+  { code: '+971', country: 'UAE', flag: '🇦🇪', min: 9, max: 10, placeholder: '50 123 4567', pattern: /^0?5[024568]\d{7}$/, hint: '9 digits starting with 50, 52, 54, 55, 56, or 58' },
+  { code: '+966', country: 'Saudi Arabia', flag: '🇸🇦', min: 9, max: 10, placeholder: '50 123 4567', pattern: /^0?5[03456789]\d{7}$/, hint: '9 digits starting with 5' },
+  { code: '+61', country: 'Australia', flag: '🇦🇺', min: 9, max: 10, placeholder: '412 345 678', pattern: /^(?:0?4\d{8}|0?[2378]\d{8})$/, hint: '9-10 digits (e.g. 412 345 678)' },
+  { code: '+49', country: 'Germany', flag: '🇩🇪', min: 10, max: 11, placeholder: '151 23456789', pattern: /^1[567]\d{8,9}$/, hint: '10-11 digits starting with 15, 16, or 17' },
+  { code: '+33', country: 'France', flag: '🇫🇷', min: 9, max: 9, placeholder: '6 12 34 56 78', pattern: /^[1-9]\d{8}$/, hint: '9 digits (e.g. 6 12 34 56 78)' },
+  { code: '+81', country: 'Japan', flag: '🇯🇵', min: 10, max: 10, placeholder: '90-1234-5678', pattern: /^[1-9]\d{9}$/, hint: '10 digits (e.g. 90-1234-5678)' },
+  { code: '+86', country: 'China', flag: '🇨🇳', min: 11, max: 11, placeholder: '138 1234 5678', pattern: /^1[3-9]\d{9}$/, hint: '11 digits starting with 13-19' },
+  { code: '+65', country: 'Singapore', flag: '🇸🇬', min: 8, max: 8, placeholder: '8123 4567', pattern: /^[689]\d{7}$/, hint: '8 digits starting with 6, 8, or 9' },
+  { code: '+852', country: 'Hong Kong', flag: '🇭🇰', min: 8, max: 8, placeholder: '9123 4567', pattern: /^[2-9]\d{7}$/, hint: '8 digits starting with 2-9' },
+  { code: '+60', country: 'Malaysia', flag: '🇲🇾', min: 9, max: 10, placeholder: '12-345 6789', pattern: /^1\d{8,9}$/, hint: '9-10 digits starting with 1' },
+  { code: '+63', country: 'Philippines', flag: '🇵🇭', min: 10, max: 10, placeholder: '917 123 4567', pattern: /^9\d{9}$/, hint: '10 digits starting with 9' },
+  { code: '+62', country: 'Indonesia', flag: '🇮🇩', min: 9, max: 12, placeholder: '812-3456-7890', pattern: /^8\d{8,11}$/, hint: '9-12 digits starting with 8' },
+  { code: '+84', country: 'Vietnam', flag: '🇻🇳', min: 9, max: 10, placeholder: '90 123 4567', pattern: /^(?:0?[35789]\d{8})$/, hint: '9-10 digits starting with 3, 5, 7, 8, or 9' },
+  { code: '+66', country: 'Thailand', flag: '🇹🇭', min: 9, max: 9, placeholder: '81 234 5678', pattern: /^[689]\d{8}$/, hint: '9 digits starting with 6, 8, or 9' },
+  { code: '+82', country: 'South Korea', flag: '🇰🇷', min: 9, max: 10, placeholder: '10-1234-5678', pattern: /^1[0-9]\d{7,8}$/, hint: '9-10 digits starting with 1' },
+  { code: '+55', country: 'Brazil', flag: '🇧🇷', min: 10, max: 11, placeholder: '(11) 98765-4321', pattern: /^(?:1[1-9]|2[12478]|3[1-578]|4[1-9]|5[13-5]|6[1-9]|7[13-579]|8[1-9]|9[1-9])(?:9\d{8}|[2-5]\d{7})$/, hint: 'Valid DDD + 9XXXXXXXX (mobile) or [2-5]XXXXXXX (landline)' },
+  { code: '+52', country: 'Mexico', flag: '🇲🇽', min: 10, max: 10, placeholder: '55 1234 5678', pattern: /^[1-9]\d{9}$/, hint: '10 digits (e.g. 55 1234 5678)' },
+  { code: '+27', country: 'South Africa', flag: '🇿🇦', min: 9, max: 9, placeholder: '82 123 4567', pattern: /^[1-9]\d{8}$/, hint: '9 digits (e.g. 82 123 4567)' },
+  { code: '+234', country: 'Nigeria', flag: '🇳🇬', min: 10, max: 10, placeholder: '803 123 4567', pattern: /^[789][01]\d{8}$/, hint: '10 digits starting with 70, 80, 81, 90, or 91' },
+  { code: '+254', country: 'Kenya', flag: '🇰🇪', min: 9, max: 9, placeholder: '712 345678', pattern: /^[17]\d{8}$/, hint: '9 digits starting with 1 or 7' },
+  { code: '+20', country: 'Egypt', flag: '🇪🇬', min: 10, max: 10, placeholder: '100 123 4567', pattern: /^1[0125]\d{8}$/, hint: '10 digits starting with 10, 11, 12, or 15' },
+  { code: '+90', country: 'Turkey', flag: '🇹🇷', min: 10, max: 10, placeholder: '532 123 4567', pattern: /^5\d{9}$/, hint: '10 digits starting with 5' },
+  { code: '+7', country: 'Russia', flag: '🇷🇺', min: 10, max: 10, placeholder: '912 345-67-89', pattern: /^[3489]\d{9}$/, hint: '10 digits starting with 3, 4, 8, or 9' },
+  { code: '+39', country: 'Italy', flag: '🇮🇹', min: 9, max: 10, placeholder: '320 123 4567', pattern: /^3\d{8,9}$/, hint: '9-10 digits starting with 3' },
+  { code: '+34', country: 'Spain', flag: '🇪🇸', min: 9, max: 9, placeholder: '612 34 56 78', pattern: /^[6789]\d{8}$/, hint: '9 digits starting with 6-9' },
+  { code: '+31', country: 'Netherlands', flag: '🇳🇱', min: 9, max: 9, placeholder: '6 12345678', pattern: /^6\d{8}$/, hint: '9 digits starting with 6' },
+  { code: '+41', country: 'Switzerland', flag: '🇨🇭', min: 9, max: 9, placeholder: '79 123 45 67', pattern: /^7[5-9]\d{7}$/, hint: '9 digits starting with 75-79' },
+  { code: '+46', country: 'Sweden', flag: '🇸🇪', min: 9, max: 9, placeholder: '70-123 45 67', pattern: /^7[02369]\d{7}$/, hint: '9 digits starting with 70, 72, 73, 76, or 79' },
+  { code: '+47', country: 'Norway', flag: '🇳🇴', min: 8, max: 8, placeholder: '412 34 567', pattern: /^[49]\d{7}$/, hint: '8 digits starting with 4 or 9' },
+  { code: '+45', country: 'Denmark', flag: '🇩🇰', min: 8, max: 8, placeholder: '20 12 34 56', pattern: /^[2-9]\d{7}$/, hint: '8 digits starting with 2-9' },
+  { code: '+358', country: 'Finland', flag: '🇫🇮', min: 9, max: 10, placeholder: '40 1234567', pattern: /^4\d{8,9}$/, hint: '9-10 digits starting with 4' },
+  { code: '+48', country: 'Poland', flag: '🇵🇱', min: 9, max: 9, placeholder: '512 345 678', pattern: /^[4-8]\d{8}$/, hint: '9 digits starting with 4-8' },
+  { code: '+420', country: 'Czech Republic', flag: '🇨🇿', min: 9, max: 9, placeholder: '601 123 456', pattern: /^[67]\d{8}$/, hint: '9 digits starting with 6 or 7' },
+  { code: '+36', country: 'Hungary', flag: '🇭🇺', min: 9, max: 9, placeholder: '20 123 4567', pattern: /^[2357]\d{8}$/, hint: '9 digits starting with 2, 3, 5, or 7' },
+  { code: '+40', country: 'Romania', flag: '🇷🇴', min: 9, max: 9, placeholder: '712 345 678', pattern: /^7\d{8}$/, hint: '9 digits starting with 7' },
+  { code: '+380', country: 'Ukraine', flag: '🇺🇦', min: 9, max: 9, placeholder: '50 123 4567', pattern: /^[3-9]\d{8}$/, hint: '9 digits starting with 3-9' },
 ]
 
 // Auto-detect country code from client browser timezone
@@ -69,6 +69,47 @@ export function getDefaultCountryCode() {
 export function getCountrySpecs(code) {
   const match = COUNTRY_CODES.find((c) => c.code === code)
   return match || { code: code || '+92', country: 'Selected country', min: 8, max: 12, placeholder: '3001234567' }
+}
+
+export function formatPhoneForCountry(countryCode, rawPhone) {
+  const digits = String(rawPhone || '').replace(/\D/g, '')
+  if (!digits) return ''
+  switch (countryCode) {
+    case '+92': {
+      if (digits.startsWith('0')) {
+        return digits.length > 4 ? `${digits.slice(0, 4)} ${digits.slice(4)}` : digits
+      }
+      return digits.length > 3 ? `${digits.slice(0, 3)} ${digits.slice(3)}` : digits
+    }
+    case '+55': {
+      if (digits.length <= 2) return `(${digits}`
+      const ddd = digits.slice(0, 2)
+      const rest = digits.slice(2)
+      if (rest.length <= 4) return `(${ddd}) ${rest}`
+      if (rest.length <= 8) return `(${ddd}) ${rest.slice(0, 4)}-${rest.slice(4)}`
+      return `(${ddd}) ${rest.slice(0, 5)}-${rest.slice(5)}`
+    }
+    case '+1': {
+      if (digits.length <= 3) return `(${digits}`
+      if (digits.length <= 6) return `(${digits.slice(0, 3)}) ${digits.slice(3)}`
+      return `(${digits.slice(0, 3)}) ${digits.slice(3, 6)}-${digits.slice(6)}`
+    }
+    case '+44':
+      return digits.length > 4 ? `${digits.slice(0, 4)} ${digits.slice(4)}` : digits
+    case '+91':
+      return digits.length > 5 ? `${digits.slice(0, 5)} ${digits.slice(5)}` : digits
+    case '+971':
+    case '+966': {
+      if (digits.length <= 2) return digits
+      if (digits.length <= 5) return `${digits.slice(0, 2)} ${digits.slice(2)}`
+      return `${digits.slice(0, 2)} ${digits.slice(2, 5)} ${digits.slice(5)}`
+    }
+    default: {
+      if (digits.length <= 3) return digits
+      if (digits.length <= 6) return `${digits.slice(0, 3)} ${digits.slice(3)}`
+      return `${digits.slice(0, 3)} ${digits.slice(3, 6)} ${digits.slice(6)}`
+    }
+  }
 }
 
 export function validatePhoneForCountry(countryCode, rawPhone) {
@@ -304,7 +345,7 @@ export default function BadgeInfoForm({ onSubmit, initialData = {} }) {
 
     setIsSubmitting(true)
 
-    const fullPhone = `${formData.countryCode} ${formData.phone.replace(/\D/g, '')}`.trim()
+    const fullPhone = `${formData.countryCode} ${formatPhoneForCountry(formData.countryCode, formData.phone)}`.trim()
 
     const sanitizedData = {
       fullName: sanitizeInput(formData.fullName),
@@ -381,9 +422,9 @@ export default function BadgeInfoForm({ onSubmit, initialData = {} }) {
             <span className="rounded-md border border-[#E5DAC8]/20 bg-[#E5DAC8]/[0.06] px-2 py-0.5 text-[10px] font-medium uppercase tracking-wider text-[#E5DAC8]">
               Official Pass
             </span>
-            {formData.phone && !getFieldError('phone') && (
+            {formData.phone && validatePhoneForCountry(formData.countryCode, formData.phone).valid && (
               <span className="text-[10px] font-medium text-white/40 tabular-nums">
-                {formData.countryCode} {formData.phone}
+                {formData.countryCode} {formatPhoneForCountry(formData.countryCode, formData.phone)}
               </span>
             )}
           </div>
@@ -623,13 +664,16 @@ export default function BadgeInfoForm({ onSubmit, initialData = {} }) {
               type="tel"
               inputMode="numeric"
               autoComplete="tel-national"
-              pattern="[0-9]*"
               aria-invalid={Boolean(getFieldError('phone'))}
               aria-describedby={getFieldError('phone') ? 'badge-phone-error' : undefined}
-              value={formData.phone}
+              value={formatPhoneForCountry(formData.countryCode, formData.phone)}
               placeholder={activeSpecs.placeholder}
-              maxLength={activeSpecs.max}
               onKeyDown={(e) => {
+                if (e.key === 'Backspace' && e.currentTarget.selectionStart === e.currentTarget.value.length && /\D$/.test(e.currentTarget.value)) {
+                  e.preventDefault()
+                  handleChange('phone', formData.phone.slice(0, -1))
+                  return
+                }
                 const allowed = ['Backspace', 'Delete', 'ArrowLeft', 'ArrowRight', 'Tab', 'Enter']
                 if (allowed.includes(e.key) || e.ctrlKey || e.metaKey) return
                 if (!/^[0-9]$/.test(e.key)) {
@@ -667,7 +711,7 @@ export default function BadgeInfoForm({ onSubmit, initialData = {} }) {
         {formData.phone && validatePhoneForCountry(formData.countryCode, formData.phone).valid && (
           <p className="mt-1.5 flex items-center gap-1 text-[11px] font-medium text-emerald-400 tabular-nums">
             <Check className="h-3 w-3 shrink-0" aria-hidden="true" />
-            <span>Verified format: {formData.countryCode} {formData.phone}</span>
+            <span>Verified format: {formData.countryCode} {formatPhoneForCountry(formData.countryCode, formData.phone)}</span>
           </p>
         )}
       </div>
