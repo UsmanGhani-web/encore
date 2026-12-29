@@ -1,6 +1,6 @@
-import { useState, useEffect } from 'react'
+import { useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
-import { User, Building2, Briefcase, Mail, Phone, Check, AlertCircle } from 'lucide-react'
+import { User, Building2, Briefcase, Mail, Phone, Check, AlertCircle, ArrowRight, ShieldCheck } from 'lucide-react'
 
 // Country codes with flags and dial codes
 export const COUNTRY_CODES = [
@@ -309,53 +309,89 @@ export default function BadgeInfoForm({ onSubmit, initialData = {} }) {
     const valid = isFieldValid(field)
     const isShaking = shakeField === field
 
-    return `w-full rounded-xl border px-3.5 py-2.5 text-sm text-white placeholder-white/30 transition-all duration-200 outline-none ${
+    return `h-11 w-full rounded-xl border px-3.5 text-sm text-[#F5EFE6] placeholder:text-white/30 transition-[border-color,background-color,box-shadow] duration-200 outline-none ${
       hasError
-        ? 'border-rose-500/80 bg-rose-500/[0.08] ring-1 ring-rose-500/30'
+        ? 'border-rose-500/80 bg-rose-500/[0.06] ring-1 ring-rose-500/30'
         : valid
-          ? 'border-emerald-500/40 bg-emerald-500/[0.04] focus:border-emerald-500/60'
-          : 'border-white/10 bg-[#070D14]/80 focus:border-[#DF9638] focus:ring-1 focus:ring-[#DF9638]/30'
+          ? 'border-emerald-500/40 bg-emerald-500/[0.03] focus:border-emerald-400/70 focus:ring-2 focus:ring-emerald-500/20'
+          : 'border-white/[0.1] bg-[#070D14]/90 hover:border-white/[0.18] focus:border-[#DF9638]/80 focus:ring-2 focus:ring-[#DF9638]/20'
     } ${isShaking ? 'animate-shake' : ''}`
   }
 
+  const previewName = formData.fullName.trim() || 'Attendee Name'
+  const previewRole = [formData.jobTitle.trim(), formData.company.trim()].filter(Boolean).join(' · ') || 'Title · Organization'
+
   return (
     <motion.form
-      initial={{ opacity: 0, y: 15 }}
+      initial={{ opacity: 0, y: 10 }}
       animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.25, ease: [0.23, 1, 0.32, 1] }}
       onSubmit={handleSubmit}
-      className="space-y-4"
+      className="space-y-5"
       noValidate
     >
+      {/* Subtle Live Credential Preview */}
+      <div className="relative overflow-hidden rounded-2xl border border-white/[0.08] bg-gradient-to-br from-[#0E1A26] via-[#0B141F] to-[#070D14] p-4 sm:p-5">
+        <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-[#DF9638]/60 to-transparent" />
+        <div className="flex items-start justify-between gap-4">
+          <div className="min-w-0">
+            <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-[#DF9638]">
+              Encore Credential Preview
+            </p>
+            <p className="mt-1.5 truncate font-display text-lg font-semibold tracking-tight text-white">
+              {previewName}
+            </p>
+            <p className="mt-0.5 truncate text-xs text-white/55">
+              {previewRole}
+            </p>
+          </div>
+          <div className="flex shrink-0 flex-col items-end gap-1.5 text-right">
+            <span className="rounded-md border border-[#E5DAC8]/20 bg-[#E5DAC8]/[0.06] px-2 py-0.5 text-[10px] font-medium uppercase tracking-wider text-[#E5DAC8]">
+              Official Pass
+            </span>
+            {formData.phone && !getFieldError('phone') && (
+              <span className="text-[10px] font-medium text-white/40 tabular-nums">
+                {formData.countryCode} {formData.phone}
+              </span>
+            )}
+          </div>
+        </div>
+      </div>
+
       <AnimatePresence>
         {success && (
           <motion.div
-            initial={{ opacity: 0, scale: 0.9 }}
+            initial={{ opacity: 0, scale: 0.97 }}
             animate={{ opacity: 1, scale: 1 }}
-            exit={{ opacity: 0, scale: 0.9 }}
-            className="flex items-center justify-center gap-2 rounded-xl border border-emerald-500/30 bg-emerald-500/15 p-3 text-emerald-400"
+            exit={{ opacity: 0, scale: 0.97 }}
+            className="flex items-center justify-center gap-2 rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3 text-emerald-300"
           >
-            <Check className="h-5 w-5" />
-            <span className="text-xs font-bold">Badge Information Confirmed!</span>
+            <Check className="h-4 w-4 shrink-0" />
+            <span className="text-xs font-semibold">Badge details confirmed. Continuing to payment...</span>
           </motion.div>
         )}
       </AnimatePresence>
 
-      <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         {/* Full Name */}
         <div>
-          <label className="mb-1.5 flex items-center justify-between text-xs font-semibold text-white/80">
+          <label htmlFor="badge-full-name" className="mb-1.5 flex items-center justify-between text-xs font-medium text-[#E5DAC8]/90">
             <span className="flex items-center gap-1.5">
-              <User className="h-3.5 w-3.5 text-[#DF9638]" />
-              Full Name <span className="text-rose-400">*</span>
+              <User className="h-3.5 w-3.5 text-[#DF9638]" strokeWidth={1.75} aria-hidden="true" />
+              Full name <span className="text-rose-400">*</span>
             </span>
-            {isFieldValid('fullName') && <Check className="h-3.5 w-3.5 text-emerald-400" />}
+            {isFieldValid('fullName') && <Check className="h-3.5 w-3.5 text-emerald-400" aria-hidden="true" />}
           </label>
           <motion.input
+            id="badge-full-name"
             type="text"
+            autoComplete="name"
+            aria-invalid={Boolean(getFieldError('fullName'))}
+            aria-describedby={getFieldError('fullName') ? 'badge-full-name-error' : undefined}
             value={formData.fullName}
             onChange={(e) => handleChange('fullName', e.target.value)}
             onBlur={() => handleBlur('fullName')}
-            placeholder="John Doe"
+            placeholder="Usman Ghani"
             animate={shakeField === 'fullName' ? { x: [0, -8, 8, -8, 8, 0] } : {}}
             transition={{ duration: 0.35 }}
             className={getFieldClassName('fullName')}
@@ -363,12 +399,14 @@ export default function BadgeInfoForm({ onSubmit, initialData = {} }) {
           <AnimatePresence>
             {getFieldError('fullName') && (
               <motion.p
-                initial={{ opacity: 0, y: -6 }}
+                id="badge-full-name-error"
+                role="alert"
+                initial={{ opacity: 0, y: -4 }}
                 animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -6 }}
-                className="mt-1 flex items-center gap-1 text-[11px] font-medium text-rose-400"
+                exit={{ opacity: 0, y: -4 }}
+                className="mt-1.5 flex items-center gap-1 text-[11px] font-medium text-rose-400"
               >
-                <AlertCircle className="h-3 w-3 shrink-0" />
+                <AlertCircle className="h-3 w-3 shrink-0" aria-hidden="true" />
                 {getFieldError('fullName')}
               </motion.p>
             )}
@@ -377,19 +415,23 @@ export default function BadgeInfoForm({ onSubmit, initialData = {} }) {
 
         {/* Email */}
         <div>
-          <label className="mb-1.5 flex items-center justify-between text-xs font-semibold text-white/80">
+          <label htmlFor="badge-email" className="mb-1.5 flex items-center justify-between text-xs font-medium text-[#E5DAC8]/90">
             <span className="flex items-center gap-1.5">
-              <Mail className="h-3.5 w-3.5 text-[#DF9638]" />
-              Email Address <span className="text-rose-400">*</span>
+              <Mail className="h-3.5 w-3.5 text-[#DF9638]" strokeWidth={1.75} aria-hidden="true" />
+              Email address <span className="text-rose-400">*</span>
             </span>
-            {isFieldValid('email') && <Check className="h-3.5 w-3.5 text-emerald-400" />}
+            {isFieldValid('email') && <Check className="h-3.5 w-3.5 text-emerald-400" aria-hidden="true" />}
           </label>
           <motion.input
+            id="badge-email"
             type="email"
+            autoComplete="email"
+            aria-invalid={Boolean(getFieldError('email'))}
+            aria-describedby={getFieldError('email') ? 'badge-email-error' : undefined}
             value={formData.email}
             onChange={(e) => handleChange('email', e.target.value)}
             onBlur={() => handleBlur('email')}
-            placeholder="john@example.com"
+            placeholder="you@company.com"
             animate={shakeField === 'email' ? { x: [0, -8, 8, -8, 8, 0] } : {}}
             transition={{ duration: 0.35 }}
             className={getFieldClassName('email')}
@@ -397,12 +439,14 @@ export default function BadgeInfoForm({ onSubmit, initialData = {} }) {
           <AnimatePresence>
             {getFieldError('email') && (
               <motion.p
-                initial={{ opacity: 0, y: -6 }}
+                id="badge-email-error"
+                role="alert"
+                initial={{ opacity: 0, y: -4 }}
                 animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -6 }}
-                className="mt-1 flex items-center gap-1 text-[11px] font-medium text-rose-400"
+                exit={{ opacity: 0, y: -4 }}
+                className="mt-1.5 flex items-center gap-1 text-[11px] font-medium text-rose-400"
               >
-                <AlertCircle className="h-3 w-3 shrink-0" />
+                <AlertCircle className="h-3 w-3 shrink-0" aria-hidden="true" />
                 {getFieldError('email')}
               </motion.p>
             )}
@@ -410,22 +454,26 @@ export default function BadgeInfoForm({ onSubmit, initialData = {} }) {
         </div>
       </div>
 
-      <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         {/* Company */}
         <div>
-          <label className="mb-1.5 flex items-center justify-between text-xs font-semibold text-white/80">
+          <label htmlFor="badge-company" className="mb-1.5 flex items-center justify-between text-xs font-medium text-[#E5DAC8]/90">
             <span className="flex items-center gap-1.5">
-              <Building2 className="h-3.5 w-3.5 text-[#DF9638]" />
-              Company / Organization
+              <Building2 className="h-3.5 w-3.5 text-[#DF9638]" strokeWidth={1.75} aria-hidden="true" />
+              Company or organization
             </span>
-            {isFieldValid('company') && <Check className="h-3.5 w-3.5 text-emerald-400" />}
+            {isFieldValid('company') && <Check className="h-3.5 w-3.5 text-emerald-400" aria-hidden="true" />}
           </label>
           <motion.input
+            id="badge-company"
             type="text"
+            autoComplete="organization"
+            aria-invalid={Boolean(getFieldError('company'))}
+            aria-describedby={getFieldError('company') ? 'badge-company-error' : undefined}
             value={formData.company}
             onChange={(e) => handleChange('company', e.target.value)}
             onBlur={() => handleBlur('company')}
-            placeholder="Acme Inc."
+            placeholder="Optional"
             animate={shakeField === 'company' ? { x: [0, -8, 8, -8, 8, 0] } : {}}
             transition={{ duration: 0.35 }}
             className={getFieldClassName('company')}
@@ -433,12 +481,14 @@ export default function BadgeInfoForm({ onSubmit, initialData = {} }) {
           <AnimatePresence>
             {getFieldError('company') && (
               <motion.p
-                initial={{ opacity: 0, y: -6 }}
+                id="badge-company-error"
+                role="alert"
+                initial={{ opacity: 0, y: -4 }}
                 animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -6 }}
-                className="mt-1 flex items-center gap-1 text-[11px] font-medium text-rose-400"
+                exit={{ opacity: 0, y: -4 }}
+                className="mt-1.5 flex items-center gap-1 text-[11px] font-medium text-rose-400"
               >
-                <AlertCircle className="h-3 w-3 shrink-0" />
+                <AlertCircle className="h-3 w-3 shrink-0" aria-hidden="true" />
                 {getFieldError('company')}
               </motion.p>
             )}
@@ -447,19 +497,23 @@ export default function BadgeInfoForm({ onSubmit, initialData = {} }) {
 
         {/* Job Title */}
         <div>
-          <label className="mb-1.5 flex items-center justify-between text-xs font-semibold text-white/80">
+          <label htmlFor="badge-job-title" className="mb-1.5 flex items-center justify-between text-xs font-medium text-[#E5DAC8]/90">
             <span className="flex items-center gap-1.5">
-              <Briefcase className="h-3.5 w-3.5 text-[#DF9638]" />
-              Job Title
+              <Briefcase className="h-3.5 w-3.5 text-[#DF9638]" strokeWidth={1.75} aria-hidden="true" />
+              Job title
             </span>
-            {isFieldValid('jobTitle') && <Check className="h-3.5 w-3.5 text-emerald-400" />}
+            {isFieldValid('jobTitle') && <Check className="h-3.5 w-3.5 text-emerald-400" aria-hidden="true" />}
           </label>
           <motion.input
+            id="badge-job-title"
             type="text"
+            autoComplete="organization-title"
+            aria-invalid={Boolean(getFieldError('jobTitle'))}
+            aria-describedby={getFieldError('jobTitle') ? 'badge-job-title-error' : undefined}
             value={formData.jobTitle}
             onChange={(e) => handleChange('jobTitle', e.target.value)}
             onBlur={() => handleBlur('jobTitle')}
-            placeholder="Software Engineer"
+            placeholder="Optional"
             animate={shakeField === 'jobTitle' ? { x: [0, -8, 8, -8, 8, 0] } : {}}
             transition={{ duration: 0.35 }}
             className={getFieldClassName('jobTitle')}
@@ -467,12 +521,14 @@ export default function BadgeInfoForm({ onSubmit, initialData = {} }) {
           <AnimatePresence>
             {getFieldError('jobTitle') && (
               <motion.p
-                initial={{ opacity: 0, y: -6 }}
+                id="badge-job-title-error"
+                role="alert"
+                initial={{ opacity: 0, y: -4 }}
                 animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -6 }}
-                className="mt-1 flex items-center gap-1 text-[11px] font-medium text-rose-400"
+                exit={{ opacity: 0, y: -4 }}
+                className="mt-1.5 flex items-center gap-1 text-[11px] font-medium text-rose-400"
               >
-                <AlertCircle className="h-3 w-3 shrink-0" />
+                <AlertCircle className="h-3 w-3 shrink-0" aria-hidden="true" />
                 {getFieldError('jobTitle')}
               </motion.p>
             )}
@@ -482,19 +538,20 @@ export default function BadgeInfoForm({ onSubmit, initialData = {} }) {
 
       {/* Phone Number - Strictly Numbers Only with Country Code */}
       <div>
-        <label className="mb-1.5 flex items-center justify-between text-xs font-semibold text-white/80">
+        <label htmlFor="badge-phone" className="mb-1.5 flex items-center justify-between text-xs font-medium text-[#E5DAC8]/90">
           <span className="flex items-center gap-1.5">
-            <Phone className="h-3.5 w-3.5 text-[#DF9638]" />
-            Phone Number <span className="text-rose-400">*</span>
+            <Phone className="h-3.5 w-3.5 text-[#DF9638]" strokeWidth={1.75} aria-hidden="true" />
+            Phone number <span className="text-rose-400">*</span>
           </span>
-          <span className="text-[10px] text-white/40">
-            {activeSpecs.min === activeSpecs.max ? `${activeSpecs.max} digits` : `${activeSpecs.min}–${activeSpecs.max} digits`}
+          <span className="text-[11px] text-white/40 tabular-nums">
+            {activeSpecs.min === activeSpecs.max ? `${activeSpecs.max} digits` : `${activeSpecs.min}-${activeSpecs.max} digits`}
           </span>
         </label>
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2.5">
           {/* Country Code Select */}
-          <div className="relative w-36 shrink-0">
+          <div className="relative w-36 shrink-0 sm:w-40">
             <select
+              aria-label="Country dial code"
               value={formData.countryCode}
               onChange={(e) => {
                 const nextCode = e.target.value
@@ -508,7 +565,7 @@ export default function BadgeInfoForm({ onSubmit, initialData = {} }) {
                 if (touched.phone) validateField('phone')
               }}
               style={{ colorScheme: 'dark', backgroundColor: '#070D14', color: '#E5DAC8' }}
-              className="h-10 w-full rounded-xl border border-white/10 bg-[#070D14] px-2.5 text-xs font-medium text-[#E5DAC8] outline-none transition focus:border-[#DF9638] focus:ring-1 focus:ring-[#DF9638]/30"
+              className="h-11 w-full rounded-xl border border-white/[0.1] bg-[#070D14] px-3 text-xs font-medium text-[#E5DAC8] outline-none transition-[border-color,box-shadow] duration-200 hover:border-white/[0.18] focus:border-[#DF9638]/80 focus:ring-2 focus:ring-[#DF9638]/20"
             >
               {COUNTRY_CODES.map(({ code, country, flag }) => (
                 <option key={code} value={code} className="bg-[#0E1A26] text-white py-1">
@@ -521,30 +578,31 @@ export default function BadgeInfoForm({ onSubmit, initialData = {} }) {
           {/* Strict Numeric Phone Input */}
           <div className="relative min-w-0 flex-1">
             <motion.input
+              id="badge-phone"
               type="tel"
               inputMode="numeric"
+              autoComplete="tel-national"
               pattern="[0-9]*"
+              aria-invalid={Boolean(getFieldError('phone'))}
+              aria-describedby={getFieldError('phone') ? 'badge-phone-error' : undefined}
               value={formData.phone}
               placeholder={activeSpecs.placeholder}
               maxLength={activeSpecs.max}
               onKeyDown={(e) => {
-                // Strictly permit control keys: Backspace, Delete, Arrow keys, Tab, Enter
                 const allowed = ['Backspace', 'Delete', 'ArrowLeft', 'ArrowRight', 'Tab', 'Enter']
                 if (allowed.includes(e.key) || e.ctrlKey || e.metaKey) return
-                // Strictly block any non-digit character
                 if (!/^[0-9]$/.test(e.key)) {
                   e.preventDefault()
                 }
               }}
               onChange={(e) => {
-                // Strictly strip any non-digit characters and enforce digit limit
                 const digitsOnly = e.target.value.replace(/\D/g, '').slice(0, activeSpecs.max)
                 handleChange('phone', digitsOnly)
               }}
               onBlur={() => handleBlur('phone')}
               animate={shakeField === 'phone' ? { x: [0, -8, 8, -8, 8, 0] } : {}}
               transition={{ duration: 0.35 }}
-              className={getFieldClassName('phone')}
+              className={`${getFieldClassName('phone')} tabular-nums`}
             />
           </div>
         </div>
@@ -552,54 +610,61 @@ export default function BadgeInfoForm({ onSubmit, initialData = {} }) {
         <AnimatePresence>
           {getFieldError('phone') && (
             <motion.p
-              initial={{ opacity: 0, y: -6 }}
+              id="badge-phone-error"
+              role="alert"
+              initial={{ opacity: 0, y: -4 }}
               animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -6 }}
-              className="mt-1 flex items-center gap-1 text-[11px] font-medium text-rose-400"
+              exit={{ opacity: 0, y: -4 }}
+              className="mt-1.5 flex items-center gap-1 text-[11px] font-medium text-rose-400"
             >
-              <AlertCircle className="h-3 w-3 shrink-0" />
+              <AlertCircle className="h-3 w-3 shrink-0" aria-hidden="true" />
               {getFieldError('phone')}
             </motion.p>
           )}
         </AnimatePresence>
 
         {formData.phone && !getFieldError('phone') && (
-          <p className="mt-1 flex items-center gap-1 text-[11px] font-medium text-emerald-400">
-            <Check className="h-3 w-3" />
-            <span>Format: {formData.countryCode} {formData.phone}</span>
+          <p className="mt-1.5 flex items-center gap-1 text-[11px] font-medium text-emerald-400 tabular-nums">
+            <Check className="h-3 w-3 shrink-0" aria-hidden="true" />
+            <span>Verified format: {formData.countryCode} {formData.phone}</span>
           </p>
         )}
       </div>
 
-      {/* Continue Button */}
-      <motion.button
-        type="submit"
-        disabled={isSubmitting || success}
-        whileHover={{ scale: isSubmitting ? 1 : 1.01 }}
-        whileTap={{ scale: isSubmitting ? 1 : 0.985 }}
-        className="mt-2 flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#DF9638] via-[#E5DAC8] to-[#DF9638] px-6 py-3 font-display text-sm font-black text-[#070D14] shadow-[0_8px_25px_rgba(223,150,56,0.25)] transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer"
-      >
-        {isSubmitting ? (
-          <>
-            <motion.div
-              animate={{ rotate: 360 }}
-              transition={{ duration: 1, repeat: Infinity, ease: 'linear' }}
-              className="h-4 w-4 border-2 border-[#070D14] border-t-transparent rounded-full"
-            />
-            Saving Badge Information...
-          </>
-        ) : success ? (
-          <>
-            <Check className="h-4 w-4 stroke-[3]" />
-            Information Saved!
-          </>
-        ) : (
-          <>
-            <Check className="h-4 w-4 stroke-[2.5]" />
-            Continue to Payment
-          </>
-        )}
-      </motion.button>
+      {/* Security note + Submit CTA */}
+      <div className="space-y-3 pt-1">
+        <button
+          type="submit"
+          disabled={isSubmitting || success}
+          aria-busy={isSubmitting}
+          className="flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-[#E5DAC8] px-6 font-display text-sm font-semibold text-[#070D14] shadow-md transition-[background-color,transform,opacity] duration-150 hover:bg-[#F2E8D8] active:scale-[0.985] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#DF9638] disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer"
+        >
+          {isSubmitting ? (
+            <>
+              <span
+                className="h-4 w-4 shrink-0 animate-spin rounded-full border-2 border-[#070D14]/30 border-t-[#070D14]"
+                aria-hidden="true"
+              />
+              <span>Saving badge details...</span>
+            </>
+          ) : success ? (
+            <>
+              <Check className="h-4 w-4 shrink-0 stroke-[2.5]" aria-hidden="true" />
+              <span>Information saved</span>
+            </>
+          ) : (
+            <>
+              <span>Continue to payment</span>
+              <ArrowRight className="h-4 w-4 shrink-0" aria-hidden="true" />
+            </>
+          )}
+        </button>
+
+        <p className="flex items-center justify-center gap-1.5 text-[11px] text-white/40">
+          <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-[#DF9638]/70" aria-hidden="true" />
+          <span>Printed on your official QR pass for venue check-in</span>
+        </p>
+      </div>
     </motion.form>
   )
 }
