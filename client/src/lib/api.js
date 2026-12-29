@@ -141,8 +141,11 @@ async function request(path, { method = 'GET', body, auth = true, retried = fals
       console.error('[API Error]', res.status, data)
     }
 
-    // Show only generic message to users for security/UX
-    const userMessage = res.status >= 500 ? 'Service temporarily unavailable' : 'Request failed'
+    // Surface operational 4xx messages (e.g. validation, 409 conflicts) while keeping 5xx generic
+    const serverMsg = data?.error?.message || data?.message
+    const userMessage = res.status >= 500
+      ? 'Service temporarily unavailable'
+      : (serverMsg || 'Request failed')
     throw new ApiError(res.status, userMessage, data?.error?.details || data)
   }
 

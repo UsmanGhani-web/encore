@@ -99,11 +99,27 @@ export default function CartPage() {
     let lastPayment = null
     try {
       for (const item of itemsSnapshot) {
-        const { registration, payment } = await api.post(`/events/${item.eventId}/register`, {
-          ticketTier: item.tierId,
-          quantity: item.quantity,
-          badgeInfo: finalBadgeInfo,
-        })
+        let registration
+        let payment
+        try {
+          const res = await api.post(`/events/${item.eventId}/register`, {
+            ticketTier: item.tierId,
+            quantity: item.quantity,
+            badgeInfo: finalBadgeInfo,
+          })
+          registration = res.registration
+          payment = res.payment
+        } catch (regErr) {
+          if (regErr instanceof ApiError && regErr.status === 409 && /already registered/i.test(regErr.message)) {
+            removeFromCart(item.eventId)
+            throw new ApiError(
+              409,
+              `You are already registered for "${item.eventTitle}". Removed it from your cart — view your pass in My Registrations.`,
+              regErr.details,
+            )
+          }
+          throw regErr
+        }
         if (registration?._id) lastRegId = registration._id
         if (payment?._id) {
           const payload = { method: activeMethod }

@@ -4,7 +4,7 @@ import { User, Building2, Briefcase, Mail, Phone, Check, AlertCircle, ArrowRight
 
 // Country codes with flags, dial codes, lengths, and national-number patterns
 export const COUNTRY_CODES = [
-  { code: '+92', country: 'Pakistan', flag: '🇵🇰', min: 10, max: 11, placeholder: '300 1234567', pattern: /^(?:03\d{9}|3\d{9})$/, hint: '10 digits starting with 3 (300 1234567) or 11 digits starting with 03 (0300 1234567)' },
+  { code: '+92', country: 'Pakistan', flag: '🇵🇰', min: 10, max: 10, placeholder: '300 1234567', pattern: /^3\d{9}$/, hint: '10 digits starting with 3 (e.g. 300 1234567) — no leading 0 needed' },
   { code: '+1', country: 'US/CA', flag: '🇺🇸', min: 10, max: 10, placeholder: '(555) 234-5678', pattern: /^[2-9]\d{2}[2-9]\d{6}$/, hint: '10 digits (area & exchange codes start with 2-9)' },
   { code: '+44', country: 'UK', flag: '🇬🇧', min: 10, max: 11, placeholder: '7911 123456', pattern: /^(?:0?7[1-9]\d{8}|0?[12358]\d{8,9})$/, hint: '10-11 digits (e.g. 7911 123456)' },
   { code: '+91', country: 'India', flag: '🇮🇳', min: 10, max: 10, placeholder: '98765 43210', pattern: /^[6-9]\d{9}$/, hint: '10 digits starting with 6-9' },
@@ -71,12 +71,17 @@ export function getCountrySpecs(code) {
   return match || { code: code || '+92', country: 'Selected country', min: 8, max: 12, placeholder: '3001234567' }
 }
 
-export function getMaxDigitsForInput(countryCode, currentDigits) {
-  const specs = getCountrySpecs(countryCode)
+export function normalizeDigitsForCountry(countryCode, rawInput) {
+  let digits = String(rawInput || '').replace(/\D/g, '')
   if (countryCode === '+92') {
-    return String(currentDigits || '').startsWith('0') ? 11 : 10
+    digits = digits.replace(/^0+/, '')
   }
-  return specs.max
+  const specs = getCountrySpecs(countryCode)
+  return digits.slice(0, specs.max)
+}
+
+export function getMaxDigitsForInput(countryCode) {
+  return getCountrySpecs(countryCode).max
 }
 
 export function formatPhoneForCountry(countryCode, rawPhone) {
@@ -145,21 +150,11 @@ export function validatePhoneForCountry(countryCode, rawPhone) {
   }
   if (specs.pattern && !specs.pattern.test(digits)) {
     if (countryCode === '+92') {
-      if (digits.startsWith('3') && digits.length !== 10) {
-        return {
-          valid: false,
-          error: 'Numbers starting with 3 after +92 must be 10 digits (e.g. 300 1234567)',
-          digits,
-          specs,
-        }
-      }
-      if (digits.startsWith('0') && (!digits.startsWith('03') || digits.length !== 11)) {
-        return {
-          valid: false,
-          error: 'Numbers starting with 0 must be 11 digits starting with 03 (e.g. 0300 1234567)',
-          digits,
-          specs,
-        }
+      return {
+        valid: false,
+        error: 'Enter 10 digits starting with 3 (e.g. 300 1234567) — no leading 0 needed',
+        digits,
+        specs,
       }
     }
     return {
@@ -707,9 +702,8 @@ export default function BadgeInfoForm({ onSubmit, initialData = {} }) {
                 }
               }}
               onChange={(e) => {
-                const rawDigits = e.target.value.replace(/\D/g, '')
-                const maxDigits = getMaxDigitsForInput(formData.countryCode, rawDigits)
-                handleChange('phone', rawDigits.slice(0, maxDigits))
+                const normalized = normalizeDigitsForCountry(formData.countryCode, e.target.value)
+                handleChange('phone', normalized)
               }}
               onBlur={() => handleBlur('phone')}
               animate={shakeField === 'phone' ? { x: [0, -8, 8, -8, 8, 0] } : {}}
