@@ -19,6 +19,7 @@ import {
 import { useAuth } from '@/context/AuthContext'
 import { useToast } from '@/components/common/Toaster'
 import { api } from '@/lib/api'
+import Seo from '@/components/common/Seo'
 import PublicHeader from '@/components/navigation/PublicHeader'
 import PublicFooter from '@/components/navigation/PublicFooter'
 
@@ -26,6 +27,7 @@ export default function Contact() {
   const { user } = useAuth()
   const toast = useToast()
   const [formSent, setFormSent] = useState(false)
+  const [submitting, setSubmitting] = useState(false)
   const [department, setDepartment] = useState('organizer')
   const [formData, setFormData] = useState({
     name: user?.name || '',
@@ -36,11 +38,17 @@ export default function Contact() {
 
   async function handleSubmit(e) {
     e.preventDefault()
+    if (submitting) return
+    setSubmitting(true)
     try {
-      await api.post('/feedback', { ...formData, category: department }).catch(() => {})
-    } catch {}
-    setFormSent(true)
-    toast?.success?.('Your inquiry has been delivered! Our team will respond shortly.')
+      await api.post('/feedback', { ...formData, category: department })
+      setFormSent(true)
+      toast?.success?.('Your inquiry has been delivered! Our team will respond shortly.')
+    } catch (err) {
+      toast?.error?.(err?.message || 'Could not send your inquiry. Please try again.')
+    } finally {
+      setSubmitting(false)
+    }
   }
 
   const departments = [
@@ -111,6 +119,16 @@ export default function Contact() {
 
   return (
     <div className="flex min-h-screen flex-col bg-[#070D14] text-white selection:bg-[#0E4B5E]/50">
+      <Seo
+        title="Contact & Executive Concierge — Encore"
+        description="Reach Encore's dedicated teams for organizer venue leasing, exhibitor booth operations, VIP attendee concierge, and global press inquiries."
+        keywords="contact Encore, event venue leasing, exhibitor support, VIP concierge, press desk"
+        canonical="https://encore.muhammadusmanghanie1.workers.dev/contact"
+        breadcrumbs={[
+          { name: 'Home', path: '/' },
+          { name: 'Contact', path: '/contact' },
+        ]}
+      />
       <PublicHeader />
 
       <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-8 sm:px-6 lg:px-8">
@@ -259,10 +277,21 @@ export default function Contact() {
                 <div className="pt-2">
                   <button
                     type="submit"
-                    className="inline-flex h-11 items-center gap-2 rounded-full bg-[#E5DAC8] px-7 text-xs font-bold text-[#070D14] hover:bg-[#F2E8D8] transition-all shadow-md"
+                    disabled={submitting}
+                    aria-busy={submitting}
+                    className="inline-flex h-11 items-center gap-2 rounded-full bg-[#E5DAC8] px-7 text-xs font-bold text-[#070D14] hover:bg-[#F2E8D8] disabled:opacity-60 disabled:cursor-not-allowed transition-all shadow-md"
                   >
-                    <Send className="h-3.5 w-3.5" />
-                    <span>Submit Inquiry</span>
+                    {submitting ? (
+                      <>
+                        <span className="shrink-0 h-3.5 w-3.5 rounded-full border-2 border-[#070D14]/30 border-t-[#070D14] animate-spin" />
+                        <span>Sending Inquiry...</span>
+                      </>
+                    ) : (
+                      <>
+                        <Send className="h-3.5 w-3.5" />
+                        <span>Submit Inquiry</span>
+                      </>
+                    )}
                   </button>
                 </div>
               </form>

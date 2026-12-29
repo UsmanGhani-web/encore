@@ -2,7 +2,7 @@
 User-agent: *
 Allow: /
 Allow: /events
-Allow: /venues
+Allow: /venue
 Allow: /exhibitors
 Allow: /about
 Allow: /contact
@@ -19,6 +19,6 @@ Disallow: /exhibitor
 Disallow: /exhibitor/*
 Disallow: /attendee
 Disallow: /attendee/*
-Disallow: /api/
+Disallow: /api/*
 
-Sitemap: https://encore.events/sitemap.xml
+Sitemap: https://encore.muhammadusmanghanie1.workers.dev/sitemap.xml

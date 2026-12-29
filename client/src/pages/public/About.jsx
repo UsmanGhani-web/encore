@@ -15,6 +15,7 @@ import {
 } from 'lucide-react'
 import PublicHeader from '@/components/navigation/PublicHeader'
 import PublicFooter from '@/components/navigation/PublicFooter'
+import Seo from '@/components/common/Seo'
 
 export default function About() {
   const pillars = [
@@ -97,6 +98,16 @@ export default function About() {
 
   return (
     <div className="flex min-h-screen flex-col bg-[#070D14] text-white selection:bg-[#0E4B5E]/50">
+      <Seo
+        title="About Encore — Our Story, Leadership & Mission"
+        description="Learn how Encore elevates global summits and exhibitions with unified event operations, 3D venue floor plans, SOC-2 compliance, and experienced leadership."
+        keywords="about Encore, event platform story, exhibition management mission, global summit leadership, ISO 20121 sustainable events, SOC-2 event software"
+        canonical="https://encore.muhammadusmanghanie1.workers.dev/about"
+        breadcrumbs={[
+          { name: 'Home', path: '/' },
+          { name: 'About', path: '/about' },
+        ]}
+      />
       <PublicHeader />
 
       <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-8 sm:px-6 lg:px-8">

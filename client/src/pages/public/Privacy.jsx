@@ -1,4 +1,5 @@
 import PublicPage from '@/components/layout/PublicPage'
+import Seo from '@/components/common/Seo'
 import { Shield, Lock, Eye, FileText, Database, CheckCircle2 } from 'lucide-react'
 
 const sections = [
@@ -57,6 +58,16 @@ export default function Privacy() {
       title="Privacy Policy & Data Protection"
       subtitle="Comprehensive disclosures regarding how Encore secures, processes, and protects your information."
     >
+      <Seo
+        title="Privacy Policy & Data Protection"
+        description="Read Encore's privacy policy covering data collection, encrypted QR badges, sharing boundaries, TLS 1.3 and AES-256 security, and your GDPR and CCPA rights."
+        keywords="Encore privacy policy, event data protection, GDPR event platform, CCPA rights, encrypted attendee data, SOC-2 security"
+        canonical="https://encore.muhammadusmanghanie1.workers.dev/privacy"
+        breadcrumbs={[
+          { name: 'Home', path: '/' },
+          { name: 'Privacy Policy', path: '/privacy' },
+        ]}
+      />
       <div className="space-y-6">
         {sections.map((s) => {
           const Icon = s.icon

@@ -1,5 +1,20 @@
 import { useEffect } from 'react'
 
+const SITE_ORIGIN = 'https://encore.muhammadusmanghanie1.workers.dev'
+
+function normalizeCanonical(value) {
+  if (!value) return `${SITE_ORIGIN}/`
+  const raw = value.startsWith('http') ? value : `${SITE_ORIGIN}${value.startsWith('/') ? value : `/${value}`}`
+  try {
+    const parsed = new URL(raw)
+    const collapsedPath = parsed.pathname.replace(/\/{2,}/g, '/')
+    parsed.pathname = collapsedPath.length > 1 ? collapsedPath.replace(/\/+$/, '') : '/'
+    return parsed.toString()
+  } catch {
+    return `${SITE_ORIGIN}/`
+  }
+}
+
 /**
  * Reusable SEO + GEO + AEO component.
  * Manages document head tags, Open Graph, Twitter cards, canonical links,
@@ -8,8 +23,9 @@ import { useEffect } from 'react'
 export default function Seo({
   title = 'Encore — Global Event & Exhibition Platform',
   description = 'Discover flagship global summits, interactive 3D exhibition halls, digital delegate passes, and seamless conference registrations on Encore.',
-  canonical = 'http://localhost:5173/',
-  image = 'http://localhost:5173/og-banner.png',
+  keywords = '',
+  canonical = `${SITE_ORIGIN}/`,
+  image = `${SITE_ORIGIN}/og-banner.png`,
   type = 'website',
   robots = 'index, follow',
   schema = null,
@@ -17,6 +33,11 @@ export default function Seo({
   faq = null, // Array of { question, answer }
 }) {
   useEffect(() => {
+    const normalizedCanonical = normalizeCanonical(canonical)
+    const resolvedImage = image
+      ? (image.startsWith('http') ? image : `${SITE_ORIGIN}${image.startsWith('/') ? image : `/${image}`}`)
+      : `${SITE_ORIGIN}/og-banner.png`
+
     // 1. Title
     const formattedTitle = title.includes('Encore') ? title : `${title} | Encore`
     document.title = formattedTitle
@@ -36,12 +57,18 @@ export default function Seo({
     // 3. Primary Meta Tags
     setMeta('description', description)
     setMeta('robots', robots)
+    if (keywords) {
+      setMeta('keywords', keywords)
+    } else {
+      const existingKeywords = document.querySelector('meta[name="keywords"]')
+      if (existingKeywords) existingKeywords.remove()
+    }
 
     // 4. Open Graph Tags
     setMeta('og:title', formattedTitle, true)
     setMeta('og:description', description, true)
-    setMeta('og:url', canonical, true)
-    setMeta('og:image', image, true)
+    setMeta('og:url', normalizedCanonical, true)
+    setMeta('og:image', resolvedImage, true)
     setMeta('og:type', type, true)
     setMeta('og:site_name', 'Encore', true)
 
@@ -49,7 +76,7 @@ export default function Seo({
     setMeta('twitter:card', 'summary_large_image')
     setMeta('twitter:title', formattedTitle)
     setMeta('twitter:description', description)
-    setMeta('twitter:image', image)
+    setMeta('twitter:image', resolvedImage)
 
     // 6. Canonical Link
     let linkEl = document.querySelector('link[rel="canonical"]')
@@ -58,7 +85,7 @@ export default function Seo({
       linkEl.setAttribute('rel', 'canonical')
       document.head.appendChild(linkEl)
     }
-    linkEl.setAttribute('href', canonical)
+    linkEl.setAttribute('href', normalizedCanonical)
 
     // 7. Structured Data (JSON-LD)
     let scriptEl = document.getElementById('encore-json-ld')
@@ -72,24 +99,24 @@ export default function Seo({
     const graph = [
       {
         '@type': 'WebSite',
-        '@id': 'http://localhost:5173/#website',
-        url: 'http://localhost:5173/',
+        '@id': `${SITE_ORIGIN}/#website`,
+        url: `${SITE_ORIGIN}/`,
         name: 'Encore',
         description,
         potentialAction: {
           '@type': 'SearchAction',
-          target: 'http://localhost:5173/events?q={search_term_string}',
+          target: `${SITE_ORIGIN}/events?q={search_term_string}`,
           'query-input': 'required name=search_term_string',
         },
       },
       {
         '@type': 'Organization',
-        '@id': 'http://localhost:5173/#organization',
+        '@id': `${SITE_ORIGIN}/#organization`,
         name: 'Encore Inc.',
-        url: 'http://localhost:5173/',
+        url: `${SITE_ORIGIN}/`,
         logo: {
           '@type': 'ImageObject',
-          url: 'http://localhost:5173/logo.png',
+          url: `${SITE_ORIGIN}/logo.png`,
         },
         sameAs: [
           'https://twitter.com/encore_events',
@@ -117,7 +144,7 @@ export default function Seo({
           '@type': 'ListItem',
           position: idx + 1,
           name: crumb.name,
-          item: crumb.path.startsWith('http') ? crumb.path : `http://localhost:5173${crumb.path}`,
+          item: normalizeCanonical(crumb.path),
         })),
       })
     }
@@ -146,7 +173,7 @@ export default function Seo({
     }
 
     scriptEl.textContent = JSON.stringify({ '@context': 'https://schema.org', '@graph': graph }, null, 2)
-  }, [title, description, canonical, image, type, robots, schema, breadcrumbs, faq])
+  }, [title, description, keywords, canonical, image, type, robots, schema, breadcrumbs, faq])
 
   return null
 }

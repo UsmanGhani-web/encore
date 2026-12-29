@@ -24,6 +24,7 @@ import { api, ApiError } from '@/lib/api'
 import { formatDateRange, resolveImageUrl } from '@/lib/format'
 import PublicHeader from '@/components/navigation/PublicHeader'
 import PublicFooter from '@/components/navigation/PublicFooter'
+import Seo from '@/components/common/Seo'
 import { LoadingState, ErrorState, EmptyState } from '@/components/common/AsyncState'
 import { EventCountdownCarousel } from '@/components/ui/premium-countdown'
 import { EventGridSkeleton } from '@/components/common/ContentSkeleton'
@@ -384,6 +385,16 @@ export default function EventsPublic() {
 
   return (
     <div className="flex min-h-screen flex-col bg-[#070D14] text-white selection:bg-[#0E4B5E]/50">
+      <Seo
+        title="Browse Global Events & Summits 2026"
+        description="Discover upcoming conferences, trade shows, technology summits, and design expos across Dubai, Singapore, London, and more on the Encore 2026 event calendar."
+        keywords="global events 2026, tech conferences, trade shows, design expos, summit calendar, conference tickets, Encore events"
+        canonical="https://encore.muhammadusmanghanie1.workers.dev/events"
+        breadcrumbs={[
+          { name: 'Home', path: '/' },
+          { name: 'Events', path: '/events' },
+        ]}
+      />
       <PublicHeader />
 
       <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-8 sm:px-6 lg:px-8">

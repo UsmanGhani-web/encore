@@ -18,6 +18,7 @@ import { Skeleton, SkeletonCard } from '@/components/common/AsyncState'
 import DeliTicketWaitlist from '@/components/DeliTicketWaitlist'
 import PublicHeader from '@/components/navigation/PublicHeader'
 import PublicFooter from '@/components/navigation/PublicFooter'
+import Seo from '@/components/common/Seo'
 import { ShareSheet } from '@/components/ui/share-sheet'
 import HolographicPass3D from '@/components/pass/HolographicPass3D'
 import { resolveImageUrl } from '@/lib/format'
@@ -308,6 +309,12 @@ export default function EventDetailPublic() {
   if (error || !event) {
     return (
       <div className="flex min-h-screen flex-col bg-[#070D14]">
+        <Seo
+          title="Event Not Found"
+          description="The requested Encore event could not be found or is no longer available."
+          canonical={`https://encore.muhammadusmanghanie1.workers.dev/events/${id || ''}`}
+          robots="noindex, follow"
+        />
         <PublicHeader />
         <main className="mx-auto flex w-full max-w-3xl flex-1 items-center justify-center px-4 py-16">
           <div className="w-full rounded-3xl border border-white/[0.08] bg-white/[0.02] p-12 text-center">
@@ -360,8 +367,63 @@ export default function EventDetailPublic() {
     { q: 'Is parking available at the venue?', a: 'Yes, free parking is available for all attendees. VIP pass holders have reserved parking spots closer to the entrance.' },
   ]
 
+  const eventCanonical = `https://encore.muhammadusmanghanie1.workers.dev/events/${event._id}`
+  const eventDescription = (
+    event.description
+      ? event.description.replace(/\s+/g, ' ').trim().slice(0, 160)
+      : `Explore ${event.title}${event.venue ? ` at ${event.venue}` : ''}${event.city ? `, ${event.city}` : ''}. View schedule, keynote speakers, and reserve official delegate passes on Encore.`
+  )
+  const eventImage = resolveImageUrl(event.coverImage) || 'https://encore.muhammadusmanghanie1.workers.dev/og-banner.png'
+  const eventKeywords = [event.title, event.category, event.city, event.venue, 'event passes', 'conference', 'Encore']
+    .filter(Boolean)
+    .join(', ')
+  const eventSchema = {
+    '@type': 'Event',
+    name: event.title,
+    description: eventDescription,
+    url: eventCanonical,
+    image: [eventImage],
+    startDate: event.startDate || undefined,
+    endDate: event.endDate || event.startDate || undefined,
+    eventAttendanceMode: 'https://schema.org/OfflineEventAttendanceMode',
+    eventStatus:
+      event.status === 'cancelled'
+        ? 'https://schema.org/EventCancelled'
+        : 'https://schema.org/EventScheduled',
+    location: {
+      '@type': 'Place',
+      name: event.venue || event.city || 'Encore Certified Venue',
+      address: [event.address, event.city].filter(Boolean).join(', ') || undefined,
+    },
+    ...(event.ticketPrice != null && {
+      offers: {
+        '@type': 'Offer',
+        url: eventCanonical,
+        price: Number(event.ticketPrice) || 0,
+        priceCurrency: 'USD',
+        availability: isPast
+          ? 'https://schema.org/SoldOut'
+          : 'https://schema.org/InStock',
+      },
+    }),
+  }
+
   return (
     <div className="flex min-h-screen flex-col bg-[#070D14] text-white">
+      <Seo
+        title={`${event.title} — Event Details & Passes`}
+        description={eventDescription}
+        keywords={eventKeywords}
+        canonical={eventCanonical}
+        image={eventImage}
+        type="article"
+        breadcrumbs={[
+          { name: 'Home', path: '/' },
+          { name: 'Events', path: '/events' },
+          { name: event.title, path: `/events/${event._id}` },
+        ]}
+        schema={eventSchema}
+      />
       <PublicHeader />
       <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-8 sm:px-6 lg:px-8">
         <div className="space-y-8">

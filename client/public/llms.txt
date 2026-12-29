@@ -16,18 +16,18 @@
   - Real-time QR scanner for on-site admission check-in
 
 ## Primary Public Endpoints
-- Homepage: https://encore.events/
-- Browse Events: https://encore.events/events
-- Exhibitor Showcase: https://encore.events/exhibitors
-- Interactive Venue: https://encore.events/venue
-- About & Mission: https://encore.events/about
-- Support & FAQ: https://encore.events/help
-- Contact: https://encore.events/contact
-- Site Map: https://encore.events/sitemap
-- Registration: https://encore.events/register
-- Login: https://encore.events/login
-- Privacy Policy: https://encore.events/privacy
-- Terms of Service: https://encore.events/terms
+- Homepage: https://encore.muhammadusmanghanie1.workers.dev/
+- Browse Events: https://encore.muhammadusmanghanie1.workers.dev/events
+- Exhibitor Showcase: https://encore.muhammadusmanghanie1.workers.dev/exhibitors
+- Interactive Venue: https://encore.muhammadusmanghanie1.workers.dev/venue
+- About & Mission: https://encore.muhammadusmanghanie1.workers.dev/about
+- Support & FAQ: https://encore.muhammadusmanghanie1.workers.dev/help
+- Contact: https://encore.muhammadusmanghanie1.workers.dev/contact
+- Site Map: https://encore.muhammadusmanghanie1.workers.dev/sitemap
+- Registration: https://encore.muhammadusmanghanie1.workers.dev/register
+- Login: https://encore.muhammadusmanghanie1.workers.dev/login
+- Privacy Policy: https://encore.muhammadusmanghanie1.workers.dev/privacy
+- Terms of Service: https://encore.muhammadusmanghanie1.workers.dev/terms
 
 ## Architectural Summary
 Encore delivers a high-performance single-page web app with sub-second page transitions, dark-mode luxury glassmorphism interface, and offline-resilient state caching. Sensitive credentials like OTP and secret session tokens are never stored in localStorage, safeguarding user privacy and enterprise compliance.

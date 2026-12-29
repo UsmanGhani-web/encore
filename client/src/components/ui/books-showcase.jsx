@@ -1,5 +1,5 @@
 import { useState, memo } from 'react'
-import { motion, AnimatePresence } from 'framer-motion'
+import { motion, AnimatePresence, useReducedMotion } from 'framer-motion'
 import { ArrowRight, MapPin, Sparkles, Building2, X, Calendar, Users, Clock } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { cn } from '@/lib/utils'
@@ -8,6 +8,7 @@ export const BooksShowcase = memo(function BooksShowcase({ items = [], className
   const [active, setActive] = useState(0)
   const [selectedBook, setSelectedBook] = useState(null)
   const [selectedIndex, setSelectedIndex] = useState(null)
+  const shouldReduceMotion = useReducedMotion()
 
   const defaultBooks = [
     {
@@ -54,32 +55,45 @@ export const BooksShowcase = memo(function BooksShowcase({ items = [], className
   const displayItems = items.length > 0 ? items : defaultBooks
 
   return (
-    <div className={cn('relative w-full py-8', className)}>
-      <div className="grid grid-cols-1 gap-8 md:grid-cols-3">
+    <div className={cn('relative w-full px-4 sm:px-6 md:px-0 py-6 md:py-8', className)}>
+      <div className="grid grid-cols-1 gap-5 sm:gap-6 md:grid-cols-3 md:gap-8">
         {displayItems.map((item, idx) => (
           <motion.div
             key={item.id || item.title || idx}
             onMouseEnter={() => setActive(idx)}
-            animate={{
-              y: [0, -8, 0],
-              opacity: selectedIndex !== null && selectedIndex !== idx ? 0.2 : 1,
-              filter: selectedIndex !== null && selectedIndex !== idx ? 'blur(8px)' : 'blur(0px)',
-              scale: selectedIndex === idx ? 1.1 : 1,
-              zIndex: selectedIndex === idx ? 10 : 1,
-            }}
-            transition={{
-              duration: 4.5,
-              repeat: Infinity,
-              ease: 'easeInOut',
-              delay: idx * 0.35,
-            }}
-            whileHover={{ y: -14, scale: 1.02 }}
+            animate={
+              shouldReduceMotion
+                ? {
+                    opacity: selectedIndex !== null && selectedIndex !== idx ? 0.2 : 1,
+                    filter: selectedIndex !== null && selectedIndex !== idx ? 'blur(8px)' : 'blur(0px)',
+                    scale: selectedIndex === idx ? 1.1 : 1,
+                    zIndex: selectedIndex === idx ? 10 : 1,
+                  }
+                : {
+                    y: [0, -8, 0],
+                    opacity: selectedIndex !== null && selectedIndex !== idx ? 0.2 : 1,
+                    filter: selectedIndex !== null && selectedIndex !== idx ? 'blur(8px)' : 'blur(0px)',
+                    scale: selectedIndex === idx ? 1.1 : 1,
+                    zIndex: selectedIndex === idx ? 10 : 1,
+                  }
+            }
+            transition={
+              shouldReduceMotion
+                ? { duration: 0.2 }
+                : {
+                    duration: 4.5,
+                    repeat: Infinity,
+                    ease: 'easeInOut',
+                    delay: idx * 0.35,
+                  }
+            }
+            whileHover={shouldReduceMotion ? undefined : { y: -14, scale: 1.02 }}
             onClick={() => { setSelectedBook(item); setSelectedIndex(idx) }}
             className="group relative flex flex-col overflow-hidden rounded-3xl border border-white/[0.08] bg-gradient-to-b from-[#0F1E2C] to-[#070D14] p-5 shadow-2xl transition-all duration-300 hover:border-[#C88A48]/40 hover:shadow-[0_20px_50px_rgba(15,90,110,0.3)] cursor-pointer"
           >
             {/* 3D Book perspective container */}
             <div
-              className="relative aspect-[3/4] w-full overflow-hidden rounded-2xl bg-[#070D14] shadow-inner"
+              className="relative aspect-[4/3] sm:aspect-[3/4] w-full overflow-hidden rounded-2xl bg-[#070D14] shadow-inner"
               style={{ perspective: '1200px' }}
             >
               <div
@@ -99,6 +113,7 @@ export const BooksShowcase = memo(function BooksShowcase({ items = [], className
                   src={item.image}
                   alt={item.title}
                   loading="lazy"
+                  decoding="async"
                   onError={(e) => {
                     e.currentTarget.onerror = null
                     e.currentTarget.src = 'https://images.unsplash.com/photo-1540575467063-178a50c2df87?w=800&q=80'
@@ -178,6 +193,7 @@ export const BooksShowcase = memo(function BooksShowcase({ items = [], className
                   <img
                     src={selectedBook.image}
                     alt={selectedBook.title}
+                    decoding="async"
                     onError={(e) => {
                       e.currentTarget.onerror = null
                       e.currentTarget.src = 'https://images.unsplash.com/photo-1540575467063-178a50c2df87?w=800&q=80'

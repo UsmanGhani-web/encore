@@ -20,6 +20,7 @@ import {
 } from 'lucide-react'
 import PublicHeader from '@/components/navigation/PublicHeader'
 import PublicFooter from '@/components/navigation/PublicFooter'
+import Seo from '@/components/common/Seo'
 
 const ALL_FAQS = [
   // ATTENDEES
@@ -127,6 +128,16 @@ const ALL_FAQS = [
   },
 ]
 
+const HELP_FAQ_SCHEMA = ALL_FAQS.map((f) => ({
+  question: f.q,
+  answer: f.a,
+}))
+
+const HELP_BREADCRUMBS = [
+  { name: 'Home', path: '/' },
+  { name: 'Help Center', path: '/help' },
+]
+
 export default function Help() {
   const [search, setSearch] = useState('')
   const [activeCategory, setActiveCategory] = useState('all')
@@ -157,6 +168,14 @@ export default function Help() {
 
   return (
     <div className="flex min-h-screen flex-col bg-[#070D14] text-white selection:bg-[#0E4B5E]/50">
+      <Seo
+        title="Help Center & FAQ — Encore Support"
+        description="Find instant answers and guides for attendees, exhibitors, and organizers on digital passes, booth approvals, schedules, ticketing payouts, and account security."
+        keywords="Encore help center, event platform FAQ, digital attendee pass, exhibitor booth approval, organizer event setup, QR check-in support"
+        canonical="https://encore.muhammadusmanghanie1.workers.dev/help"
+        breadcrumbs={HELP_BREADCRUMBS}
+        faq={HELP_FAQ_SCHEMA}
+      />
       <PublicHeader />
 
       <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-8 sm:px-6 lg:px-8">

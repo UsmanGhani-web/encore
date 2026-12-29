@@ -14,6 +14,7 @@ import CartPage from '@/pages/public/CartPage'
 import BadgePage from '@/pages/shared/BadgePage'
 import { CartProvider } from '@/context/CartContext'
 import PremiumPreloader from '@/components/PremiumPreloader'
+import { PageSkeleton, DashboardSkeleton, VenueViewerSkeleton } from '@/components/common/ContentSkeleton'
 
 // Lazy-loaded shared pages
 const NotificationsPage = lazy(() => import('@/pages/shared/NotificationsPage'))
@@ -126,82 +127,82 @@ const SkeletonGrid = ({ columns = 3 }) => {
 
 // Admin pages overrides
 const adminOverrides = {
-  '/admin/users': <Suspense fallback={<div className="p-8 text-white/50">Loading users...</div>}><Users /></Suspense>,
-  '/admin/organizers': <Suspense fallback={<div className="p-8 text-white/50">Loading organizers...</div>}><Organizers /></Suspense>,
-  '/admin/events': <Suspense fallback={<div className="p-8 text-white/50">Loading events...</div>}><EventsOversight /></Suspense>,
-  '/admin/categories': <Suspense fallback={<div className="p-8 text-white/50">Loading categories...</div>}><Categories /></Suspense>,
-  '/admin/exhibitors': <Suspense fallback={<div className="p-8 text-white/50">Loading exhibitors...</div>}><ExhibitorDirectory /></Suspense>,
-  '/admin/exhibitor-directory': <Suspense fallback={<div className="p-8 text-white/50">Loading exhibitors...</div>}><ExhibitorDirectory /></Suspense>,
-  '/admin/applications': <Suspense fallback={<div className="p-8 text-white/50">Loading applications...</div>}><ApplicationOversight /></Suspense>,
-  '/admin/application-oversight': <Suspense fallback={<div className="p-8 text-white/50">Loading applications...</div>}><ApplicationOversight /></Suspense>,
-  '/admin/booths': <Suspense fallback={<div className="p-8 text-white/50">Loading booths...</div>}><BoothOversight /></Suspense>,
-  '/admin/booth-oversight': <Suspense fallback={<div className="p-8 text-white/50">Loading booths...</div>}><BoothOversight /></Suspense>,
-  '/admin/schedule': <Suspense fallback={<div className="p-8 text-white/50">Loading schedule...</div>}><ScheduleOversight /></Suspense>,
-  '/admin/schedule-oversight': <Suspense fallback={<div className="p-8 text-white/50">Loading schedule...</div>}><ScheduleOversight /></Suspense>,
-  '/admin/analytics': <Suspense fallback={<div className="p-8 text-white/50">Loading analytics...</div>}><Analytics /></Suspense>,
-  '/admin/audit-logs': <Suspense fallback={<div className="p-8 text-white/50">Loading logs...</div>}><AuditLogs /></Suspense>,
-  '/admin/debug': <Suspense fallback={<div className="p-8 text-white/50">Loading debug console...</div>}><AdminDebug /></Suspense>,
-  '/admin/feedback': <Suspense fallback={<div className="p-8 text-white/50">Loading feedback...</div>}><FeedbackAdmin /></Suspense>,
-  '/admin/settings': <Suspense fallback={<div className="p-8 text-white/50">Loading settings...</div>}><PlatformSettings /></Suspense>,
-  '/admin/platform-settings': <Suspense fallback={<div className="p-8 text-white/50">Loading settings...</div>}><PlatformSettings /></Suspense>,
-  '/admin/account': <Suspense fallback={<div className="p-8 text-white/50">Loading account...</div>}><AccountSettings /></Suspense>,
-  '/admin/payments': <Suspense fallback={<div className="p-8 text-white/50">Loading payments...</div>}><PaymentMerchant /></Suspense>,
-  '/admin/notifications': <Suspense fallback={<div className="p-8 text-white/50">Loading notifications...</div>}><NotificationsPage /></Suspense>,
+  '/admin/users': <Suspense fallback={<DashboardSkeleton />}><Users /></Suspense>,
+  '/admin/organizers': <Suspense fallback={<DashboardSkeleton />}><Organizers /></Suspense>,
+  '/admin/events': <Suspense fallback={<DashboardSkeleton />}><EventsOversight /></Suspense>,
+  '/admin/categories': <Suspense fallback={<DashboardSkeleton />}><Categories /></Suspense>,
+  '/admin/exhibitors': <Suspense fallback={<DashboardSkeleton />}><ExhibitorDirectory /></Suspense>,
+  '/admin/exhibitor-directory': <Suspense fallback={<DashboardSkeleton />}><ExhibitorDirectory /></Suspense>,
+  '/admin/applications': <Suspense fallback={<DashboardSkeleton />}><ApplicationOversight /></Suspense>,
+  '/admin/application-oversight': <Suspense fallback={<DashboardSkeleton />}><ApplicationOversight /></Suspense>,
+  '/admin/booths': <Suspense fallback={<DashboardSkeleton />}><BoothOversight /></Suspense>,
+  '/admin/booth-oversight': <Suspense fallback={<DashboardSkeleton />}><BoothOversight /></Suspense>,
+  '/admin/schedule': <Suspense fallback={<DashboardSkeleton />}><ScheduleOversight /></Suspense>,
+  '/admin/schedule-oversight': <Suspense fallback={<DashboardSkeleton />}><ScheduleOversight /></Suspense>,
+  '/admin/analytics': <Suspense fallback={<DashboardSkeleton />}><Analytics /></Suspense>,
+  '/admin/audit-logs': <Suspense fallback={<DashboardSkeleton />}><AuditLogs /></Suspense>,
+  '/admin/debug': <Suspense fallback={<DashboardSkeleton />}><AdminDebug /></Suspense>,
+  '/admin/feedback': <Suspense fallback={<DashboardSkeleton />}><FeedbackAdmin /></Suspense>,
+  '/admin/settings': <Suspense fallback={<DashboardSkeleton />}><PlatformSettings /></Suspense>,
+  '/admin/platform-settings': <Suspense fallback={<DashboardSkeleton />}><PlatformSettings /></Suspense>,
+  '/admin/account': <Suspense fallback={<DashboardSkeleton />}><AccountSettings /></Suspense>,
+  '/admin/payments': <Suspense fallback={<DashboardSkeleton />}><PaymentMerchant /></Suspense>,
+  '/admin/notifications': <Suspense fallback={<DashboardSkeleton />}><NotificationsPage /></Suspense>,
 }
   
 const organizerOverrides = {
-  '/organizer/events': <Suspense fallback={<div className="p-8 text-white/50">Loading events...</div>}><MyEvents /></Suspense>,
-  '/organizer/my-events': <Suspense fallback={<div className="p-8 text-white/50">Loading events...</div>}><MyEvents /></Suspense>,
-  '/organizer/events/new': <Suspense fallback={<div className="p-8 text-white/50">Loading event creator...</div>}><CreateEvent /></Suspense>,
-  '/organizer/create-event': <Suspense fallback={<div className="p-8 text-white/50">Loading event creator...</div>}><CreateEvent /></Suspense>,
-  '/organizer/passes': <Suspense fallback={<div className="p-8 text-white/50">Loading pass designer...</div>}><PassDesign /></Suspense>,
-  '/organizer/pass-designer': <Suspense fallback={<div className="p-8 text-white/50">Loading pass designer...</div>}><PassDesign /></Suspense>,
-  '/organizer/applications': <Suspense fallback={<div className="p-8 text-white/50">Loading applications...</div>}><ExhibitorApplications /></Suspense>,
-  '/organizer/exhibitors': <Suspense fallback={<div className="p-8 text-white/50">Loading exhibitors...</div>}><ExhibitorManagement /></Suspense>,
-  '/organizer/exhibitor-management': <Suspense fallback={<div className="p-8 text-white/50">Loading exhibitors...</div>}><ExhibitorManagement /></Suspense>,
-  '/organizer/booths': <Suspense fallback={<div className="p-8 text-white/50">Loading booths...</div>}><BoothManagement /></Suspense>,
-  '/organizer/schedule': <Suspense fallback={<div className="p-8 text-white/50">Loading schedule...</div>}><ScheduleManagement /></Suspense>,
-  '/organizer/sessions': <Suspense fallback={<div className="p-8 text-white/50">Loading sessions...</div>}><SessionsSpeakers /></Suspense>,
-  '/organizer/sessions-speakers': <Suspense fallback={<div className="p-8 text-white/50">Loading sessions...</div>}><SessionsSpeakers /></Suspense>,
-  '/organizer/registrations': <Suspense fallback={<div className="p-8 text-white/50">Loading attendees...</div>}><AttendeeRegistrations /></Suspense>,
-  '/organizer/attendee-registrations': <Suspense fallback={<div className="p-8 text-white/50">Loading attendees...</div>}><AttendeeRegistrations /></Suspense>,
-  '/organizer/announcements': <Suspense fallback={<div className="p-8 text-white/50">Loading announcements...</div>}><Announcements /></Suspense>,
-  '/organizer/messages': <Suspense fallback={<div className="p-8 text-white/50">Loading messages...</div>}><Communication /></Suspense>,
-  '/organizer/communication': <Suspense fallback={<div className="p-8 text-white/50">Loading messages...</div>}><Communication /></Suspense>,
-  '/organizer/analytics': <Suspense fallback={<div className="p-8 text-white/50">Loading analytics...</div>}><OrganizerAnalytics /></Suspense>,
-  '/organizer/notifications': <Suspense fallback={<div className="p-8 text-white/50">Loading notifications...</div>}><NotificationsPage /></Suspense>,
-  '/organizer/feedback': <Suspense fallback={<div className="p-8 text-white/50">Loading feedback...</div>}><FeedbackPage /></Suspense>,
-  '/organizer/settings': <Suspense fallback={<div className="p-8 text-white/50">Loading settings...</div>}><AccountSettings /></Suspense>,
+  '/organizer/events': <Suspense fallback={<DashboardSkeleton />}><MyEvents /></Suspense>,
+  '/organizer/my-events': <Suspense fallback={<DashboardSkeleton />}><MyEvents /></Suspense>,
+  '/organizer/events/new': <Suspense fallback={<DashboardSkeleton />}><CreateEvent /></Suspense>,
+  '/organizer/create-event': <Suspense fallback={<DashboardSkeleton />}><CreateEvent /></Suspense>,
+  '/organizer/passes': <Suspense fallback={<DashboardSkeleton />}><PassDesign /></Suspense>,
+  '/organizer/pass-designer': <Suspense fallback={<DashboardSkeleton />}><PassDesign /></Suspense>,
+  '/organizer/applications': <Suspense fallback={<DashboardSkeleton />}><ExhibitorApplications /></Suspense>,
+  '/organizer/exhibitors': <Suspense fallback={<DashboardSkeleton />}><ExhibitorManagement /></Suspense>,
+  '/organizer/exhibitor-management': <Suspense fallback={<DashboardSkeleton />}><ExhibitorManagement /></Suspense>,
+  '/organizer/booths': <Suspense fallback={<DashboardSkeleton />}><BoothManagement /></Suspense>,
+  '/organizer/schedule': <Suspense fallback={<DashboardSkeleton />}><ScheduleManagement /></Suspense>,
+  '/organizer/sessions': <Suspense fallback={<DashboardSkeleton />}><SessionsSpeakers /></Suspense>,
+  '/organizer/sessions-speakers': <Suspense fallback={<DashboardSkeleton />}><SessionsSpeakers /></Suspense>,
+  '/organizer/registrations': <Suspense fallback={<DashboardSkeleton />}><AttendeeRegistrations /></Suspense>,
+  '/organizer/attendee-registrations': <Suspense fallback={<DashboardSkeleton />}><AttendeeRegistrations /></Suspense>,
+  '/organizer/announcements': <Suspense fallback={<DashboardSkeleton />}><Announcements /></Suspense>,
+  '/organizer/messages': <Suspense fallback={<DashboardSkeleton />}><Communication /></Suspense>,
+  '/organizer/communication': <Suspense fallback={<DashboardSkeleton />}><Communication /></Suspense>,
+  '/organizer/analytics': <Suspense fallback={<DashboardSkeleton />}><OrganizerAnalytics /></Suspense>,
+  '/organizer/notifications': <Suspense fallback={<DashboardSkeleton />}><NotificationsPage /></Suspense>,
+  '/organizer/feedback': <Suspense fallback={<DashboardSkeleton />}><FeedbackPage /></Suspense>,
+  '/organizer/settings': <Suspense fallback={<DashboardSkeleton />}><AccountSettings /></Suspense>,
 }
 
 const exhibitorOverrides = {
-  '/exhibitor/profile': <Suspense fallback={<div className="p-8 text-white/50">Loading profile...</div>}><CompanyProfile /></Suspense>,
-  '/exhibitor/discover': <Suspense fallback={<div className="p-8 text-white/50">Loading events...</div>}><DiscoverEvents /></Suspense>,
-  '/exhibitor/applications': <Suspense fallback={<div className="p-8 text-white/50">Loading applications...</div>}><MyApplications /></Suspense>,
-  '/exhibitor/applications-mine': <Suspense fallback={<div className="p-8 text-white/50">Loading applications...</div>}><MyApplications /></Suspense>,
-  '/exhibitor/booth-selection': <Suspense fallback={<div className="p-8 text-white/50">Loading booth map...</div>}><BoothSelection /></Suspense>,
-  '/exhibitor/booths': <Suspense fallback={<div className="p-8 text-white/50">Loading booths...</div>}><MyBooths /></Suspense>,
-  '/exhibitor/payments': <Suspense fallback={<div className="p-8 text-white/50">Loading payments...</div>}><ExhibitorPaymentHistory /></Suspense>,
-  '/exhibitor/documents': <Suspense fallback={<div className="p-8 text-white/50">Loading documents...</div>}><Documents /></Suspense>,
-  '/exhibitor/messages': <Suspense fallback={<div className="p-8 text-white/50">Loading messages...</div>}><OrganizerMessages /></Suspense>,
-  '/exhibitor/organizer-messages': <Suspense fallback={<div className="p-8 text-white/50">Loading messages...</div>}><OrganizerMessages /></Suspense>,
-  '/exhibitor/notifications': <Suspense fallback={<div className="p-8 text-white/50">Loading notifications...</div>}><NotificationsPage /></Suspense>,
-  '/exhibitor/support': <Suspense fallback={<div className="p-8 text-white/50">Loading support...</div>}><FeedbackPage /></Suspense>,
-  '/exhibitor/settings': <Suspense fallback={<div className="p-8 text-white/50">Loading settings...</div>}><AccountSettings /></Suspense>,
+  '/exhibitor/profile': <Suspense fallback={<DashboardSkeleton />}><CompanyProfile /></Suspense>,
+  '/exhibitor/discover': <Suspense fallback={<DashboardSkeleton />}><DiscoverEvents /></Suspense>,
+  '/exhibitor/applications': <Suspense fallback={<DashboardSkeleton />}><MyApplications /></Suspense>,
+  '/exhibitor/applications-mine': <Suspense fallback={<DashboardSkeleton />}><MyApplications /></Suspense>,
+  '/exhibitor/booth-selection': <Suspense fallback={<DashboardSkeleton />}><BoothSelection /></Suspense>,
+  '/exhibitor/booths': <Suspense fallback={<DashboardSkeleton />}><MyBooths /></Suspense>,
+  '/exhibitor/payments': <Suspense fallback={<DashboardSkeleton />}><ExhibitorPaymentHistory /></Suspense>,
+  '/exhibitor/documents': <Suspense fallback={<DashboardSkeleton />}><Documents /></Suspense>,
+  '/exhibitor/messages': <Suspense fallback={<DashboardSkeleton />}><OrganizerMessages /></Suspense>,
+  '/exhibitor/organizer-messages': <Suspense fallback={<DashboardSkeleton />}><OrganizerMessages /></Suspense>,
+  '/exhibitor/notifications': <Suspense fallback={<DashboardSkeleton />}><NotificationsPage /></Suspense>,
+  '/exhibitor/support': <Suspense fallback={<DashboardSkeleton />}><FeedbackPage /></Suspense>,
+  '/exhibitor/settings': <Suspense fallback={<DashboardSkeleton />}><AccountSettings /></Suspense>,
 }
 
 const attendeeOverrides = {
-  '/attendee/discover': <Suspense fallback={<div className="p-8 text-white/50">Loading events...</div>}><AttendeeDiscoverEvents /></Suspense>,
-  '/attendee/registrations': <Suspense fallback={<div className="p-8 text-white/50">Loading registrations...</div>}><MyRegistrations /></Suspense>,
-  '/attendee/payments': <Suspense fallback={<div className="p-8 text-white/50">Loading payments...</div>}><AttendeePaymentHistory /></Suspense>,
-  '/attendee/schedule': <Suspense fallback={<div className="p-8 text-white/50">Loading schedule...</div>}><MySchedule /></Suspense>,
-  '/attendee/saved': <Suspense fallback={<div className="p-8 text-white/50">Loading saved items...</div>}><SavedSessions /></Suspense>,
-  '/attendee/browse-schedule': <Suspense fallback={<div className="p-8 text-white/50">Loading schedule...</div>}><BrowseSchedule /></Suspense>,
-  '/attendee/exhibitors': <Suspense fallback={<div className="p-8 text-white/50">Loading exhibitors...</div>}><ExploreExhibitors /></Suspense>,
-  '/attendee/venue': <Suspense fallback={<div className="p-8 text-white/50">Loading venue...</div>}><VenueFloorPlan /></Suspense>,
-  '/attendee/notifications': <Suspense fallback={<div className="p-8 text-white/50">Loading notifications...</div>}><NotificationsPage /></Suspense>,
-  '/attendee/support': <Suspense fallback={<div className="p-8 text-white/50">Loading support...</div>}><FeedbackPage /></Suspense>,
-  '/attendee/settings': <Suspense fallback={<div className="p-8 text-white/50">Loading settings...</div>}><AccountSettings /></Suspense>,
+  '/attendee/discover': <Suspense fallback={<DashboardSkeleton />}><AttendeeDiscoverEvents /></Suspense>,
+  '/attendee/registrations': <Suspense fallback={<DashboardSkeleton />}><MyRegistrations /></Suspense>,
+  '/attendee/payments': <Suspense fallback={<DashboardSkeleton />}><AttendeePaymentHistory /></Suspense>,
+  '/attendee/schedule': <Suspense fallback={<DashboardSkeleton />}><MySchedule /></Suspense>,
+  '/attendee/saved': <Suspense fallback={<DashboardSkeleton />}><SavedSessions /></Suspense>,
+  '/attendee/browse-schedule': <Suspense fallback={<DashboardSkeleton />}><BrowseSchedule /></Suspense>,
+  '/attendee/exhibitors': <Suspense fallback={<DashboardSkeleton />}><ExploreExhibitors /></Suspense>,
+  '/attendee/venue': <Suspense fallback={<DashboardSkeleton />}><VenueFloorPlan /></Suspense>,
+  '/attendee/notifications': <Suspense fallback={<DashboardSkeleton />}><NotificationsPage /></Suspense>,
+  '/attendee/support': <Suspense fallback={<DashboardSkeleton />}><FeedbackPage /></Suspense>,
+  '/attendee/settings': <Suspense fallback={<DashboardSkeleton />}><AccountSettings /></Suspense>,
 }
 
 const router = createBrowserRouter([
@@ -220,47 +221,62 @@ const router = createBrowserRouter([
       },
       {
         path: '/auth/google/callback',
-        element: <Suspense fallback={<div className="flex min-h-screen items-center justify-center bg-[#070D14] text-white/60">Loading...</div>}><GoogleCallback /></Suspense>,
+        element: <Suspense fallback={<PageSkeleton />}><GoogleCallback /></Suspense>,
       },
       {
         path: '/forgot-password',
-        element: <Suspense fallback={<div className="flex min-h-screen items-center justify-center bg-[#070D14] text-white/60">Loading...</div>}><ForgotPassword /></Suspense>,
+        element: <Suspense fallback={<PageSkeleton />}><ForgotPassword /></Suspense>,
       },
       {
         path: '/reset-password',
-        element: <Suspense fallback={<div className="flex min-h-screen items-center justify-center bg-[#070D14] text-white/60">Loading...</div>}><ResetPassword /></Suspense>,
+        element: <Suspense fallback={<PageSkeleton />}><ResetPassword /></Suspense>,
       },
       {
         path: '/appeal',
-        element: <Suspense fallback={<div className="flex min-h-screen items-center justify-center bg-[#070D14] text-white/60">Loading...</div>}><AccountAppeal /></Suspense>,
+        element: <Suspense fallback={<PageSkeleton />}><AccountAppeal /></Suspense>,
       },
       {
         path: '/inquiry',
-        element: <Suspense fallback={<div className="flex min-h-screen items-center justify-center bg-[#070D14] text-white/60">Loading...</div>}><AccountAppeal /></Suspense>,
+        element: <Suspense fallback={<PageSkeleton />}><AccountAppeal /></Suspense>,
       },
-      { path: '/events', element: <Suspense fallback={<div className="flex min-h-screen items-center justify-center bg-[#070D14] text-white/60">Loading events...</div>}><EventsPublic /></Suspense> },
-      { path: '/search', element: <Suspense fallback={<div className="flex min-h-screen items-center justify-center bg-[#070D14] text-white/60">Loading...</div>}><SearchResults /></Suspense> },
-      { path: '/events/:id', element: <Suspense fallback={<div className="flex min-h-screen items-center justify-center bg-[#070D14] text-white/60">Loading event...</div>}><EventDetailPublic /></Suspense> },
-      { path: '/booth-payment/:eventId', element: <Suspense fallback={<div className="flex min-h-screen items-center justify-center bg-[#070D14] text-white/60">Loading payment...</div>}><BoothPayment /></Suspense> },
+      { path: '/events', element: <Suspense fallback={<PageSkeleton />}><EventsPublic /></Suspense> },
+      { path: '/search', element: <Suspense fallback={<PageSkeleton />}><SearchResults /></Suspense> },
+      { path: '/events/:id', element: <Suspense fallback={<PageSkeleton />}><EventDetailPublic /></Suspense> },
+      { path: '/booth-payment/:eventId', element: <Suspense fallback={<PageSkeleton />}><BoothPayment /></Suspense> },
       { path: '/cart', element: <CartPage /> },
-      { path: '/wishlist', element: <Suspense fallback={<div className="flex min-h-screen items-center justify-center bg-[#070D14] text-white/60">Loading wishlist...</div>}><WishlistPage /></Suspense> },
+      { path: '/wishlist', element: <Suspense fallback={<PageSkeleton />}><WishlistPage /></Suspense> },
       { path: '/badge/:id', element: <BadgePage /> },
-      { path: '/booth-pass/:eventId/:boothId', element: <Suspense fallback={<div className="flex min-h-screen items-center justify-center bg-[#070D14] text-white/60">Loading pass...</div>}><BoothPassPage /></Suspense> },
+      { path: '/booth-pass/:eventId/:boothId', element: <Suspense fallback={<PageSkeleton />}><BoothPassPage /></Suspense> },
       { path: '/attendee/badge/:id', element: <BadgePage /> },
-      { path: '/exhibitors', element: <Suspense fallback={<div className="flex min-h-screen items-center justify-center bg-[#070D14] text-white/60">Loading exhibitors...</div>}><ExhibitorsPublic /></Suspense> },
-      { path: '/venue', element: <Suspense fallback={<div className="flex min-h-screen items-center justify-center bg-[#070D14] text-white/60">Loading venue...</div>}><Venue /></Suspense> },
-      { path: '/about', element: <Suspense fallback={<div className="flex min-h-screen items-center justify-center bg-[#070D14] text-white/60">Loading...</div>}><About /></Suspense> },
-      { path: '/help', element: <Suspense fallback={<div className="flex min-h-screen items-center justify-center bg-[#070D14] text-white/60">Loading...</div>}><Help /></Suspense> },
-      { path: '/contact', element: <Suspense fallback={<div className="flex min-h-screen items-center justify-center bg-[#070D14] text-white/60">Loading...</div>}><Contact /></Suspense> },
-      { path: '/privacy', element: <Suspense fallback={<div className="flex min-h-screen items-center justify-center bg-[#070D14] text-white/60">Loading...</div>}><Privacy /></Suspense> },
-      { path: '/terms', element: <Suspense fallback={<div className="flex min-h-screen items-center justify-center bg-[#070D14] text-white/60">Loading...</div>}><TermsLazy /></Suspense> },
-      { path: '/sitemap', element: <Suspense fallback={<div className="flex min-h-screen items-center justify-center bg-[#070D14] text-white/60">Loading...</div>}><SitemapPage /></Suspense> },
-      { path: '/404', element: <Suspense fallback={<div className="flex min-h-screen items-center justify-center bg-[#070D14] text-white/60">Loading...</div>}><NotFound /></Suspense> },
+      { path: '/exhibitors', element: <Suspense fallback={<PageSkeleton />}><ExhibitorsPublic /></Suspense> },
+      {
+        path: '/venue',
+        element: (
+          <Suspense
+            fallback={
+              <div className="min-h-screen bg-[#070D14] px-4 py-8 sm:px-6 lg:px-8">
+                <div className="mx-auto max-w-7xl">
+                  <VenueViewerSkeleton />
+                </div>
+              </div>
+            }
+          >
+            <Venue />
+          </Suspense>
+        ),
+      },
+      { path: '/about', element: <Suspense fallback={<PageSkeleton />}><About /></Suspense> },
+      { path: '/help', element: <Suspense fallback={<PageSkeleton />}><Help /></Suspense> },
+      { path: '/contact', element: <Suspense fallback={<PageSkeleton />}><Contact /></Suspense> },
+      { path: '/privacy', element: <Suspense fallback={<PageSkeleton />}><Privacy /></Suspense> },
+      { path: '/terms', element: <Suspense fallback={<PageSkeleton />}><TermsLazy /></Suspense> },
+      { path: '/sitemap', element: <Suspense fallback={<PageSkeleton />}><SitemapPage /></Suspense> },
+      { path: '/404', element: <Suspense fallback={<PageSkeleton />}><NotFound /></Suspense> },
 
       {
         path: '/admin',
         element: (
-          <Suspense fallback={<div className="flex min-h-screen items-center justify-center bg-[#070D14] text-white/60">Loading...</div>}>
+          <Suspense fallback={<div className="min-h-screen bg-[#070D14]"><DashboardSkeleton /></div>}>
             <ProtectedRoute role="admin">
               <DashboardLayout role="admin" />
             </ProtectedRoute>
@@ -272,7 +288,7 @@ const router = createBrowserRouter([
       {
         path: '/organizer',
         element: (
-          <Suspense fallback={<div className="flex min-h-screen items-center justify-center bg-[#070D14] text-white/60">Loading...</div>}>
+          <Suspense fallback={<div className="min-h-screen bg-[#070D14]"><DashboardSkeleton /></div>}>
             <ProtectedRoute role="organizer">
               <DashboardLayout role="organizer" />
             </ProtectedRoute>
@@ -284,7 +300,7 @@ const router = createBrowserRouter([
       {
         path: '/exhibitor',
         element: (
-          <Suspense fallback={<div className="flex min-h-screen items-center justify-center bg-[#070D14] text-white/60">Loading...</div>}>
+          <Suspense fallback={<div className="min-h-screen bg-[#070D14]"><DashboardSkeleton /></div>}>
             <ProtectedRoute role="exhibitor">
               <DashboardLayout role="exhibitor" />
             </ProtectedRoute>
@@ -296,7 +312,7 @@ const router = createBrowserRouter([
       {
         path: '/attendee',
         element: (
-          <Suspense fallback={<div className="flex min-h-screen items-center justify-center bg-[#070D14] text-white/60">Loading...</div>}>
+          <Suspense fallback={<div className="min-h-screen bg-[#070D14]"><DashboardSkeleton /></div>}>
             <ProtectedRoute role="attendee">
               <DashboardLayout role="attendee" />
             </ProtectedRoute>
@@ -306,7 +322,7 @@ const router = createBrowserRouter([
         children: buildRoleRoutes('attendee', AttendeeOverview, attendeeOverrides),
       },
 
-      { path: '*', element: <Suspense fallback={<div className="flex min-h-screen items-center justify-center bg-[#070D14] text-white/60">Loading...</div>}><NotFound /></Suspense> },
+      { path: '*', element: <Suspense fallback={<PageSkeleton />}><NotFound /></Suspense> },
     ],
   },
 ])

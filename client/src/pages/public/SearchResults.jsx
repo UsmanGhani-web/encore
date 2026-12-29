@@ -3,6 +3,7 @@ import { Link, useSearchParams } from 'react-router-dom'
 import { ArrowRight, Building2, CalendarDays, MapPin, Search } from 'lucide-react'
 import PublicHeader from '@/components/navigation/PublicHeader'
 import PublicFooter from '@/components/navigation/PublicFooter'
+import Seo from '@/components/common/Seo'
 import { api } from '@/lib/api'
 
 export default function SearchResults() {
@@ -53,6 +54,21 @@ export default function SearchResults() {
 
   return (
     <div className="min-h-screen bg-[var(--color-surface-inverse)] text-[var(--color-ink-inverse)]">
+      <Seo
+        title={query ? `Search Results for "${query}"` : 'Search Events, Venues & Exhibitors'}
+        description={
+          query
+            ? `Explore matching events, venues, and exhibitors for "${query}" on Encore.`
+            : 'Search upcoming conferences, exhibition venues, and participating exhibitors across the Encore platform.'
+        }
+        keywords="Encore search, find events, search exhibitors, find conference venues"
+        canonical="https://encore.muhammadusmanghanie1.workers.dev/search"
+        robots="noindex, follow"
+        breadcrumbs={[
+          { name: 'Home', path: '/' },
+          { name: 'Search', path: '/search' },
+        ]}
+      />
       <PublicHeader />
       <main className="mx-auto min-h-[65vh] max-w-7xl px-5 py-12 sm:px-8 lg:py-16">
         <p className="text-xs font-bold uppercase tracking-[0.18em] text-[var(--color-bronze-400)]">Encore search</p>

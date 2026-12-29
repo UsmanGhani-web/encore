@@ -8,6 +8,7 @@ import PublicFooter from '@/components/navigation/PublicFooter'
 import { Skeleton, SkeletonCard } from '@/components/common/AsyncState'
 import { useToast } from '@/components/common/Toaster'
 import Button from '@/components/common/Button'
+import Seo from '@/components/common/Seo'
 
 const MEETING_PURPOSES = [
   'Commercial Partnership / Purchase',
@@ -295,6 +296,16 @@ export default function ExhibitorsPublic() {
 
   return (
     <div className="flex min-h-screen flex-col bg-[#070D14]">
+      <Seo
+        title="Exhibitor Directory — Encore"
+        description="Meet industry-leading exhibitors showcasing products and services at Encore global events. Request B2B meetings and explore partnerships directly."
+        keywords="exhibitor directory, B2B meetings, trade show exhibitors, Encore booths, event sponsors"
+        canonical="https://encore.muhammadusmanghanie1.workers.dev/exhibitors"
+        breadcrumbs={[
+          { name: 'Home', path: '/' },
+          { name: 'Exhibitors', path: '/exhibitors' },
+        ]}
+      />
       <PublicHeader />
       <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-8 sm:px-6 lg:px-8">
         {/* Hero */}
@@ -572,10 +583,11 @@ export default function ExhibitorsPublic() {
                   <button
                     type="submit"
                     disabled={meetingSending}
+                    aria-busy={meetingSending}
                     className="mt-1 flex w-full items-center justify-center gap-2 py-3 rounded-xl bg-[#DF9638] text-[#070D14] font-bold text-xs transition-all hover:bg-[#E5DAC8] shadow-[0_0_20px_rgba(223,150,56,0.4)] disabled:opacity-50 active:scale-[0.98]"
                   >
                     {meetingSending ? (
-                      <><span className="h-3.5 w-3.5 rounded-full border-2 border-[#070D14]/30 border-t-[#070D14] animate-spin" /> Sending…</>
+                      <><span className="shrink-0 h-3.5 w-3.5 rounded-full border-2 border-[#070D14]/30 border-t-[#070D14] animate-spin" /> Sending…</>
                     ) : (
                       <><Send className="h-3.5 w-3.5" /> Send Request</>
                     )}

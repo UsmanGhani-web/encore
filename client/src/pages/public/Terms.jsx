@@ -1,4 +1,5 @@
 import PublicPage from '@/components/layout/PublicPage'
+import Seo from '@/components/common/Seo'
 import { FileText, Shield, AlertCircle, Building2, Scale, CheckCircle2 } from 'lucide-react'
 
 const sections = [
@@ -47,6 +48,16 @@ export default function Terms() {
       title="Terms of Service & Platform Guidelines"
       subtitle="The contractual framework governing participation across Encore events and workspaces."
     >
+      <Seo
+        title="Terms of Service & Platform Guidelines"
+        description="Review the contractual terms governing Encore accounts, organizer approvals, exhibitor booth reservations, ticketing, refund policies, and platform SLA."
+        keywords="Encore terms of service, event platform terms, exhibitor booth guidelines, ticketing refund policy, organizer agreement"
+        canonical="https://encore.muhammadusmanghanie1.workers.dev/terms"
+        breadcrumbs={[
+          { name: 'Home', path: '/' },
+          { name: 'Terms of Service', path: '/terms' },
+        ]}
+      />
       <div className="space-y-6">
         {sections.map((s) => {
           const Icon = s.icon

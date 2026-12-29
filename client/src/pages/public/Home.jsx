@@ -6,6 +6,7 @@ import MouseReveal from "@/components/MouseReveal"
 import { BooksShowcase } from "@/components/ui/books-showcase"
 import { mapEventsToBooks } from "@/utils/eventMapper"
 import { EventGridSkeleton } from "@/components/common/ContentSkeleton"
+import Seo from "@/components/common/Seo"
 import PillHeroSection from "@/components/ui/pill-hero"
 import { EventCountdownCarousel } from "@/components/ui/premium-countdown"
 import { YourNextExperience } from "@/components/ui/your-next-experience"
@@ -726,6 +727,13 @@ export default function Home() {
 
   return (
     <div className="flex min-h-screen flex-col bg-[var(--color-dark-charcoal)]">
+      <Seo
+        title="Encore — Global Event & Exhibition Platform"
+        description="Discover flagship global summits, interactive 3D exhibition halls, digital delegate passes, and seamless conference registrations on Encore."
+        keywords="global events, exhibitions, 3D venue explorer, tech summits, conference passes, Encore"
+        canonical="https://encore.muhammadusmanghanie1.workers.dev/"
+        breadcrumbs={[{ name: 'Home', path: '/' }]}
+      />
       <PublicHeader />
       <MouseReveal>
         <main className="flex-1 overflow-y-auto p-3 lg:p-5">
@@ -791,7 +799,7 @@ export default function Home() {
                 ) : (
                   <BooksShowcase
                     items={mapEventsToBooks(displayEvents)}
-                    className="h-[600px] w-full mt-6 rounded-3xl overflow-hidden border border-white/10"
+                    className="w-full mt-6 rounded-3xl border border-white/10"
                   />
                 )}
               </div>

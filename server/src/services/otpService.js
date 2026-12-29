@@ -107,7 +107,7 @@ export async function sendOTP(userId, email, purpose = 'login verification', ign
     lastOtpSentAt: new Date(),
   })
 
-  const subject = `🔐 Your Encore ${purpose === 'login' ? 'Login' : 'Verification'} Code: ${rawOtp}`
+  const subject = `Your Encore ${purpose === 'login' ? 'Login' : 'Verification'} Code: ${rawOtp}`
   const html = `
     <!doctype html>
     <html lang="en">
@@ -116,45 +116,47 @@ export async function sendOTP(userId, email, purpose = 'login verification', ign
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>${subject}</title>
     <style>
-      body { background: #05090D; color: #E2E8F0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; margin: 0; padding: 0; -webkit-text-size-adjust: 100%; }
+      body { background: #070D14; color: #E5DAC8; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; margin: 0; padding: 0; -webkit-text-size-adjust: 100%; }
       table { border-collapse: collapse; }
       .wrapper { width: 100%; max-width: 580px; margin: 0 auto; padding: 24px 16px; }
-      .accent-bar { height: 4px; background: linear-gradient(90deg, #0F5A6E 0%, #DF9638 50%, #C88A48 100%); border-radius: 4px 4px 0 0; }
-      .brand-header { padding: 20px 0 16px; text-align: center; }
-      .brand-logo { color: #DF9638; font-size: 22px; font-weight: 900; letter-spacing: 0.18em; }
-      .brand-sub { color: #64748B; font-size: 10px; text-transform: uppercase; letter-spacing: 0.22em; margin-top: 4px; font-weight: 700; }
-      .card { background: #0E1720; border: 1px solid #1E3040; border-radius: 16px; padding: 28px 16px; text-align: center; margin-bottom: 20px; }
-      .card p { font-size: 14px; color: #94A3B8; margin: 0 0 16px; line-height: 1.5; }
-      .otp-box { display: block; width: 100%; max-width: 260px; margin: 16px auto; background: #070D14; border: 2px solid #DF9638; border-radius: 12px; padding: 14px 8px; text-align: center; box-sizing: border-box; }
-      .otp-code { font-family: 'Courier New', Courier, monospace; font-size: 28px; font-weight: 900; letter-spacing: 5px; color: #DF9638; display: inline-block; word-break: break-all; }
-      .footer { border-top: 1px solid #162432; padding-top: 16px; text-align: center; font-size: 11px; color: #64748B; }
+      .accent-bar { height: 2px; background: linear-gradient(90deg, rgba(223,150,56,0.1) 0%, #DF9638 50%, rgba(223,150,56,0.1) 100%); }
+      .brand-header { padding: 28px 0 20px; text-align: center; }
+      .brand-logo { color: #E5DAC8; font-family: Georgia, 'Times New Roman', serif; font-size: 24px; font-weight: 400; letter-spacing: 0.34em; text-transform: uppercase; }
+      .brand-rule { width: 32px; height: 1px; background: #DF9638; margin: 12px auto 10px; }
+      .brand-sub { color: #94A3B8; font-size: 10px; text-transform: uppercase; letter-spacing: 0.24em; font-weight: 500; }
+      .card { background: #0E1A26; border: 1px solid #1E3040; border-radius: 14px; padding: 32px 20px; text-align: center; margin-bottom: 20px; }
+      .card p { font-size: 14px; color: #94A3B8; margin: 0 0 18px; line-height: 1.6; }
+      .otp-box { display: block; width: 100%; max-width: 260px; margin: 20px auto; background: #070D14; border: 1px solid #DF9638; border-radius: 10px; padding: 16px 10px; text-align: center; box-sizing: border-box; }
+      .otp-code { font-family: 'Courier New', Courier, monospace; font-size: 28px; font-weight: 700; letter-spacing: 6px; color: #E5DAC8; display: inline-block; word-break: break-all; }
+      .footer { border-top: 1px solid #162432; padding-top: 18px; text-align: center; font-size: 11px; color: #64748B; }
       .footer p { margin: 0 0 6px; }
-      @media only screen and (max-width: 480px) { .wrapper { padding: 20px 12px; } .card { padding: 24px 14px; } .otp-code { font-size: 24px; letter-spacing: 3px; } }
+      @media only screen and (max-width: 480px) { .wrapper { padding: 20px 12px; } .card { padding: 24px 14px; } .otp-code { font-size: 24px; letter-spacing: 4px; } }
     </style>
     </head>
     <body>
-    <table role="presentation" width="100%" bgcolor="#05090D" cellpadding="0" cellspacing="0"><tr><td align="center">
+    <table role="presentation" width="100%" bgcolor="#070D14" cellpadding="0" cellspacing="0"><tr><td align="center">
       <table role="presentation" class="wrapper" width="100%" cellpadding="0" cellspacing="0" style="width:100%;max-width:580px;margin:0 auto;padding:24px 16px;">
-        <tr><td class="accent-bar" style="height:4px;background:linear-gradient(90deg, #0F5A6E 0%, #DF9638 50%, #C88A48 100%);"></td></tr>
+        <tr><td class="accent-bar" style="height:2px;background:linear-gradient(90deg, rgba(223,150,56,0.1) 0%, #DF9638 50%, rgba(223,150,56,0.1) 100%);"></td></tr>
         <tr>
-          <td class="brand-header" style="padding:20px 0 16px;text-align:center;">
-            <div class="brand-logo" style="color:#DF9638;font-size:22px;font-weight:900;letter-spacing:0.18em;">❖ ENCORE</div>
-            <div class="brand-sub" style="color:#64748B;font-size:10px;text-transform:uppercase;letter-spacing:0.22em;margin-top:4px;font-weight:700;">Security & Two-Factor Authentication</div>
+          <td class="brand-header" style="padding:28px 0 20px;text-align:center;">
+            <div class="brand-logo" style="color:#E5DAC8;font-family:Georgia,'Times New Roman',serif;font-size:24px;font-weight:400;letter-spacing:0.34em;text-transform:uppercase;">ENCORE</div>
+            <div class="brand-rule" style="width:32px;height:1px;background:#DF9638;margin:12px auto 10px;"></div>
+            <div class="brand-sub" style="color:#94A3B8;font-size:10px;text-transform:uppercase;letter-spacing:0.24em;font-weight:500;">Security &amp; Two-Factor Authentication</div>
           </td>
         </tr>
         <tr>
-          <td class="card" style="background:#0E1720;border:1px solid #1E3040;border-radius:16px;padding:28px 16px;text-align:center;margin-bottom:20px;">
-            <p style="font-size:14px;color:#94A3B8;margin:0 0 16px;line-height:1.5;">Use the 6-digit verification code below to complete your sign-in to the Encore platform.</p>
-            <div class="otp-box" style="display:block;width:100%;max-width:260px;margin:16px auto;background:#070D14;border:2px solid #DF9638;border-radius:12px;padding:14px 8px;text-align:center;box-sizing:border-box;">
-              <span class="otp-code" style="font-family:'Courier New',Courier,monospace;font-size:28px;font-weight:900;letter-spacing:5px;color:#DF9638;display:inline-block;word-break:break-all;">${rawOtp}</span>
+          <td class="card" style="background:#0E1A26;border:1px solid #1E3040;border-radius:14px;padding:32px 20px;text-align:center;margin-bottom:20px;">
+            <p style="font-size:14px;color:#94A3B8;margin:0 0 18px;line-height:1.6;">Use the 6-digit verification code below to complete your sign-in to the Encore platform.</p>
+            <div class="otp-box" style="display:block;width:100%;max-width:260px;margin:20px auto;background:#070D14;border:1px solid #DF9638;border-radius:10px;padding:16px 10px;text-align:center;box-sizing:border-box;">
+              <span class="otp-code" style="font-family:'Courier New',Courier,monospace;font-size:28px;font-weight:700;letter-spacing:6px;color:#E5DAC8;display:inline-block;word-break:break-all;">${rawOtp}</span>
             </div>
-            <p style="font-size:12px;color:#94A3B8;margin:14px 0 0;">⏱ This code expires in <strong style="color:#DF9638;">5 minutes</strong>.<br/><span style="font-size:11px;color:#64748B;">Requesting a new code automatically revokes any previous codes.</span></p>
+            <p style="font-size:12px;color:#94A3B8;margin:16px 0 0;">This code expires in <strong style="color:#DF9638;">5 minutes</strong>.<br/><span style="font-size:11px;color:#64748B;">Requesting a new code automatically revokes any previous codes.</span></p>
           </td>
         </tr>
         <tr>
-          <td class="footer" style="border-top:1px solid #162432;padding-top:16px;text-align:center;font-size:11px;color:#64748B;">
+          <td class="footer" style="border-top:1px solid #162432;padding-top:18px;text-align:center;font-size:11px;color:#64748B;">
             <p style="margin:0 0 6px;">If you did not request this code, your account credentials may have been entered. Please change your password immediately.</p>
-            <p style="margin:0;font-family:monospace;">Encrypted TLS 1.3 · Encore Enterprise Security</p>
+            <p style="margin:0;letter-spacing:0.06em;">Encrypted TLS 1.3 &middot; Encore Enterprise Security</p>
           </td>
         </tr>
       </table>
@@ -165,7 +167,7 @@ export async function sendOTP(userId, email, purpose = 'login verification', ign
   const text = `Your Encore verification code is ${rawOtp}. Valid for 5 minutes. Requesting a new code revokes previous codes.`
 
   try {
-    const result = await sendEmail({ to: email, subject, html, text })
+    const result = await sendEmail({ to: email, subject, html, text, unsubscribe: false })
     const delivered = Boolean(result?.sent && !result?.fallback && !result?.simulated)
     return { code: rawOtp, delivered }
   } catch (err) {
