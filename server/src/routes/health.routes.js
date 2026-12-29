@@ -1,5 +1,7 @@
 import { Router } from 'express'
+import rateLimit from 'express-rate-limit'
 import mongoose from 'mongoose'
+import { attachUserIfPresent } from '../middleware/auth.js'
 import { verifySmtp, getEmailOutbox, sendEmail } from '../services/emailService.js'
 import Event from '../models/Event.js'
 import User from '../models/User.js'
@@ -322,6 +324,42 @@ router.post('/test-email', async (req, res) => {
   } catch (err) {
     res.status(500).json({ error: err.message })
   }
+})
+
+// Rate-limited client error reporting -> persists frontend page crashes to AuditLog
+const clientErrorLimiter = rateLimit({
+  windowMs: 5 * 60 * 1000,
+  max: 30,
+  standardHeaders: true,
+  legacyHeaders: false,
+})
+
+router.post('/client-error', clientErrorLimiter, attachUserIfPresent, async (req, res) => {
+  const { name, message, url, componentStack } = req.body ?? {}
+  if (!message || typeof message !== 'string') return res.status(204).end()
+
+  // Skip noisy browser-extension errors
+  if (/chrome-extension:\/\/|moz-extension:\/\/|Script error\.?/i.test(`${message} ${url ?? ''}`)) {
+    return res.status(204).end()
+  }
+
+  try {
+    await AuditLog.create({
+      actor: req.user?._id ?? null,
+      action: 'client.error',
+      entityType: 'Page',
+      metadata: {
+        name: String(name || 'Error').slice(0, 120),
+        message: message.slice(0, 500),
+        url: String(url || '').slice(0, 300),
+        componentStack: componentStack ? String(componentStack).slice(0, 1000) : undefined,
+      },
+    })
+  } catch {
+    // never fail client error telemetry
+  }
+
+  res.status(204).end()
 })
 
 export default router

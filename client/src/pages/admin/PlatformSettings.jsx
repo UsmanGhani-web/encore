@@ -61,7 +61,14 @@ export default function AdminPlatformSettings() {
       })
 
       if (!response.ok) {
-        throw new Error('Failed to download backup')
+        let serverMessage = 'Failed to download backup'
+        try {
+          const data = await response.json()
+          serverMessage = data?.error?.message || data?.message || serverMessage
+        } catch {
+          // keep fallback message when response body is not JSON
+        }
+        throw new Error(serverMessage)
       }
 
       const blob = await response.blob()

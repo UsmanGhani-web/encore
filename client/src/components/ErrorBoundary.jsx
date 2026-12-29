@@ -12,6 +12,7 @@ import {
 } from 'lucide-react'
 import { LogoLockup } from '@/components/common/Logo'
 import Button from '@/components/common/Button'
+import { BASE_URL, getToken } from '@/lib/api'
 
 /**
  * ErrorBoundary — a shared runtime safety net.
@@ -45,6 +46,27 @@ export default class ErrorBoundary extends Component {
         window.location.reload()
         return
       }
+    }
+
+    // Best-effort report to server AuditLog so page bugs appear in /admin/audit-logs
+    try {
+      const token = getToken()
+      fetch(`${BASE_URL}/health/client-error`, {
+        method: 'POST',
+        credentials: 'include',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
+        body: JSON.stringify({
+          name: error?.name || 'Error',
+          message: String(error?.message || error || 'Unknown runtime error'),
+          url: typeof window !== 'undefined' ? window.location.pathname + window.location.search : '',
+          componentStack: errorInfo?.componentStack || '',
+        }),
+      }).catch(() => {})
+    } catch {
+      // never throw from error reporting
     }
   }
 

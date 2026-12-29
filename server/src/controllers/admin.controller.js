@@ -170,7 +170,8 @@ export const listAllEvents = asyncHandler(async (req, res) => {
 
 export const listAuditLogs = asyncHandler(async (req, res) => {
   const now = Date.now()
-  if (adminAuditLogsCache && now - adminAuditLogsCacheTime < ADMIN_CACHE_TTL_MS) {
+  const forceRefresh = req.query.refresh === '1'
+  if (!forceRefresh && adminAuditLogsCache && now - adminAuditLogsCacheTime < ADMIN_CACHE_TTL_MS) {
     return res.json({ logs: adminAuditLogsCache })
   }
 
@@ -249,7 +250,7 @@ export const platformStats = asyncHandler(async (req, res) => {
 
 // Database backup - exports all collections as JSON for admin download
 export const backupDatabase = asyncHandler(async (req, res) => {
-  const { reqUser } = req
+  const reqUser = req.user
   if (!reqUser || reqUser.role !== 'admin') {
     throw new HttpError(403, 'Only administrators can download database backups')
   }
@@ -271,15 +272,24 @@ export const backupDatabase = asyncHandler(async (req, res) => {
     data: {},
   }
 
-  // Export each collection
+  // Export each collection (omit sensitive credential hashes from user export)
   for (const [name, Model] of Object.entries(collections)) {
     try {
-      const docs = await Model.find().lean()
-      backup.data[name] = docs
+      const query = name === 'users'
+        ? Model.find().select('-passwordHash -otpHash -otpExpiresAt -resetPasswordTokenHash -resetPasswordExpiresAt')
+        : Model.find()
+      backup.data[name] = await query.lean()
     } catch (err) {
       backup.data[name] = { error: err.message }
     }
   }
+
+  await recordAudit({
+    actor: reqUser._id,
+    action: 'admin.backup.downloaded',
+    entityType: 'Database',
+    metadata: { collections: Object.keys(collections) },
+  }).catch(() => {})
 
   // Generate filename with timestamp
   const filename = `encore-backup-${new Date().toISOString().replace(/[:.]/g, '-')}.json`
