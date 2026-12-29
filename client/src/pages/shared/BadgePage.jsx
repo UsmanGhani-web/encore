@@ -26,7 +26,7 @@ import { api } from '@/lib/api'
 import { useToast } from '@/components/common/Toaster'
 import { formatDateRange } from '@/lib/format'
 import { ShareSheet } from '@/components/ui/share-sheet'
-import { COUNTRY_CODES, formatPhoneForCountry, getCountrySpecs, validatePhoneForCountry } from '@/components/BadgeInfoForm'
+import { COUNTRY_CODES, formatPhoneForCountry, getCountrySpecs, getMaxDigitsForInput, validatePhoneForCountry } from '@/components/BadgeInfoForm'
 
 // WhatsApp and LinkedIn SVG Icons
 const LinkedInIcon = ({ className = 'h-4 w-4' }) => (
@@ -728,8 +728,9 @@ export default function BadgePage() {
                         }
                       }}
                       onChange={(e) => {
-                        const digitsOnly = e.target.value.replace(/\D/g, '').slice(0, badgePhoneSpecs.max)
-                        setBadgePhone(digitsOnly)
+                        const rawDigits = e.target.value.replace(/\D/g, '')
+                        const maxDigits = getMaxDigitsForInput(badgeCountryCode, rawDigits)
+                        setBadgePhone(rawDigits.slice(0, maxDigits))
                       }}
                       placeholder={badgePhoneSpecs.placeholder}
                       className={`min-w-0 flex-1 rounded-xl border bg-white/[0.04] px-3.5 py-2.5 text-sm text-white outline-none transition placeholder:text-white/25 tabular-nums ${
